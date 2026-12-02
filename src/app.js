@@ -3455,7 +3455,10 @@ export async function renderApp() {
       if(route==='teacher-portal'&&requested==='operate'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(offer)){
        window.location.hash='#/teacher-access?next=operate&offer='+encodeURIComponent(offer)+'&tab='+(params.get('tab')==='chart'?'chart':'register');return;
       }
-      window.location.hash = route === 'teacher-portal' ? '#/teacher-access?next='+next : '#/login';
+      const shared=params.get('session')||'';
+      const source=params.get('source')==='event'?'event':'offer';
+      const sharedSuffix=requested==='find'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(shared)?'&source='+source+'&session='+encodeURIComponent(shared):'';
+      window.location.hash = route === 'teacher-portal' ? '#/teacher-access?next='+next+sharedSuffix : '#/login';
       return;
     }
 
