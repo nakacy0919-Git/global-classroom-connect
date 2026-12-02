@@ -11,7 +11,7 @@ import {supabase} from '../../services/supabase.js';
 import {teacherSignIn,claimTeacherInvite,teacherIdentity} from '../../services/teacherSelfService.js';
 import {getCurrentProfile} from '../../services/authService.js';
 import {beginApplicationV120} from '../../services/teacherOnboardingV120.js';
-const destination=()=>{const next=new URLSearchParams(window.location.hash.split('?')[1]||'').get('next');if(next==='operate'){const params=operationsParamsV248(window.location.hash);if(params)return operationsHashV248(params.id,params.tab);}if(['home','create','find','volunteer','network','requests','profile'].includes(next))return '#/teacher-portal?view='+next;return '#/teacher-portal?view=home';};
+const destination=()=>{const params=new URLSearchParams(window.location.hash.split('?')[1]||'');const next=params.get('next');const shared=params.get('session')||'';if(next==='find'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(shared))return '#/teacher-portal?view=find&source='+(params.get('source')==='event'?'event':'offer')+'&session='+encodeURIComponent(shared);if(next==='operate'){const params=operationsParamsV248(window.location.hash);if(params)return operationsHashV248(params.id,params.tab);}if(['home','create','find','volunteer','network','requests','profile'].includes(next))return '#/teacher-portal?view='+next;return '#/teacher-portal?view=home';};
 export function TeacherAccessPage(){return `<main class="gcc120-page gcc126-page gcc144-page">
  <div class="gcc144-scene">
   <div class="gcc144-scenic-copy" aria-hidden="true">
