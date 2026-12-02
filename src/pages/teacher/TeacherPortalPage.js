@@ -500,6 +500,27 @@ export function bindTeacherPortalPage(){
   card.append(action);panel.append(card);preview.append(panel);
   return preview;
  }
+ function shareSessionControl(record,source,id){
+  const button=element('button','gct-secondary gcs213-favorite','↗ Share');
+  button.type='button';button.setAttribute('aria-label','Share session');
+  const url=new URL(window.location.pathname,window.location.origin);
+  url.hash='/teacher-portal?view=find&source='+source+'&session='+encodeURIComponent(id);
+  const zone=record.timezone||'Asia/Tokyo';
+  const title=record.title||'International classroom exchange';
+  const summary=[title,record.school_name||'Global Classroom Connect',
+    timeRangeV112(record.starts_at,record.ends_at,zone)+' ('+zone+')',
+    'Teachers: open the link, sign in to GCC and request to join.'].join('\n');
+  button.addEventListener('click',async()=>{
+   try{
+    if(navigator.share){await navigator.share({title,text:summary,url:url.href});return;}
+    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(summary+'\n'+url.href);button.textContent='✓ Copied';return;}
+    window.prompt('Copy the session invitation and link:',summary+'\n'+url.href);
+   }catch(e){if(e.name!=='AbortError')window.prompt('Copy the session invitation and link:',summary+'\n'+url.href);}
+  });
+  const copy=element('button','gct-secondary gcs213-favorite','🔗 Copy link');copy.type='button';
+  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url.href);copy.textContent='✓ Copied';}catch{window.prompt('Copy session link:',url.href);}});
+  const wrap=element('span','gcs230-quick-tools');wrap.append(button,copy);return wrap;
+ }
  function makeManageCard(o,{compact=false}={}){
   const card=element('article','gct-session-card gcs212-offer');
   const ready=sessionReadinessV212(o);
@@ -532,6 +553,7 @@ export function bindTeacherPortalPage(){
    finally{duplicate.disabled=false;}
   });
   row.append(duplicate);
+  if(o.status==='open')row.append(shareSessionControl({...o,title:sessionTitleV150(o)},'offer',o.id));
   if(!compact){
    const status=element('button','gct-secondary',o.status==='open'?'Close to requests':'Reopen session');
    status.type='button';
@@ -594,7 +616,7 @@ export function bindTeacherPortalPage(){
   if(codes.has(current))select.value=current;
   else select.value='';
  }
- function renderResults(){
+ function renderResults(openShared=false){
   if(!identity)return;
   const list=$('gctp-results');sessionDetails.dismiss();list.replaceChildren();
   if($('gcs230-quicksearch')&&$('gcs230-quicksearch').value!==$('gctp-find-topic').value)
@@ -605,7 +627,12 @@ export function bindTeacherPortalPage(){
   $('gctp-search-count').textContent=page.total+' sessions · '+page.items.length+' shown';
   const more=$('gcs213-show-more');more.hidden=!page.hasMore;
   more.textContent='Show '+Math.min(12,page.remaining)+' more sessions ↓ ('+page.remaining+' remaining)';
-  if(!page.total){
+  const sharedParams=new URLSearchParams(window.location.hash.split('?')[1]||'');
+  const sharedId=sharedParams.get('session');
+  const sharedSource=sharedParams.get('source')==='event'?'event':'offer';
+  const sharedItem=openShared&&sharedId?records.find(r=>r.source===sharedSource&&String(r.item.id)===sharedId):null;
+  if(openShared&&sharedId&&!sharedItem)inform('This shared session is no longer available or is not visible to your account.',true);
+  if(!page.total&&!sharedItem){
    const empty=element('div','gcv216-empty');
    empty.append(element('p','','No sessions match your search. Try another date, time, or country to find a partner.'));
    const actions=element('div','gcv216-empty-actions');
@@ -617,6 +644,7 @@ export function bindTeacherPortalPage(){
   const quickTools=(record,source,id)=>{
    const tools=element('div','gcs230-quick-tools');
    tools.append(calendarMenuV214(record),favoriteControl(source,id));
+   if(source==='event'||record.status==='open')tools.append(shareSessionControl(record,source,id));
    return tools;
   };
   const createFullCard=item=>{
@@ -735,15 +763,20 @@ export function bindTeacherPortalPage(){
     footer.append(register);card.append(footer);return card;
    }
   };
-  for(const item of page.items){
+  const visible=sharedItem?[sharedItem,...page.items.filter(r=>r.source!==sharedItem.source||r.item.id!==sharedItem.item.id)]:page.items;
+  let sharedTrigger=null;
+  for(const item of visible){
    const x=item.item,isOffer=item.source==='offer';
    const host=isOffer?{code:x.country_code,name:x.country_name,flag:flag(x.country_code)}:hostCountryV208(x);
    const info={key:item.source+':'+x.id,title:isOffer?sessionTitleV150(x):x.title,
     school:isOffer?x.school_name:(x.school_name||x.session_details?.school_name||'Global Classroom · Host-managed event'),
     country:host.name,flag:host.flag,start:x.starts_at,end:x.ends_at,zone:identity.timezone,own:isOffer&&x.is_mine};
-   list.append(compactSessionCardV246(info,button=>sessionDetails.open(button,()=>createFullCard(item))));
+   const trigger=compactSessionCardV246(info,button=>sessionDetails.open(button,()=>createFullCard(item)));
+   list.append(trigger);
+   if(item===sharedItem)sharedTrigger=trigger;
   }
   list.append(sessionDetails.dialog);
+  if(sharedTrigger)sessionDetails.open(sharedTrigger,()=>createFullCard(sharedItem));
  }
  function renderRequests(){
   const incoming=$('gctp-incoming'),outgoing=$('gctp-outgoing');
@@ -835,7 +868,7 @@ export function bindTeacherPortalPage(){
   $('gctp-band').value=level;
   const checkbox=root.querySelector(`input[name="gctp-target-level"][value="${level}"]`);
   if(checkbox)checkbox.checked=true;
-  await refresh();await loadTeacherWorkspace();inform('');await mountVolunteerV117(root,display);
+  await refresh();await loadTeacherWorkspace();inform('');await mountVolunteerV117(root,display);if(view==='find'&&new URLSearchParams(window.location.hash.split('?')[1]||'').has('session'))renderResults(true);
   const networkProfile=await myTeacherProfileV116();
   // Only fetch/edit photo + profile details on their dedicated pages.
   if(view==='profile')await mountTeacherProfileV153(root,updated=>{
