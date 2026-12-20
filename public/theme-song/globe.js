@@ -11,7 +11,7 @@ const ringColors=['255,217,138','110,218,248','255,244,203'];
 const stars=Array.from({length:95},(_,i)=>({x:(i*137.508%660),y:(i*251.37%660),radius:.35+(i%4)*.29,phase:i*1.41}));
 export function createWorldAnimation(canvas){
  const ctx=canvas.getContext('2d');if(!ctx)return {setCountries(){},setGeography(){}};
- const SIZE=660,C=330,R=228,BASE_LAT=14*RAD,CYCLE=16;
+ const SIZE=660,C=330,R=255,BASE_LAT=14*RAD,CYCLE=16;
  canvas.width=SIZE;canvas.height=SIZE;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let places=[],borders=[],connections=[],frame=0,origin=null,last=-Infinity,visible=!document.hidden;
@@ -34,13 +34,13 @@ export function createWorldAnimation(canvas){
  function sparkle(p,color,alpha,radius){if(!projectedVisible(p)||alpha<=0)return;for(const [scale,opacity] of [[4,.07],[2.4,.14],[1,1]]){ctx.fillStyle='rgba('+color+','+alpha*opacity+')';ctx.beginPath();ctx.arc(p[0],p[1],radius*scale,0,TAU);ctx.fill()}}
  function draw(now,still=false){
    const t=still?11.2:(now-origin)/1000,phase=((t%CYCLE)+CYCLE)%CYCLE,lon=(90+t*4.1)*RAD;
-   const globeGlow=ctx.createRadialGradient(C,C,R*.82,C,C,R+65);globeGlow.addColorStop(0,'#164a6733');globeGlow.addColorStop(.43,'#42aac333');globeGlow.addColorStop(1,'#0b223900');
+   const globeGlow=ctx.createRadialGradient(C,C,R*.82,C,C,R+65);globeGlow.addColorStop(0,'#2486c633');globeGlow.addColorStop(.43,'#8de8f24a');globeGlow.addColorStop(1,'#1e8bbf00');
    ctx.clearRect(0,0,SIZE,SIZE);ctx.fillStyle=globeGlow;ctx.fillRect(0,0,SIZE,SIZE);
    for(const star of stars){ctx.fillStyle='rgba(190,226,255,'+(.12+.48*(.5+.5*Math.sin(t*.65+star.phase)))+')';ctx.beginPath();ctx.arc(star.x,star.y,star.radius,0,TAU);ctx.fill()}
    ctx.save();ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.clip();
-   const ocean=ctx.createRadialGradient(C-90,C-110,8,C+20,C+35,R*1.45);ocean.addColorStop(0,'#3b98b2');ocean.addColorStop(.42,'#155b7f');ocean.addColorStop(.76,'#103757');ocean.addColorStop(1,'#05182d');ctx.fillStyle=ocean;ctx.fillRect(0,0,SIZE,SIZE);
+   const ocean=ctx.createRadialGradient(C-90,C-110,8,C+20,C+35,R*1.45);ocean.addColorStop(0,'#7cd9f1');ocean.addColorStop(.36,'#258bc1');ocean.addColorStop(.73,'#0d5594');ocean.addColorStop(1,'#073562');ctx.fillStyle=ocean;ctx.fillRect(0,0,SIZE,SIZE);
    ctx.strokeStyle='#b9eafa31';ctx.lineWidth=.7;for(const line of grid)strokeVectors(line,lon);
-   ctx.strokeStyle='#b9e8d291';ctx.lineWidth=.9;for(const line of borders)strokeVectors(line,lon);
+   ctx.strokeStyle='#def8f4ad';ctx.lineWidth=.9;for(const line of borders)strokeVectors(line,lon);
    for(const p of places){const screen=pointProject(p.v,lon);if(screen[2]<.03)continue;const pulse=.65+.35*Math.sin(t*2.8+p.seed);ctx.fillStyle='rgba(255,218,149,'+(.32+screen[2]*.4)+')';ctx.beginPath();ctx.arc(screen[0],screen[1],1.35+pulse*.7,0,TAU);ctx.fill()}
    ctx.restore();
    for(const [width,color] of [[10,'#60bdd819'],[4,'#8fe4f13b'],[1.5,'#9ddeed9a']]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.stroke()}
@@ -64,10 +64,10 @@ export function createWorldAnimation(canvas){
    for(let i=0;i<3;i++){
     const amount=smooth((phase-6.4-i*.65)/2.2),fade=1-smooth((phase-13.4)/2.6);
     if(amount<=0)continue;
-    const angle=(-.6+i*.62)+Math.sin(t*.24+i)*.1,rx=R*(1.29+i*.045),ry=R*(.40+i*.12),startAngle=t*.62+i*2.1;
+    const angle=(-.6+i*.62)+Math.sin(t*.24+i)*.1,rx=R*(1.17+i*.028),ry=R*(.40+i*.12),startAngle=t*.62+i*2.1;
     const path=Array.from({length:151},(_,j)=>{const a=startAngle+TAU*j/150,x=rx*Math.cos(a),y=ry*Math.sin(a);return [C+x*Math.cos(angle)-y*Math.sin(angle),C+x*Math.sin(angle)+y*Math.cos(angle),Math.sin(a)]});
     let alpha=fade*(.6+.3*amount);
-    trace(path,0,amount,ringColors[i],alpha*.14,14,20);trace(path,0,amount,ringColors[i],alpha*.37,5,13);trace(path,0,amount,ringColors[i],alpha,1.8,10);
+    trace(path,0,amount,ringColors[i],alpha*.17,14,20);trace(path,0,amount,ringColors[i],alpha*.37,5,13);trace(path,0,amount,ringColors[i],alpha,1.8,10);
     const head=path[Math.min(150,Math.round(amount*150))];sparkle(head,ringColors[i],fade,3.7);
    }
    if(phase>9&&phase<14){const a=Math.sin(Math.PI*(phase-9)/5)*.18;ctx.strokeStyle='rgba(255,226,153,'+a+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(C,C,R+6+40*(phase-9)/5,0,TAU);ctx.stroke()}

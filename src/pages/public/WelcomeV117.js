@@ -37,6 +37,7 @@ export function WelcomeV117(){return `<section class="gcc117-welcome" aria-label
  <p class="gcc184-teacher-note" hidden>Teacher access requires an approved profile.</p>
  <button class="gcc184-signout" data-gcc-signout type="button">Sign out</button><p class="gcc184-account-status" role="status" aria-live="polite"></p>
  </div></details>
+ <a class="gcc-theme-link" href="./theme-song/index.html" aria-label="Listen to Unity Will Shine, Global Classroom theme song"><span class="gcc-theme-note" aria-hidden="true">♫</span><span class="gcc-theme-title"><small>THEME SONG</small><strong>Unity Will Shine</strong></span></a>
  </nav></header>
  <div class="gcc117-intro"><span class="gcc117-kicker"><span class="gcc117-live-dot"></span> YOUR NEXT GLOBAL CLASSROOM STARTS HERE</span>
    <h1 id="gcc117-heading">One classroom.<br/><em>A world of connections.</em></h1>
@@ -48,7 +49,7 @@ export function WelcomeV117(){return `<section class="gcc117-welcome" aria-label
    <a class="gcc117-choice gcc117-choice-join" href="#/teacher-portal?view=volunteer" aria-label="Be a Facilitator or GC Host — Support and connect" title="Be a Facilitator or GC Host — Support and connect"><img class="gcc118-choice-image" src="${volunteerIllustration}" alt="" aria-hidden="true" width="900" height="900" decoding="async" /><span class="gcc156-choice-label"><strong>Facilitator / GC Host</strong><small>Support and connect <span aria-hidden="true">→</span></small></span></a>
    <a class="gcc117-choice gcc117-choice-practice" href="#/practice" aria-label="Practice English — Speak. Practice. Be Ready!" title="Practice English — Speak. Practice. Be Ready!"><img class="gcc118-choice-image gcc172-practice-artwork" src="${practiceEnglishArtwork}" alt="" aria-hidden="true" width="900" height="900" decoding="async" /><span class="gcc156-choice-label"><strong>Practice English</strong><small>Speak · Practice · Be Ready! <span aria-hidden="true">→</span></small></span></a>
  </div>
- <div class="gcc117-bottom gcc119-footer"><a class="gcc-theme-link" href="./theme-song/index.html" aria-label="Listen to Unity Will Shine, Global Classroom theme song"><span aria-hidden="true">♫</span><strong>Unity Will Shine</strong><small>Theme Song</small></a><span class="gcc119-hosted"><img src="${globalClassroomLogo}" alt="" width="26" height="26"/>Hosted by Global Classroom</span></div>
+ <div class="gcc117-bottom gcc119-footer"><span class="gcc119-hosted"><img src="${globalClassroomLogo}" alt="" width="26" height="26"/>Hosted by Global Classroom</span></div>
  </section>`;}
 
 /** Ensure broken/blocked image requests never leave invisible gateway actions. */
