@@ -13,27 +13,29 @@
 <div class="stage">
   <header class="top">
     <a class="brand" href="../#/welcome"><img src="logo.webp" alt=""><span>GLOBAL CLASSROOM <b>CONNECT</b></span></a>
-    <a class="back" href="../#/welcome">← <span>Back to Connect</span></a>
+    <div class="title-lockup"><span>THE GLOBAL CLASSROOM THEME SONG</span><h1 id="song-title">Unity <em>Will Shine</em></h1></div>
+    <div class="header-actions"><button id="fullscreen" class="back" type="button" aria-label="Enter fullscreen" aria-pressed="false">⛶ <span>Fullscreen</span></button><a class="back" href="../#/welcome">← <span>Back to Connect</span></a></div>
   </header>
   <main class="layout">
     <section class="player" aria-labelledby="song-title">
-      <div class="intro"><p class="eyebrow"><i></i> THE GLOBAL CLASSROOM THEME SONG</p><h1 id="song-title">Unity<br><em>Will Shine</em></h1><p class="tagline">One world. One classroom. One voice.</p></div>
-      <div class="art" aria-hidden="true"><div class="stars"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><canvas id="globe" width="500" height="500"></canvas><div class="globe-wash"></div><img class="globe-logo" src="logo.webp" alt=""><span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span></div>
+      <div class="intro"><p class="eyebrow"><i></i> 197 COUNTRIES · ONE WORLD</p><p class="tagline">One world. One classroom. One voice.</p></div>
+      <div class="art" aria-hidden="true"><canvas id="globe" width="660" height="660"></canvas></div>
       <div class="audio-box">
         <div class="track"><span class="music-icon">♫</span><div><strong>Unity Will Shine</strong><small>Global Classroom</small></div><div class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
         <audio id="song" controls preload="metadata" src="unity-will-shine.mp3"></audio>
         <div class="custom-player" hidden>
           <div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="111.203" value="0" step=".1" aria-label="Playback position"><span id="duration">1:51</span></div>
           <div class="controls"><button id="restart" class="circle small" type="button" aria-label="Restart song" title="Restart">↺</button><button id="play" class="circle main-play" type="button" aria-label="Play song">▶</button><button id="repeat" class="circle small" type="button" aria-label="Repeat song" aria-pressed="false" title="Repeat song">↻</button><button id="mute" class="volume" type="button" aria-label="Mute audio" aria-pressed="false">🔊</button></div>
+          <div class="audio-options"><div class="speed-controls" role="group" aria-label="Playback speed"><button type="button" data-speed=".75" aria-pressed="false">0.75×</button><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="1.25" aria-pressed="false">1.25×</button></div><label class="volume-control"><span>Volume</span><input id="volume" aria-label="Volume" type="range" min="0" max="1" step=".05" value=".8"></label></div>
           <p id="audio-status" class="status" role="status" aria-live="polite"></p>
         </div>
       </div>
     </section>
     <section class="lyric-panel" aria-labelledby="lyric-title">
-      <div class="lyric-head"><div><p class="eyebrow"><i></i> LYRICS &amp; MEANING</p><h2 id="lyric-title">Words that unite us.</h2></div><button id="country-button" class="country-button" type="button"><span id="current-flag">🇯🇵</span><span><small>Meaning language</small><b id="current-language">日本語</b></span><span class="chevron">⌄</span></button></div>
-      <div class="switch-bar"><div class="quick" id="quick-languages" aria-label="Quick language selection"></div><button id="display-toggle" class="display-toggle" type="button" aria-pressed="false">Original only</button></div>
-      <div class="lyrics" id="lyrics" aria-live="polite"></div>
-      <div class="lyric-footer"><span>English original · Explanatory translations</span><span id="coverage">197 countries</span></div>
+      <div class="lyric-head"><div><p class="eyebrow"><i></i> LYRICS &amp; MEANING</p><h2 id="lyric-title">Sing together</h2></div><button id="country-button" class="country-button" type="button"><span id="current-flag">🇯🇵</span><span><small>Meaning language</small><b id="current-language">日本語</b></span><span class="chevron">⌄</span></button></div>
+      <div class="switch-bar"><div class="quick" id="quick-languages" aria-label="Quick language selection"></div><div class="view-controls"><button id="mini-play" class="display-toggle" type="button" hidden aria-label="Play song">▶ Play</button><button id="display-toggle" class="display-toggle" type="button" aria-pressed="false">Original only</button><button id="expand-lyrics" class="display-toggle" type="button" aria-pressed="false" aria-label="Expand lyrics">⛶ Expand</button></div></div>
+      <div class="karaoke-shell"><div class="karaoke-status"><span id="current-section">Verse 1</span><span id="cue-position">Ready to play</span></div><div class="lyrics karaoke-lines" id="lyrics" tabindex="0" aria-label="Song lyrics; select a line to jump to its start"></div><div class="meaning-card" id="meaning-card"><div class="meaning-heading"><span>MEANING</span><span id="meaning-section">Verse 1</span></div><p class="meaning" id="section-meaning"></p></div></div>
+      <div class="lyric-footer"><span>Select a line to jump · Explanatory translations</span><span id="coverage">197 countries</span></div>
     </section>
   </main>
   <footer class="foot"><span>Building bridges of friendship across cultures and time.</span><span>GLOBAL CLASSROOM</span></footer>

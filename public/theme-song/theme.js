@@ -1,5 +1,7 @@
 import {verses,meanings} from './lyrics.js';
 import {languagesFor} from './countries.js';
+import {createWorldAnimation} from './globe.js';
+import {lyricLines,cues,lyricAt,centeredScrollTarget,edgeSpacerHeight} from './sync.js';
 const $=id=>document.getElementById(id);
 const nameOf=(code, locale=code)=>{try{return new Intl.DisplayNames([locale],{type:'language'}).of(code)}catch{return code}};
 const autonyms={en:'English',ja:'日本語',es:'Español',fr:'Français',pt:'Português',ar:'العربية',zh:'简体中文','zh-Hant':'繁體中文',ko:'한국어',hi:'हिन्दी',bn:'বাংলা',ur:'اردو',ne:'नेपाली',id:'Bahasa Indonesia',ms:'Bahasa Melayu',vi:'Tiếng Việt',th:'ไทย',fil:'Filipino',de:'Deutsch',it:'Italiano',ru:'Русский',uk:'Українська',tr:'Türkçe',fa:'فارسی / دری',sw:'Kiswahili',nl:'Nederlands',pl:'Polski',ro:'Română',el:'Ελληνικά',he:'עברית',sv:'Svenska',da:'Dansk',no:'Norsk',fi:'Suomi',is:'Íslenska',cs:'Čeština',sk:'Slovenčina',hu:'Magyar',bg:'Български',sr:'Српски',hr:'Hrvatski',sl:'Slovenščina',mk:'Македонски',sq:'Shqip',lt:'Lietuvių',lv:'Latviešu',et:'Eesti',hy:'Հայերեն',ka:'ქართული',az:'Azərbaycanca',kk:'Қазақша',uz:'Oʻzbekcha',mn:'Монгол',my:'မြန်မာ',km:'ខ្មែរ',lo:'ລາວ',am:'አማርኛ',so:'Soomaali',si:'සිංහල',ta:'தமிழ்',ca:'Català',ht:'Kreyòl ayisyen',af:'Afrikaans',be:'Беларуская',ky:'Кыргызча',tg:'Тоҷикӣ',tk:'Türkmençe',ps:'پښتو',mt:'Malti',rw:'Ikinyarwanda',mg:'Malagasy',ga:'Gaeilge',lb:'Lëtzebuergesch',sm:'Gagana Sāmoa',to:'Lea faka-Tonga'};
@@ -10,21 +12,55 @@ const rtl=new Set(['ar','fa','he','ur','ps']);
 let countryError=false;let countries=[], selected='ja', country='JP', originalOnly=false, mode='country', expanded='';
 try{const saved=JSON.parse(localStorage.getItem('gcc-theme-language')||'null');if(saved&&Object.hasOwn(meanings,saved.lang)){selected=saved.lang;country=saved.country||''}}catch{}
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
-function renderLyrics(){
-  const root=$('lyrics'),oldScroll=root.scrollTop;
-  root.replaceChildren();
-  verses.forEach((verse,i)=>{
-    const card=make('article','verse'),h=make('h3','',verse.title),cols=make('div','verse-columns'),original=make('p','original'),translation=make('p','meaning',meanings[selected][i]);
-    original.lang='en';for(let j=0;j<verse.lines.length;j+=2){const pair=make('span','lyric-pair');pair.append(make('span','lyric-line',verse.lines[j]));if(verse.lines[j+1]){pair.append(make('span','lyric-separator',' / '),make('span','lyric-line',verse.lines[j+1]))}original.append(pair)}
-    translation.lang=selected;translation.dir=rtl.has(selected)?'rtl':'auto';
-    cols.append(original,translation);card.append(h,cols);root.append(card);
-  });
-  root.classList.toggle('only-original',originalOnly);root.scrollTop=oldScroll;
-  $('current-flag').textContent=flag(country);$('current-language').textContent=labelOf(selected);
-  $('country-button').setAttribute('aria-label','Choose meaning language, current: '+labelOf(selected));
-  $('display-toggle').textContent=originalOnly?'Show meaning':'Original only';$('display-toggle').setAttribute('aria-pressed',String(originalOnly));
-  for(const button of $('quick-languages').children)button.setAttribute('aria-pressed',String(button.dataset.lang===selected));
+const root=$('lyrics'),audio=$('song'),seek=$('seek');
+let activeIndex=-2, shownSection=-1, instantCenter=true, frame=0,lastFrame=-Infinity, expandedLyrics=false;
+const jaLines=['心を開いて','愛の光を届かせよう','このグローバルクラスルームで','私もあなたも、みんな一つ','違う色、違う顔','違う土地を歩いてきても','一緒に世界を築ける','みんなが自分の居場所と呼べる世界を','東から西へ','北から南へ','壁を取り払おう','疑いや不安をなくそう','お互いから学び','物語を分かち合い、夢を分かち合う','このグローバルクラスルームで','見かけだけがすべてではない','さあ、この輪に加わろう','あなたの声を届けよう','このグローバルクラスルームで','言葉だけでなく愛を広げよう','友情の架け橋を築こう','文化や時を越えて','このグローバルクラスルームで','結束の光が輝く'];
+const rows=cues.map((cue,i)=>{
+ const item=lyricLines[cue.line],row=make('button','karaoke-row');
+ row.type='button';row.dataset.cue=String(i);row.setAttribute('aria-label',item.text);
+ if(i===0||lyricLines[cues[i-1].line].section!==item.section){row.classList.add('new-stanza');row.append(make('span','stanza-label',verses[item.section].title))}
+ const text=make('span','karaoke-text',item.text);text.lang='en';
+ const lineMeaning=make('span','line-ja',jaLines[cue.line]);lineMeaning.lang='ja';
+ row.append(text,lineMeaning);row.addEventListener('click',()=>jumpTo(cue.start));root.append(row);return row;
+});
+const spacer=make('div','karaoke-spacer');spacer.setAttribute('aria-hidden','true');root.append(spacer);
+function centerLine(index,animate){
+ const focus=Math.max(0,Math.min(index,rows.length-1)),row=rows[focus];if(!row)return;
+ const height=root.clientHeight;if(height<=0)return;
+ spacer.style.height=edgeSpacerHeight(height,rows.at(-1).offsetHeight)+'px';
+ const r=row.getBoundingClientRect(),p=root.getBoundingClientRect();
+ const target=focus===0?0:centeredScrollTarget(root.scrollTop,r.top-p.top-root.clientTop,r.height,height,root.scrollHeight);
+ if(Math.abs(root.scrollTop-target)>.5)root.scrollTo({top:target,behavior:animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
 }
+function renderMeaning(section){
+ const translation=$('section-meaning');translation.textContent=meanings[selected][section];translation.lang=selected;translation.dir=rtl.has(selected)?'rtl':'auto';
+ $('meaning-section').textContent=verses[section].title;$('meaning-card').hidden=originalOnly;
+ for(const row of rows)row.classList.toggle('has-ja',selected==='ja'&&!originalOnly);
+ shownSection=section;
+}
+function renderLyrics(){
+ $('current-flag').textContent=flag(country);$('current-language').textContent=labelOf(selected);
+ $('country-button').setAttribute('aria-label','Choose meaning language, current: '+labelOf(selected));
+ $('display-toggle').textContent=originalOnly?'Show meaning':'Original only';$('display-toggle').setAttribute('aria-pressed',String(originalOnly));
+ for(const button of $('quick-languages').children)button.setAttribute('aria-pressed',String(button.dataset.lang===selected));
+ const focus=Math.max(0,Math.min(activeIndex,rows.length-1));renderMeaning(lyricLines[cues[focus].line].section);
+ requestAnimationFrame(()=>centerLine(focus,false));
+}
+function updateKaraoke(){
+ const {index,progress}=lyricAt(audio.currentTime);
+ if(index!==activeIndex){
+  const before=activeIndex;activeIndex=index;
+  for(let i=0;i<rows.length;i++){const row=rows[i],current=i===index;row.classList.toggle('is-current',current);row.classList.toggle('is-past',i<index);row.style.setProperty('--lyric-fill',i<index?'100%':'0%');if(current)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current')}
+  const item=lyricLines[cues[Math.max(0,Math.min(index,rows.length-1))].line];
+  $('current-section').textContent=verses[item.section].title;
+  $('cue-position').textContent=index<0?'Intro':index>=cues.length?'Song complete':(index+1)+' / '+cues.length;
+  if(shownSection!==item.section)renderMeaning(item.section);
+  centerLine(index,!audio.paused&&index>=before&&!instantCenter);
+ }
+ if(rows[index])rows[index].style.setProperty('--lyric-fill',(progress*100).toFixed(2)+'%');
+ instantCenter=false;
+}
+function jumpTo(time){instantCenter=true;if(Number.isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(time,audio.duration));updateAudio()}
 function selectLanguage(lang,code=''){
  if(!Object.hasOwn(meanings,lang))return;
  selected=lang;country=code;originalOnly=false;
@@ -69,43 +105,41 @@ $('tab-language').onclick=()=>{mode='language';expanded='';$('search').value='';
 $('search').oninput=()=>{expanded='';renderPicker()};
 renderLyrics();
 
-const audio=$('song'),seek=$('seek');
 const format=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
 function updateAudio(){
  const playing=!audio.paused&&!audio.ended;
- document.body.classList.toggle('playing',playing);$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pause song':'Play song');
+ document.body.classList.toggle('playing',playing);$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pause song':'Play song');$('mini-play').textContent=playing?'❚❚ Pause':'▶ Play';$('mini-play').setAttribute('aria-label',playing?'Pause song':'Play song');
  $('elapsed').textContent=format(audio.currentTime);
  if(Number.isFinite(audio.duration)){seek.max=audio.duration;$('duration').textContent=format(audio.duration)}
- seek.value=audio.currentTime;seek.setAttribute('aria-valuetext',format(audio.currentTime)+' of '+format(audio.duration));
+ seek.value=audio.currentTime;seek.setAttribute('aria-valuetext',format(audio.currentTime)+' of '+format(audio.duration));updateKaraoke();
 }
 async function play(){try{$('audio-status').textContent='';await audio.play()}catch{$('audio-status').textContent='Could not play the song. Please try again.'}}
-$('play').onclick=()=>audio.paused||audio.ended?play():audio.pause();
-$('restart').onclick=()=>{audio.currentTime=0;play()};
+$('play').onclick=$('mini-play').onclick=()=>audio.paused||audio.ended?play():audio.pause();
+$('restart').onclick=()=>{jumpTo(0);play()};
 $('repeat').onclick=()=>{audio.loop=!audio.loop;$('repeat').setAttribute('aria-pressed',String(audio.loop))};
 $('mute').onclick=()=>{audio.muted=!audio.muted;$('mute').textContent=audio.muted?'🔇':'🔊';$('mute').setAttribute('aria-pressed',String(audio.muted));$('mute').setAttribute('aria-label',audio.muted?'Unmute audio':'Mute audio')};
-seek.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value)};
+seek.oninput=()=>jumpTo(Number(seek.value));
+audio.volume=.8;audio.loop=true;$('repeat').setAttribute('aria-pressed','true');
+$('volume').oninput=()=>{audio.volume=Number($('volume').value)};
+for(const button of document.querySelectorAll('[data-speed]'))button.onclick=()=>{audio.playbackRate=Number(button.dataset.speed);for(const b of document.querySelectorAll('[data-speed]'))b.setAttribute('aria-pressed',String(b===button))};
+function tick(now){if(audio.paused||audio.ended||document.hidden)return;if(now-lastFrame>=32){lastFrame=now;updateAudio()}frame=requestAnimationFrame(tick)}
+function startFrame(){cancelAnimationFrame(frame);if(!audio.paused&&!audio.ended&&!document.hidden)frame=requestAnimationFrame(tick)}
+audio.addEventListener('play',startFrame);audio.addEventListener('pause',()=>cancelAnimationFrame(frame));audio.addEventListener('ended',()=>cancelAnimationFrame(frame));
+audio.addEventListener('seeking',()=>{instantCenter=true;updateAudio();centerLine(activeIndex,false)});
+document.addEventListener('visibilitychange',()=>{updateAudio();startFrame()});
+const resizeObserver=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>centerLine(activeIndex,false));resizeObserver?.observe(root);
+$('expand-lyrics').onclick=()=>{expandedLyrics=!expandedLyrics;document.body.classList.toggle('lyrics-expanded',expandedLyrics);$('mini-play').hidden=!expandedLyrics;$('expand-lyrics').setAttribute('aria-pressed',String(expandedLyrics));$('expand-lyrics').textContent=expandedLyrics?'↙ Restore':'⛶ Expand';requestAnimationFrame(()=>centerLine(activeIndex,false))};
+const syncFullscreen=()=>{const full=Boolean(document.fullscreenElement||document.body.classList.contains('presentation-mode'));$('fullscreen').setAttribute('aria-pressed',String(full));$('fullscreen').setAttribute('aria-label',full?'Exit fullscreen':'Enter fullscreen');$('fullscreen').querySelector('span').textContent=full?'Exit fullscreen':'Fullscreen'};
+$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.body.classList.contains('presentation-mode'))document.body.classList.remove('presentation-mode');else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else document.body.classList.add('presentation-mode')}catch{document.body.classList.toggle('presentation-mode')}syncFullscreen()};
+document.addEventListener('fullscreenchange',syncFullscreen);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(expandedLyrics)$('expand-lyrics').click();document.body.classList.remove('presentation-mode');syncFullscreen()}});
+
 for(const event of ['loadedmetadata','durationchange','timeupdate','play','pause','ended','seeked'])audio.addEventListener(event,updateAudio);
 audio.addEventListener('error',()=>{$('audio-status').textContent='Audio could not be loaded. Refresh or check your connection.'});
 audio.controls=false;audio.hidden=true;document.querySelector('.custom-player').hidden=false;updateAudio();
 window.addEventListener('pagehide',()=>audio.pause());
 
-// Orthographic globe, built from the existing GCC geography file. No third-party
-// tiles, scripts, font or mapping service are requested.
-const canvas=$('globe'),ctx=canvas.getContext('2d');
-let geo=null;
-function drawGlobe(){
- if(!ctx)return;const w=500,r=233,c=250,rad=Math.PI/180,lat0=16*rad,lon0=60*rad;
- const project=(lon,lat)=>{const p=lat*rad,l=lon*rad-lon0,z=Math.sin(lat0)*Math.sin(p)+Math.cos(lat0)*Math.cos(p)*Math.cos(l);return [c+r*Math.cos(p)*Math.sin(l),c-r*(Math.cos(lat0)*Math.sin(p)-Math.sin(lat0)*Math.cos(p)*Math.cos(l)),z]};
- ctx.clearRect(0,0,w,w);ctx.save();ctx.beginPath();ctx.arc(c,c,r,0,Math.PI*2);ctx.clip();
- const bg=ctx.createRadialGradient(180,140,10,c,c,340);bg.addColorStop(0,'#3b9cb3');bg.addColorStop(.42,'#146182');bg.addColorStop(.85,'#072b4c');bg.addColorStop(1,'#061528');ctx.fillStyle=bg;ctx.fillRect(0,0,w,w);
- function line(coords){ctx.beginPath();let on=false;for(const [lon,lat] of coords){let [x,y,z]=project(lon,lat);if(z<0){on=false;continue}if(on)ctx.lineTo(x,y);else ctx.moveTo(x,y);on=true}ctx.stroke()}
- ctx.strokeStyle='#b4e5ef38';ctx.lineWidth=.8;
- for(let lat=-75;lat<=75;lat+=15)line(Array.from({length:181},(_,i)=>[-180+i*2,lat]));
- for(let lon=-180;lon<180;lon+=20)line(Array.from({length:91},(_,i)=>[lon,-90+i*2]));
- if(geo?.features){ctx.strokeStyle='#b9e8d2ac';ctx.lineWidth=1.3;for(const f of geo.features){const g=f.geometry;if(!g)continue;if(g.type==='Polygon')g.coordinates.forEach(line);if(g.type==='MultiPolygon')g.coordinates.forEach(p=>p.forEach(line))}}
- for(const country of countries){const [x,y,z]=project(country.lon,country.lat);if(z<=.05)continue;ctx.fillStyle=z>.6?'#ffde93':'#73e2eea0';ctx.shadowColor='#f8cf84';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(x,y,z>.6?2.2:1.6,0,2*Math.PI);ctx.fill()}
- ctx.shadowBlur=0;ctx.restore();ctx.beginPath();ctx.arc(c,c,r,0,Math.PI*2);ctx.lineWidth=2;ctx.strokeStyle='#80c8e5b0';ctx.stroke();
-}
-drawGlobe();
-fetch('../country-master.json').then(r=>{if(!r.ok)throw Error('Country master unavailable');return r.json()}).then(d=>{countries=d.countries.slice().sort((a,b)=>a.name.localeCompare(b.name));drawGlobe();if($('picker').open)renderPicker()}).catch(()=>{$('picker-status').textContent='Country list unavailable. Select All languages instead.'});
-fetch('../world.geojson').then(r=>r.ok?r.json():null).then(d=>{geo=d;drawGlobe()}).catch(()=>{});
+// Local visualization — the country master and world borders are already hosted by GCC.
+const globe=createWorldAnimation($('globe'));
+fetch('../country-master.json').then(r=>{if(!r.ok)throw Error('Country master unavailable');return r.json()}).then(d=>{countries=d.countries.slice().sort((a,b)=>a.name.localeCompare(b.name));globe.setCountries(countries);if($('picker').open)renderPicker()}).catch(()=>{$('picker-status').textContent='Country list unavailable. Select All languages instead.'});
+fetch('../world.geojson').then(r=>r.ok?r.json():null).then(d=>globe.setGeography(d)).catch(()=>{});
