@@ -74,3 +74,10 @@ html:has(#app .gcc117-welcome),body:has(#app .gcc117-welcome){margin:0;height:10
 /* Keep the visible login entries touch-sized after the older mobile selectors. */
 #app .gcc117-topbar nav.gcc124-actions>a.gcc245-login{height:44px;min-height:44px;box-sizing:border-box}
 #app .gcc117-topbar nav.gcc124-actions [data-lang-select]{height:44px;min-height:44px;box-sizing:border-box}
+
+/* Theme song: preserve the four principal gateway cards and compact footer. */
+#app .gcc117-welcome .gcc119-footer{gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+#app .gcc117-welcome .gcc-theme-link{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid #e4b448;background:linear-gradient(115deg,#fff2be,#fbe5a2);color:#63441b;border-radius:99px;text-decoration:none;white-space:nowrap;font-size:11px;line-height:1.1;box-shadow:0 2px 9px #b17b3822}
+#app .gcc117-welcome .gcc-theme-link small{font-size:10px;color:#79532d}
+#app .gcc117-welcome .gcc-theme-link:hover,#app .gcc117-welcome .gcc-theme-link:focus-visible{background:#ffdb77;outline:2px solid #a76f21;outline-offset:2px}
+@media(max-width:620px){#app .gcc117-welcome .gcc119-footer{gap:5px;padding:2px 6px}#app .gcc117-welcome .gcc-theme-link{padding:5px 8px}}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07172c">
+<meta name="description" content="Listen to Unity Will Shine, the Global Classroom theme song, and explore its meaning in languages from around the world.">
+<title>Unity Will Shine | Global Classroom Connect</title>
+<link rel="icon" href="logo.webp">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="stage">
+  <header class="top">
+    <a class="brand" href="../#/welcome"><img src="logo.webp" alt=""><span>GLOBAL CLASSROOM <b>CONNECT</b></span></a>
+    <a class="back" href="../#/welcome">← <span>Back to Connect</span></a>
+  </header>
+  <main class="layout">
+    <section class="player" aria-labelledby="song-title">
+      <div class="intro"><p class="eyebrow"><i></i> THE GLOBAL CLASSROOM THEME SONG</p><h1 id="song-title">Unity<br><em>Will Shine</em></h1><p class="tagline">One world. One classroom. One voice.</p></div>
+      <div class="art" aria-hidden="true"><div class="stars"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><canvas id="globe" width="500" height="500"></canvas><div class="globe-wash"></div><img class="globe-logo" src="logo.webp" alt=""><span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span></div>
+      <div class="audio-box">
+        <div class="track"><span class="music-icon">♫</span><div><strong>Unity Will Shine</strong><small>Global Classroom</small></div><div class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <audio id="song" controls preload="metadata" src="unity-will-shine.mp3"></audio>
+        <div class="custom-player" hidden>
+          <div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="111.203" value="0" step=".1" aria-label="Playback position"><span id="duration">1:51</span></div>
+          <div class="controls"><button id="restart" class="circle small" type="button" aria-label="Restart song" title="Restart">↺</button><button id="play" class="circle main-play" type="button" aria-label="Play song">▶</button><button id="repeat" class="circle small" type="button" aria-label="Repeat song" aria-pressed="false" title="Repeat song">↻</button><button id="mute" class="volume" type="button" aria-label="Mute audio" aria-pressed="false">🔊</button></div>
+          <p id="audio-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+    <section class="lyric-panel" aria-labelledby="lyric-title">
+      <div class="lyric-head"><div><p class="eyebrow"><i></i> LYRICS &amp; MEANING</p><h2 id="lyric-title">Words that unite us.</h2></div><button id="country-button" class="country-button" type="button"><span id="current-flag">🇯🇵</span><span><small>Meaning language</small><b id="current-language">日本語</b></span><span class="chevron">⌄</span></button></div>
+      <div class="switch-bar"><div class="quick" id="quick-languages" aria-label="Quick language selection"></div><button id="display-toggle" class="display-toggle" type="button" aria-pressed="false">Original only</button></div>
+      <div class="lyrics" id="lyrics" aria-live="polite"></div>
+      <div class="lyric-footer"><span>English original · Explanatory translations</span><span id="coverage">197 countries</span></div>
+    </section>
+  </main>
+  <footer class="foot"><span>Building bridges of friendship across cultures and time.</span><span>GLOBAL CLASSROOM</span></footer>
+</div>
+<dialog id="picker" aria-labelledby="picker-title">
+  <div class="picker-top"><div><p class="eyebrow"><i></i> FIND YOUR LANGUAGE</p><h2 id="picker-title">The world, in your words.</h2></div><button id="close-picker" class="close" type="button" aria-label="Close language picker">×</button></div>
+  <div class="picker-tabs" role="group" aria-label="Search mode"><button id="tab-country" type="button" aria-pressed="true">197 countries</button><button id="tab-language" type="button" aria-pressed="false">All languages</button></div>
+  <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search countries or languages" autocomplete="off"></label>
+  <p id="picker-status" role="status" class="picker-status"></p>
+  <div id="picker-list" class="picker-list"></div>
+  <p class="picker-note">Select a country and one of its available major or official languages. Not every local language is listed.</p>
+</dialog>
+<noscript><p class="noscript">Enable JavaScript to view lyrics and translations. The audio player above still works.</p></noscript>
+<script type="module" src="theme.js"></script>
+</body>
+</html>
