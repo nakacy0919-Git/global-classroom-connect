@@ -60,6 +60,6 @@ test('static theme lowers network bytes and caches only large theme binaries',()
  const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const js=read('public/theme-song/theme.js'),config=JSON.parse(read('vercel.json'));
  assert.doesNotMatch(js,/fetch\(|world\.geojson|country-master\.json/);
- assert.match(js,/countryPoints/);assert.equal(config.headers.length,4);
+ assert.match(js,/countryPoints/);assert.equal(config.headers.length,5);
  assert.ok(config.headers.every(h=>h.source.startsWith('/theme-song/')&&/max-age=86400/.test(h.headers[0].value)));
 });

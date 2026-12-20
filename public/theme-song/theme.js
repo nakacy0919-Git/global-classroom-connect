@@ -4,7 +4,17 @@ import {createWorldAnimation} from './globe.js';
 import {createSkyEffects} from './sky.js';
 import {lyricLines,cues,lyricAt,centeredScrollTarget,edgeSpacerHeight} from './sync.js';
 const $=id=>document.getElementById(id);
-const flag=code=>code&&code.length===2?String.fromCodePoint(...[...code.toUpperCase()].map(c=>127397+c.charCodeAt(0))):'🌐';
+// One local raster sprite avoids platform-dependent emoji and 20 image requests.
+const flagOrder=['JP','CN','TW','TH','NP','IN','ID','PH','FR','ES','MY','AM','GR','SA','TR','RU','MM','VN','IT','KR'];
+function setFlag(el,code){
+ const n=flagOrder.indexOf(code);
+ if(n<0)return;
+ el.classList.add('flag-image');el.dataset.flag=code;el.setAttribute('aria-hidden','true');el.textContent='';
+ el.style.setProperty('--flag-x',(n%5)*25+'%');
+ el.style.setProperty('--flag-y',Math.floor(n/5)*100/3+'%');
+ return el;
+}
+
 let selected='ja',originalOnly=false;
 try{const saved=JSON.parse(localStorage.getItem('gcc-theme-language')||'null');if(saved&&Object.hasOwn(languageByCode,saved.lang))selected=saved.lang}catch{}
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
@@ -39,7 +49,7 @@ function renderMeaning(){
 }
 function renderLyrics(){
  const language=languageByCode[selected];
- $('current-flag').textContent=flag(language.flag);$('current-language').textContent=language.name;
+ setFlag($('current-flag'),language.flag);$('current-language').textContent=language.name;
  $('country-button').setAttribute('aria-label','Choose meaning language, current: '+language.name);
  $('display-toggle').textContent=originalOnly?'Show meaning':'Original only';$('display-toggle').setAttribute('aria-pressed',String(originalOnly));
  const focus=Math.max(0,Math.min(activeIndex,rows.length-1));renderMeaning();
@@ -66,14 +76,14 @@ function selectLanguage(lang){
  renderLyrics();closePicker(true);
 }
 $('display-toggle').onclick=()=>{originalOnly=!originalOnly;renderLyrics()};
-$('coverage').textContent=lyricLanguages.length+' languages';
+$('coverage').textContent=lyricLanguages.length+' languages';$('picker-status').textContent=lyricLanguages.length+' languages';
 function renderPicker(){
  const list=$('picker-list');list.replaceChildren();
  for(const language of lyricLanguages){
   const el=make('button','option');el.type='button';el.dataset.lang=language.code;
   el.setAttribute('aria-pressed',String(language.code===selected));
   const label=make('span','language-label');label.append(make('strong','',language.name),make('small','',language.english));
-  el.append(make('span','flag',flag(language.flag)),label);
+  el.append(setFlag(make('span','flag'),language.flag),label);
   if(language.code===selected)el.append(make('span','arrow','✓'));
   el.onclick=()=>selectLanguage(language.code);list.append(el);
  }
