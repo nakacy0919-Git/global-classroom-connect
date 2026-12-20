@@ -1,6 +1,7 @@
 import {verses,meanings} from './lyrics.js';
 import {languagesFor} from './countries.js';
 import {createWorldAnimation} from './globe.js';
+import {createSkyEffects} from './sky.js';
 import {lyricLines,cues,lyricAt,centeredScrollTarget,edgeSpacerHeight} from './sync.js';
 const $=id=>document.getElementById(id);
 const nameOf=(code, locale=code)=>{try{return new Intl.DisplayNames([locale],{type:'language'}).of(code)}catch{return code}};
@@ -73,7 +74,7 @@ function selectLanguage(lang,code=''){
  if(!Object.hasOwn(meanings,lang))return;
  selected=lang;country=code;originalOnly=false;
  try{localStorage.setItem('gcc-theme-language',JSON.stringify({lang,country:code}))}catch{}
- renderLyrics();if($('picker').open)$('picker').close();
+ renderLyrics();closePicker(true);
 }
 $('display-toggle').onclick=()=>{originalOnly=!originalOnly;renderLyrics()};
 $('coverage').textContent='197 countries · '+langs.length+' languages';
@@ -100,14 +101,42 @@ function renderPicker(){
   for(const c of items)list.append(option(c.name,c.nameJa+' · '+languagesFor(c.code).map(labelOf).join(' / '),flag(c.code),()=>{const options=languagesFor(c.code);if(options.length===1){selectLanguage(options[0],c.code)}else{expanded=c.code;$('search').value='';renderPicker()}},country===c.code));
  }
  if(!list.children.length&&q) $('picker-status').textContent='No matching result. Try another country or language.';
+ if(!picker.hidden)requestAnimationFrame(fitPicker);
 }
-$('country-button').onclick=()=>{mode='country';expanded='';$('search').value='';renderPicker();$('picker').showModal();$('search').focus()};
-$('close-picker').onclick=()=>$('picker').close();
-$('picker').addEventListener('click',e=>{if(e.target===$('picker')){const r=$('picker').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('picker').close()}});
-$('picker').addEventListener('close',()=>$('country-button').focus());
+const picker=$('picker'),countryButton=$('country-button');
+function fitPicker(){
+ if(picker.hidden)return;
+ const viewport=window.visualViewport;
+ const panel=document.querySelector('.lyric-panel').getBoundingClientRect(),anchor=countryButton.getBoundingClientRect();
+ const visibleTop=viewport?.offsetTop||0,visibleBottom=visibleTop+(viewport?.height||innerHeight);
+ const below=Math.min(panel.bottom,visibleBottom)-anchor.bottom-16;
+ const above=anchor.top-visibleTop-16;
+ const upward=below<200&&above>below;
+ const max=Math.max(100,Math.min(360,upward?above:below));
+ const width=Math.min(355,panel.width-18);
+ picker.style.width=width+'px';picker.style.maxHeight=max+'px';
+ picker.style.left=Math.max(8,anchor.right-width)+'px';
+ picker.style.top=(upward?Math.max(visibleTop+6,anchor.top-picker.offsetHeight-7):anchor.bottom+7)+'px';
+}
+function closePicker(returnFocus=false){
+ if(picker.hidden)return;
+ picker.hidden=true;countryButton.setAttribute('aria-expanded','false');
+ if(returnFocus)countryButton.focus({preventScroll:true});
+}
+countryButton.onclick=event=>{
+ if(!picker.hidden){closePicker();return}
+ mode='country';expanded='';$('search').value='';renderPicker();picker.hidden=false;
+ countryButton.setAttribute('aria-expanded','true');fitPicker();
+ // Do not summon the mobile keyboard when opening the inline list.
+ if(event.detail===0)$('search').focus({preventScroll:true});
+};
+document.addEventListener('pointerdown',event=>{if(!picker.hidden&&!picker.contains(event.target)&&!countryButton.contains(event.target))closePicker()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!picker.hidden){event.preventDefault();event.stopImmediatePropagation();closePicker(true)}},true);
+document.addEventListener('focusin',event=>{if(!picker.hidden&&!picker.contains(event.target)&&!countryButton.contains(event.target))closePicker()});
+window.addEventListener('resize',fitPicker);window.visualViewport?.addEventListener('resize',fitPicker);window.visualViewport?.addEventListener('scroll',fitPicker);
 $('tab-country').onclick=()=>{mode='country';expanded='';$('search').value='';renderPicker()};
 $('tab-language').onclick=()=>{mode='language';expanded='';$('search').value='';renderPicker()};
-$('search').oninput=()=>{expanded='';renderPicker()};
+$('search').oninput=()=>{expanded='';renderPicker();fitPicker()};
 renderLyrics();
 
 const format=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
@@ -145,6 +174,7 @@ audio.controls=false;audio.hidden=true;document.querySelector('.custom-player').
 window.addEventListener('pagehide',()=>audio.pause());
 
 // Local visualization — the country master and world borders are already hosted by GCC.
-const globe=createWorldAnimation($('globe'));
-fetch('../country-master.json').then(r=>{if(!r.ok)throw Error('Country master unavailable');return r.json()}).then(d=>{countries=d.countries.slice().sort((a,b)=>a.name.localeCompare(b.name));globe.setCountries(countries);if($('picker').open)renderPicker()}).catch(()=>{countryError=true;if($('picker').open)renderPicker()});
+createSkyEffects($('sky-effects'));
+const globe=createWorldAnimation($('globe'),$('planet'));
+fetch('../country-master.json').then(r=>{if(!r.ok)throw Error('Country master unavailable');return r.json()}).then(d=>{countries=d.countries.slice().sort((a,b)=>a.name.localeCompare(b.name));globe.setCountries(countries);if(!picker.hidden)renderPicker()}).catch(()=>{countryError=true;if(!picker.hidden)renderPicker()});
 fetch('../world.geojson').then(r=>r.ok?r.json():null).then(d=>globe.setGeography(d)).catch(()=>{});

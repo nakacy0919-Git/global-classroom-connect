@@ -10,3 +10,8 @@ Public page: `/theme-song/index.html`. Accessible from the Global Classroom Conn
 
 ## Ocean concert redesign
 The gold, shimmering theme-song entrance is in the welcome screen top navigation. The song page reuses the exact existing ocean-islands artwork (a static copy of the same Git blob), a larger ocean-blue globe and a transparent blue lyric panel. The fixed meaning card and quick-language buttons have been removed. Japanese meanings remain under each lyric; other languages show their existing stanza meanings inline within the lyric scroll area. One country/language picker controls all 197 countries and 75 languages.
+
+## Luminous Earth and inline language dropdown
+- The language selector is an anchored, searchable, non-modal dropdown. It supports country/language modes, no focus trap, outside click and Escape, and adapts to the visual viewport on touch devices.
+- Earth imagery: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli, NASA Goddard Space Flight Center). Source: `bmng.jpg` in matplotlib `basemap-data` 2.0.0; resized and WebP-encoded for web delivery. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/ ; https://matplotlib.org/basemap/stable/api/basemap_api.html . The geographic texture is real satellite-derived imagery; lighting, orbit paths and sky effects are artistic.
+- WebGL inverse orthographic surface projection shares the same radius, latitude and longitude as the animated country geometry. Canvas texture projection fallback is available when WebGL is unsupported. Five moving luminous rings, geographic links, twinkling lights, and shooting-star effects run locally. The animation respects reduced motion and pauses canvas updates in hidden tabs.

@@ -31,3 +31,14 @@ test('ocean concert reuses GCC artwork, moves song entry to the top and keeps th
  assert.match(css,/url\('ocean-islands\.webp'\)/);
  assert.deepEqual(fs.readFileSync(new URL('../public/theme-song/ocean-islands.webp',import.meta.url)),fs.readFileSync(new URL('../src/assets/landing-v118/ocean-islands.webp',import.meta.url)));
 });
+test('language picker is anchored and nonmodal; realistic Earth and sky use local assets',()=>{
+ const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const html=read('public/theme-song/index.html'),js=read('public/theme-song/theme.js'),globe=read('public/theme-song/globe.js'),planet=read('public/theme-song/planet.js'),css=read('public/theme-song/theme.css');
+ assert.match(html,/aria-expanded="false" aria-controls="picker"/);
+ assert.match(html,/<div id="picker" class="language-dropdown" hidden/);
+ assert.doesNotMatch(html,/<dialog/);assert.doesNotMatch(js,/showModal\(/);
+ assert.match(js,/visualViewport/);assert.match(globe,/R=277/);assert.match(globe,/CYCLE=11/);
+ assert.match(planet,/earth-blue-marble\.webp/);assert.match(planet,/getContext\('webgl'/);
+ assert.match(css,/@keyframes sky-meteor/);assert.match(css,/@keyframes sky-twinkle/);
+ assert.ok(fs.statSync(new URL('../public/theme-song/earth-blue-marble.webp',import.meta.url)).size>50000);
+});
