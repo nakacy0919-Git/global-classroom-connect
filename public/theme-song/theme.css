@@ -104,3 +104,72 @@
 @media(max-width:390px){.quick button:nth-child(n+5){display:none}.header-actions .back span{display:none}.title-lockup h1{font-size:29px}.layout{grid-template-rows:minmax(150px,.72fr) minmax(0,1.28fr)}}
 @media(max-height:650px) and (min-width:761px){.stage{min-height:510px;padding-block:9px;gap:7px}.title-lockup h1{font-size:34px}.audio-box{padding:8px 12px}.lyric-panel{padding:10px;gap:5px}.karaoke-row{padding:8px 10px}.meaning-card{padding:8px 10px;max-height:100px}.audio-options{margin-top:5px}.controls{gap:9px}.circle.main-play{height:44px;width:44px}}
 @media(prefers-reduced-motion:reduce){.karaoke-row{transition:none}}
+
+/* Ocean concert edition — the identical GCC welcome artwork, not a new background. */
+:root{--sea-art:linear-gradient(180deg,#e1f6ff14 0%,#078acf12 44%,#00274f30 100%),url('ocean-islands.webp');--gold:#ffde91;--muted:#d6eaf8}
+body,.presentation-mode .stage{background-color:#177cbb;background-image:var(--sea-art);background-size:cover,cover;background-position:center,center 56%;background-repeat:no-repeat;background-attachment:fixed}
+.stage{width:100%;padding:10px clamp(12px,2.3vw,34px) 8px;gap:10px}
+.top{background:linear-gradient(115deg,#f2fbffed,#e6f7ffd9);border:1px solid #ffffffd4;box-shadow:0 3px 20px #03558626;border-radius:18px;padding:8px 15px}
+.brand{color:#123e65}.brand b{color:#0d3b69}
+.title-lockup span{color:#976019;font-size:10px}.title-lockup h1{color:#0f406a;font-size:clamp(30px,3.65vw,53px)}
+.title-lockup h1 em{background:linear-gradient(95deg,#8a5311,#ba7a1a 44%,#8d5815);background-clip:text;-webkit-text-fill-color:transparent}
+.header-actions .back{color:#174e74;background:#ffffff9c;border-color:#8fbbd5}
+.header-actions .back:hover{color:#8d5815;border-color:#bb893c}
+.layout{grid-template-columns:minmax(0,1.16fr) minmax(0,1.39fr);gap:clamp(12px,1.7vw,24px);grid-template-rows:minmax(0,1fr)}
+.player{grid-template-rows:auto minmax(0,1fr) auto;gap:0}
+.intro{padding:0;justify-self:center;text-shadow:0 1px 3px #ffffff;align-self:start}
+.intro .eyebrow{color:#164e75;margin:0 0 2px}.intro .eyebrow i{background:#c68d27;box-shadow:0 0 10px #ffed9a}
+.intro .tagline{color:#124a72;font-size:clamp(12px,1.2vw,15px)}
+.art{isolation:isolate;width:100%;height:100%;overflow:hidden}
+.art::before{background:radial-gradient(ellipse,#b7f0ff42,transparent 67%)}
+.art canvas{display:block;height:100%;width:auto;max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 16px #07548835)}
+.audio-box{background:linear-gradient(145deg,#0e5582dc,#062e59e8);border-color:#d7f2ff75;box-shadow:0 10px 28px #05467955;padding:10px 16px}
+.lyric-panel{background:linear-gradient(155deg,#0e577fe8,#073b66e8 47%,#062b52ef);border-color:#d9f3ff8a;box-shadow:0 10px 35px #06487865;gap:8px;padding:clamp(12px,1.6vw,23px)}
+.lyric-head{align-items:center}.lyric-head .eyebrow{margin-bottom:3px}
+.lyric-head h2{font-size:clamp(25px,2.6vw,35px)}
+.country-button{background:linear-gradient(135deg,#ffffff25,#ffffff0b);border-color:#ffdc8e9c;padding:8px 12px;min-width:145px}
+.switch-bar{flex-wrap:nowrap;justify-content:space-between;gap:6px}
+.karaoke-status{flex:1;justify-content:flex-start;gap:12px;min-width:0}
+.view-controls{margin-left:auto;flex:0 0 auto}
+.karaoke-shell{grid-template-rows:minmax(0,1fr);gap:0}
+.karaoke-row{background:#d8f4ff08;padding:12px 15px;min-height:52px}
+.karaoke-text{font-size:clamp(20px,2.1vw,31px);color:#ebf7ff}
+.karaoke-row.is-current{background:linear-gradient(110deg,#ffdd8e32,#e1f4ff1c);border-color:#ffdf9a99;box-shadow:inset 3px 0 0 #ffde91,0 0 18px #ffdb7014}
+.karaoke-row.is-past{opacity:.73}
+.karaoke-row.is-past .karaoke-text{color:#ffe1a1}
+.line-ja{color:#d2eafa;font-size:clamp(12px,1.22vw,17px)}
+.inline-section-translation{font-size:clamp(13px,1.2vw,17px);line-height:1.6;color:#d2eafa;margin:5px 16px 18px;overflow-wrap:anywhere;text-align:start}
+.lyric-footer{color:#c7e5f6}
+.foot{color:#f1fbff;text-shadow:0 1px 5px #002b52}.foot span:last-child{color:#ffebba}
+.lyrics-expanded .karaoke-text{font-size:clamp(26px,3.3vw,47px)}
+.lyrics-expanded .line-ja{font-size:clamp(15px,1.7vw,23px)}
+@media(max-width:960px) and (min-width:761px){.top{grid-template-columns:minmax(155px,1fr) minmax(0,1.35fr) minmax(155px,1fr);padding:7px 9px}.brand img{width:37px;height:37px}.brand{font-size:8px;gap:6px}.brand b{font-size:15px}.header-actions{gap:4px}.header-actions .back{padding:7px 8px;font-size:10px}.title-lockup span{font-size:8px}.title-lockup h1{font-size:34px}.layout{gap:12px}.country-button{min-width:0}}
+@media(max-width:760px){
+ body,.presentation-mode .stage{background-position:center,60% center}
+ .stage{padding:6px 8px;gap:6px}
+ .top{padding:6px 9px;grid-template-columns:1fr auto;gap:4px;border-radius:13px}
+ .title-lockup h1{font-size:32px}.title-lockup span{font-size:8px}
+ .layout{grid-template-columns:1fr;grid-template-rows:minmax(148px,.83fr) minmax(0,1.17fr);gap:6px}
+ .player{grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:3px}
+ .intro .eyebrow{margin:0;font-size:8px}.art{height:100%}
+ .audio-box{padding:8px 9px}
+ .lyric-panel{padding:9px;gap:5px}
+ .lyric-head h2{font-size:20px}.country-button{min-width:0;padding:5px 7px}
+ .karaoke-status{font-size:9px;gap:6px;padding:0}
+ .karaoke-row{padding:8px 10px;min-height:39px}
+ .karaoke-text{font-size:19px}.line-ja{font-size:12px}
+ .inline-section-translation{font-size:12px;margin:4px 11px 11px}
+ .lyrics-expanded .layout{grid-template-rows:minmax(0,1fr)}
+ .lyrics-expanded .karaoke-text{font-size:27px}
+ .lyrics-expanded .line-ja{font-size:15px}
+}
+@media(max-width:390px){.title-lockup h1{font-size:29px}.header-actions .back{padding:6px 8px}.player{grid-template-columns:minmax(0,.95fr) minmax(0,1fr)}}
+@media(max-height:650px) and (min-width:761px){.stage{padding-block:6px;gap:6px}.top{padding-block:5px}.title-lockup h1{font-size:34px}.audio-box{padding:7px 12px}.lyric-panel{padding:9px}.karaoke-row{padding:8px 10px}.karaoke-text{font-size:23px}}
+/* Keep transport on one row on roomy screens, returning height to the globe. */
+@media(min-width:1100px){
+ .custom-player{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:13px;align-items:center}
+ .custom-player .timeline,.custom-player .status{grid-column:1/-1}
+ .custom-player .controls{justify-content:flex-start;gap:8px}
+ .custom-player .audio-options{margin-top:0;justify-content:flex-end;gap:8px}
+ .custom-player .volume-control input{width:clamp(48px,5vw,72px)}
+}

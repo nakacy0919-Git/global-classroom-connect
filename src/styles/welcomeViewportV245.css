@@ -75,9 +75,31 @@ html:has(#app .gcc117-welcome),body:has(#app .gcc117-welcome){margin:0;height:10
 #app .gcc117-topbar nav.gcc124-actions>a.gcc245-login{height:44px;min-height:44px;box-sizing:border-box}
 #app .gcc117-topbar nav.gcc124-actions [data-lang-select]{height:44px;min-height:44px;box-sizing:border-box}
 
-/* Theme song: preserve the four principal gateway cards and compact footer. */
-#app .gcc117-welcome .gcc119-footer{gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
-#app .gcc117-welcome .gcc-theme-link{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid #e4b448;background:linear-gradient(115deg,#fff2be,#fbe5a2);color:#63441b;border-radius:99px;text-decoration:none;white-space:nowrap;font-size:11px;line-height:1.1;box-shadow:0 2px 9px #b17b3822}
-#app .gcc117-welcome .gcc-theme-link small{font-size:10px;color:#79532d}
-#app .gcc117-welcome .gcc-theme-link:hover,#app .gcc117-welcome .gcc-theme-link:focus-visible{background:#ffdb77;outline:2px solid #a76f21;outline-offset:2px}
-@media(max-width:620px){#app .gcc117-welcome .gcc119-footer{gap:5px;padding:2px 6px}#app .gcc117-welcome .gcc-theme-link{padding:5px 8px}}
+/* The song lives in the top navigation, with a large metallic gold entrance. */
+#app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link{
+ position:relative;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto;
+ min-height:54px;height:54px;padding:6px 14px 6px 10px;overflow:hidden;
+ border:1px solid #b78120;border-radius:14px;text-decoration:none;
+ color:#593500;background:linear-gradient(125deg,#fff8d5 0%,#ffe9a2 26%,#efbe52 52%,#fff0b7 77%,#cf932e 100%);
+ box-shadow:0 0 0 2px #ffeec899,inset 0 1px 1px #fff9e3,0 4px 15px #b5812850;
+ transition:transform .18s,box-shadow .18s;
+}
+#app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link::after{
+ content:"";pointer-events:none;position:absolute;inset:-45% auto -45% -65%;width:38%;
+ background:linear-gradient(90deg,transparent,#ffffffa8,transparent);transform:skewX(-23deg);
+ animation:gcc-theme-shimmer 4.8s ease-in-out infinite;
+}
+@keyframes gcc-theme-shimmer{0%,55%{left:-65%}82%,100%{left:135%}}
+#app .gcc117-topbar .gcc-theme-note{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:23px;line-height:1;background:linear-gradient(145deg,#93610c,#523200);color:#fff1bc;box-shadow:inset 0 1px 1px #ffd77a,inset 0 -1px 3px #4d2e0060}
+#app .gcc117-topbar .gcc-theme-title{display:grid;gap:2px;line-height:1.08;text-align:left;white-space:nowrap}
+#app .gcc117-topbar .gcc-theme-title small{font-size:9px;font-weight:900;letter-spacing:.14em;color:#714607}
+#app .gcc117-topbar .gcc-theme-title strong{font-size:15px;font-weight:900;letter-spacing:-.025em;color:#513200}
+#app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link:hover{transform:translateY(-2px);box-shadow:0 0 0 2px #ffeec899,0 0 23px #e9ac3db0;color:#513200}
+@media(max-width:1100px){#app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link{height:50px;min-height:50px;padding:5px 10px}.gcc-theme-note{width:30px;height:30px}#app .gcc117-topbar .gcc-theme-title strong{font-size:13px}}
+@media(max-width:620px){
+ #app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link{height:44px;min-height:44px;padding:4px 8px;gap:6px}
+ #app .gcc117-topbar .gcc-theme-note{width:27px;height:27px;font-size:18px}
+ #app .gcc117-topbar .gcc-theme-title small{font-size:8px}
+ #app .gcc117-topbar .gcc-theme-title strong{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link::after{animation:none}#app .gcc117-topbar nav.gcc124-actions>a.gcc-theme-link{transition:none}}

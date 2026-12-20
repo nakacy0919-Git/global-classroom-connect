@@ -13,15 +13,20 @@ let countryError=false;let countries=[], selected='ja', country='JP', originalOn
 try{const saved=JSON.parse(localStorage.getItem('gcc-theme-language')||'null');if(saved&&Object.hasOwn(meanings,saved.lang)){selected=saved.lang;country=saved.country||''}}catch{}
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
 const root=$('lyrics'),audio=$('song'),seek=$('seek');
-let activeIndex=-2, shownSection=-1, instantCenter=true, frame=0,lastFrame=-Infinity, expandedLyrics=false;
+let activeIndex=-2, instantCenter=true, frame=0,lastFrame=-Infinity, expandedLyrics=false;
 const jaLines=['心を開いて','愛の光を届かせよう','このグローバルクラスルームで','私もあなたも、みんな一つ','違う色、違う顔','違う土地を歩いてきても','一緒に世界を築ける','みんなが自分の居場所と呼べる世界を','東から西へ','北から南へ','壁を取り払おう','疑いや不安をなくそう','お互いから学び','物語を分かち合い、夢を分かち合う','このグローバルクラスルームで','見かけだけがすべてではない','さあ、この輪に加わろう','あなたの声を届けよう','このグローバルクラスルームで','言葉だけでなく愛を広げよう','友情の架け橋を築こう','文化や時を越えて','このグローバルクラスルームで','結束の光が輝く'];
+const sectionTranslations=[];
 const rows=cues.map((cue,i)=>{
  const item=lyricLines[cue.line],row=make('button','karaoke-row');
  row.type='button';row.dataset.cue=String(i);row.setAttribute('aria-label',item.text);
  if(i===0||lyricLines[cues[i-1].line].section!==item.section){row.classList.add('new-stanza');row.append(make('span','stanza-label',verses[item.section].title))}
  const text=make('span','karaoke-text',item.text);text.lang='en';
  const lineMeaning=make('span','line-ja',jaLines[cue.line]);lineMeaning.lang='ja';
- row.append(text,lineMeaning);row.addEventListener('click',()=>jumpTo(cue.start));root.append(row);return row;
+ row.append(text,lineMeaning);row.addEventListener('click',()=>jumpTo(cue.start));root.append(row);
+ if(i===cues.length-1||lyricLines[cues[i+1].line].section!==item.section){
+  const translation=make('p','inline-section-translation');translation.hidden=true;translation.dataset.section=String(item.section);root.append(translation);sectionTranslations.push(translation);
+ }
+ return row;
 });
 const spacer=make('div','karaoke-spacer');spacer.setAttribute('aria-hidden','true');root.append(spacer);
 function centerLine(index,animate){
@@ -32,18 +37,22 @@ function centerLine(index,animate){
  const target=focus===0?0:centeredScrollTarget(root.scrollTop,r.top-p.top-root.clientTop,r.height,height,root.scrollHeight);
  if(Math.abs(root.scrollTop-target)>.5)root.scrollTo({top:target,behavior:animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
 }
-function renderMeaning(section){
- const translation=$('section-meaning');translation.textContent=meanings[selected][section];translation.lang=selected;translation.dir=rtl.has(selected)?'rtl':'auto';
- $('meaning-section').textContent=verses[section].title;$('meaning-card').hidden=originalOnly;
+function renderMeaning(){
+ // Japanese uses the existing line translations; other explanatory translations
+ // follow their stanza in the same lyric flow, rather than in a fixed box.
  for(const row of rows)row.classList.toggle('has-ja',selected==='ja'&&!originalOnly);
- shownSection=section;
+ for(const translation of sectionTranslations){
+  const section=Number(translation.dataset.section);
+  translation.hidden=originalOnly||selected==='ja';
+  translation.textContent=meanings[selected][section];translation.lang=selected;translation.dir=rtl.has(selected)?'rtl':'auto';
+  translation.setAttribute('aria-label',verses[section].title+' — '+labelOf(selected)+' meaning');
+ }
 }
 function renderLyrics(){
  $('current-flag').textContent=flag(country);$('current-language').textContent=labelOf(selected);
  $('country-button').setAttribute('aria-label','Choose meaning language, current: '+labelOf(selected));
  $('display-toggle').textContent=originalOnly?'Show meaning':'Original only';$('display-toggle').setAttribute('aria-pressed',String(originalOnly));
- for(const button of $('quick-languages').children)button.setAttribute('aria-pressed',String(button.dataset.lang===selected));
- const focus=Math.max(0,Math.min(activeIndex,rows.length-1));renderMeaning(lyricLines[cues[focus].line].section);
+ const focus=Math.max(0,Math.min(activeIndex,rows.length-1));renderMeaning();
  requestAnimationFrame(()=>centerLine(focus,false));
 }
 function updateKaraoke(){
@@ -54,7 +63,6 @@ function updateKaraoke(){
   const item=lyricLines[cues[Math.max(0,Math.min(index,rows.length-1))].line];
   $('current-section').textContent=verses[item.section].title;
   $('cue-position').textContent=index<0?'Intro':index>=cues.length?'Song complete':(index+1)+' / '+cues.length;
-  if(shownSection!==item.section)renderMeaning(item.section);
   centerLine(index,!audio.paused&&index>=before&&!instantCenter);
  }
  if(rows[index])rows[index].style.setProperty('--lyric-fill',(progress*100).toFixed(2)+'%');
@@ -66,9 +74,6 @@ function selectLanguage(lang,code=''){
  selected=lang;country=code;originalOnly=false;
  try{localStorage.setItem('gcc-theme-language',JSON.stringify({lang,country:code}))}catch{}
  renderLyrics();if($('picker').open)$('picker').close();
-}
-for(const [code,cc] of [['ja','JP'],['en','GB'],['es','ES'],['fr','FR'],['ar',''],['zh','CN']]){
- const button=make('button','',labelOf(code));button.type='button';button.dataset.lang=code;button.onclick=()=>selectLanguage(code,cc);$('quick-languages').append(button);
 }
 $('display-toggle').onclick=()=>{originalOnly=!originalOnly;renderLyrics()};
 $('coverage').textContent='197 countries · '+langs.length+' languages';
@@ -141,5 +146,5 @@ window.addEventListener('pagehide',()=>audio.pause());
 
 // Local visualization — the country master and world borders are already hosted by GCC.
 const globe=createWorldAnimation($('globe'));
-fetch('../country-master.json').then(r=>{if(!r.ok)throw Error('Country master unavailable');return r.json()}).then(d=>{countries=d.countries.slice().sort((a,b)=>a.name.localeCompare(b.name));globe.setCountries(countries);if($('picker').open)renderPicker()}).catch(()=>{$('picker-status').textContent='Country list unavailable. Select All languages instead.'});
+fetch('../country-master.json').then(r=>{if(!r.ok)throw Error('Country master unavailable');return r.json()}).then(d=>{countries=d.countries.slice().sort((a,b)=>a.name.localeCompare(b.name));globe.setCountries(countries);if($('picker').open)renderPicker()}).catch(()=>{countryError=true;if($('picker').open)renderPicker()});
 fetch('../world.geojson').then(r=>r.ok?r.json():null).then(d=>globe.setGeography(d)).catch(()=>{});

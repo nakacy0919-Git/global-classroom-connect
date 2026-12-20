@@ -20,3 +20,14 @@ test('center-follow matches TimePalette geometry including trailing space',()=>{
  assert.equal(centeredScrollTarget(900,400,80,400,1200),800);
  assert.equal(edgeSpacerHeight(400,80),160);
 });
+test('ocean concert reuses GCC artwork, moves song entry to the top and keeps the lyrics area free from fixed translation cards',()=>{
+ const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const home=read('src/pages/public/WelcomeV117.js'),html=read('public/theme-song/index.html'),script=read('public/theme-song/theme.js'),css=read('public/theme-song/theme.css');
+ assert.match(home,/<header class="gcc117-topbar">[\s\S]*class="gcc-theme-link"[\s\S]*<\/nav><\/header>/);
+ assert.equal((home.match(/class="gcc-theme-link"/g)||[]).length,1);
+ assert.doesNotMatch(html,/id="(?:quick-languages|meaning-card|section-meaning)"/);
+ assert.match(script,/inline-section-translation/);
+ assert.match(script,/translation\.hidden=originalOnly\|\|selected==='ja'/);
+ assert.match(css,/url\('ocean-islands\.webp'\)/);
+ assert.deepEqual(fs.readFileSync(new URL('../public/theme-song/ocean-islands.webp',import.meta.url)),fs.readFileSync(new URL('../src/assets/landing-v118/ocean-islands.webp',import.meta.url)));
+});
