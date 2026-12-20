@@ -82,11 +82,14 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  }
  function rosters(s,host){
   const p=panel(host?'Student registration & editing':'Teacher Mode · My student registration');
-  p.append(el('p','','Use student display names only. Save a draft or confirm your final registration. Edit existing rows to keep student identities and fixed pairs. A complete finalized edit automatically updates an already published chart.'));
+  p.append(el('p','','Use student display names only. Return here with the same registration link to add, remove or edit students. Extra students can join if the session has space. Confirm changes to update the published room chart.'));
   const cards=el('div','gcc249-school-grid');
   for(const m of s.members||[]){
    const section=el('article','gcc248-roster');
-   section.append(el('h4','',flag(m.country)+' '+m.school),el('p','gcc248-meta',m.teacher+' · '+m.students.length+' / '+m.expected+' registered · '+(m.finalized?'Final registration complete':'Draft')));
+   const extra=Number.isInteger(s.extra_seats)?Math.max(0,s.extra_seats):0;
+   const limit=Math.min(500,m.expected+extra);
+   section.append(el('h4','',flag(m.country)+' '+m.school),el('p','gcc248-meta',m.teacher+' · '+m.students.length+' registered · '+(m.finalized?'Final registration complete':'Draft')),
+    el('p','gcc248-meta','Reserved: '+m.expected+' · Session seats available: '+extra+' · Your class limit: '+limit));
    const rows=el('div','gcc249-student-rows');
    const addRow=(st={})=>{
     const row=el('div','gcc249-student-row');if(st.id)row.dataset.studentId=st.id;
@@ -98,9 +101,9 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    };
    for(const st of m.students)addRow(st);
    if(!m.students.length)addRow();
-   section.append(rows,button('+ Add student',()=>{if(rows.children.length>=m.expected)throw Error('Approved allocation reached.');addRow();dirty=true;}));
+   section.append(rows,button('+ Add student',()=>{if(rows.children.length>=limit)throw Error('No more places for this class. Refresh to check the latest session capacity.');addRow();dirty=true;}));
    const bulk=el('details');bulk.append(el('summary','','Paste a class list'));const paste=el('textarea');paste.rows=3;paste.placeholder='One name per line; optional tab-separated grade';paste.oninput=()=>{dirty=true;};
-   bulk.append(paste,button('Append names',()=>{const newStudents=parseRosterV248(paste.value,m.expected);const blank=[...rows.children].filter(row=>!row.dataset.studentId&&!row.querySelector('input').value.trim());if(rows.children.length-blank.length+newStudents.length>m.expected)throw Error('Approved allocation reached.');blank.forEach(row=>row.remove());for(const st of newStudents)addRow(st);paste.value='';dirty=true;}));section.append(bulk);
+   bulk.append(paste,button('Append names',()=>{const newStudents=parseRosterV248(paste.value,limit);const blank=[...rows.children].filter(row=>!row.dataset.studentId&&!row.querySelector('input').value.trim());if(rows.children.length-blank.length+newStudents.length>limit)throw Error('Not enough remaining session seats.');blank.forEach(row=>row.remove());for(const st of newStudents)addRow(st);paste.value='';dirty=true;}));section.append(bulk);
    const collect=()=>[...rows.children].map(row=>{const inputs=row.querySelectorAll('input');const name=inputs[0].value.trim(),grade=inputs[1].value.trim();if(!name&&grade)throw Error('Student name is required.');return {id:row.dataset.studentId||undefined,name,grade};}).filter(x=>x.name);
    const helpers=el('div','gcc249-student-rows');
    const addHelper=(person={})=>{const row=el('div','gcc249-helper-row');if(person.id)row.dataset.helperId=person.id;
@@ -110,8 +113,9 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    section.append(el('h4','','Additional adult facilitators'),el('p','','Optional: register adult helpers from your school. The host assigns them to rooms.'),helpers,button('+ Add facilitator',()=>{if(helpers.children.length>=100)throw Error('Maximum 100 helpers per class.');addHelper();dirty=true;}));
    const collectHelpers=()=>[...helpers.children].map(row=>({id:row.dataset.helperId||undefined,name:row.querySelector('input').value.trim()})).filter(x=>x.name);
    const actions=el('div','gcc248-actions');
-   for(const [finalized,caption] of [[false,'Save draft'],[true,'Confirm final registration']])actions.append(button(caption,async()=>{
-    const students=collect();if(students.length>m.expected||finalized&&!students.length)throw Error('A final list must have 1 to '+m.expected+' students.');
+   for(const [finalized,caption] of (m.finalized?[[true,'Confirm final registration']]:[[false,'Save draft'],[true,'Confirm final registration']]))actions.append(button(caption,async()=>{
+    const students=collect();if(students.length>limit||finalized&&!students.length)throw Error('A final list must have 1 to '+limit+' students.');
+    if(students.length>m.expected&&!confirm('Add '+(students.length-m.expected)+' students using available session seats?'))return;
     if(finalized&&students.length<m.expected&&!confirm('Finalize with '+students.length+' students and release '+(m.expected-students.length)+' reserved places?'))return;
     if(!confirm(caption+' for '+m.school+'? Unsaved changes in other class cards will be discarded.'))return;
     await mutate('save_roster',{teacher_id:m.teacher_id,students,helpers:collectHelpers(),finalized},finalized?'Final registration saved.':'Draft saved.');
