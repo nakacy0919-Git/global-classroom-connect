@@ -173,3 +173,41 @@ body,.presentation-mode .stage{background-color:#177cbb;background-image:var(--s
  .custom-player .audio-options{margin-top:0;justify-content:flex-end;gap:8px}
  .custom-player .volume-control input{width:clamp(48px,5vw,72px)}
 }
+
+/* Anchored inline language list: no modal, backdrop, focus trap or page transition. */
+.lyric-head{position:relative;z-index:5}
+.country-button{position:relative;flex-shrink:0}
+.country-button[aria-expanded=true]{background:#ffdf9327;border-color:#ffdf93}
+.country-button[aria-expanded=true] .chevron{transform:rotate(180deg)}
+.language-dropdown{position:fixed;top:0;left:0;width:min(355px,100%);max-height:min(360px,46vh);padding:9px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:6px;background:linear-gradient(150deg,#123f65,#062745);border:1px solid #e5c27d;border-radius:14px;box-shadow:0 15px 35px #001b36a0;z-index:20;overflow:hidden;text-align:left}
+.language-dropdown .picker-tabs{gap:5px}
+.language-dropdown .picker-tabs button{padding:8px 7px;font-size:12px;min-width:0;border-radius:8px}
+.language-dropdown .search{padding:3px 9px;border-radius:8px;gap:7px}
+.language-dropdown .search input{min-width:0;font-size:16px;padding:6px 0}
+.language-dropdown .picker-list{display:grid;grid-template-columns:1fr;gap:4px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:start;padding:0 3px 2px 0}
+.language-dropdown .option{min-height:40px;padding:6px 8px;gap:9px;border-radius:8px;width:100%;text-align:left}
+.language-dropdown .option .flag{font-size:20px}
+.language-dropdown .option strong{font-size:13px;line-height:1.25}
+.language-dropdown .option small{font-size:10px;line-height:1.2}
+.language-dropdown .picker-status{font-size:10px;padding:0 3px}
+.language-dropdown .option[aria-pressed=true]{background:#e4b45b35;border-color:#ffdf92}
+.stage{position:relative;isolation:isolate}
+.stage>.top,.stage>.layout,.stage>.foot{position:relative;z-index:1}
+#sky-effects{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.sky-star{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#fff9df;box-shadow:0 0 6px 2px #e1fbff99,0 0 18px #ffe8acaa;opacity:.68;animation:sky-twinkle var(--t) var(--d) ease-in-out infinite}
+.sky-star.cross-star{border-radius:0;background:radial-gradient(ellipse,#fff 0 10%,#ffefadbc 22%,transparent 68%);box-shadow:none}
+.sky-star.cross-star::before,.sky-star.cross-star::after{content:"";position:absolute;inset:46% -50%;background:linear-gradient(90deg,transparent,#fff8ce 48%,transparent);border-radius:50%;filter:drop-shadow(0 0 2px #ffdf8a)}
+.sky-star.cross-star::after{transform:rotate(90deg)}
+@keyframes sky-twinkle{0%,100%{opacity:.28;transform:scale(.65)}50%{opacity:.93;transform:scale(1.25)}}
+.sky-meteor{position:absolute;left:var(--x);top:var(--y);width:clamp(70px,12vw,178px);height:2px;transform-origin:right center;border-radius:50%;background:linear-gradient(90deg,transparent,#b9f0ff60 45%,#fff9dd 97%);box-shadow:0 0 7px #bcf4ffaa;opacity:0;animation:sky-meteor var(--t) var(--d) linear infinite}
+.sky-meteor::after{content:"";position:absolute;right:0;top:-2px;width:6px;height:6px;background:#fff7cb;border-radius:50%;box-shadow:0 0 8px 3px #fff3bf99}
+@keyframes sky-meteor{0%,58%{opacity:0;transform:translate3d(-130px,-80px,0) rotate(31deg)}61%{opacity:.94}74%{opacity:.85}79%,100%{opacity:0;transform:translate3d(230px,145px,0) rotate(31deg)}}
+.art{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.art canvas{grid-column:1;grid-row:1;filter:none;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;aspect-ratio:1}
+#planet{z-index:0;filter:drop-shadow(0 10px 18px #03416b33)}
+#globe{z-index:1}
+@media(min-width:761px){.layout{grid-template-columns:minmax(0,1.24fr) minmax(0,1.39fr)}}
+@media(max-width:760px){.language-dropdown{width:min(305px,100%);max-height:min(300px,44vh);padding:7px;gap:5px}.language-dropdown .option{min-height:38px}.language-dropdown .picker-tabs button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.sky-star{animation:none;opacity:.45}.sky-meteor{display:none}}
+
+@media(max-width:760px){.foot span:first-child{display:inline;font-size:8px;line-height:1.2}}
