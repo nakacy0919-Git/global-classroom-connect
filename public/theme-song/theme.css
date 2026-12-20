@@ -211,3 +211,20 @@ body,.presentation-mode .stage{background-color:#177cbb;background-image:var(--s
 @media(prefers-reduced-motion:reduce){.sky-star{animation:none;opacity:.45}.sky-meteor{display:none}}
 
 @media(max-width:760px){.foot span:first-child{display:inline;font-size:8px;line-height:1.2}}
+
+/* All curated languages use the same per-line bilingual layout. */
+.karaoke-row .line-translation{display:block;width:100%;font-size:clamp(13px,1.24vw,18px);font-weight:600;line-height:1.55;color:#d2eafa;overflow-wrap:anywhere;white-space:normal;text-align:start;unicode-bidi:isolate}
+.karaoke-row .line-translation[hidden]{display:none!important}
+.karaoke-row.is-current .line-translation{color:#f0faff}
+.lyrics-expanded .line-translation{font-size:clamp(15px,1.7vw,23px)}
+.language-dropdown{grid-template-rows:auto minmax(0,1fr);max-height:min(440px,65vh)}
+.language-dropdown .picker-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.language-dropdown .option{min-height:39px;gap:6px;min-width:0}
+.language-dropdown .option .language-label{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.language-dropdown .option strong{font-size:12px;white-space:normal}
+.language-dropdown .option small{font-size:10px}
+.language-dropdown .option .arrow{margin-left:auto;color:#ffde91}
+.country-button b{max-width:155px;overflow-wrap:anywhere}
+@media(max-width:760px){.karaoke-row .line-translation{font-size:12px;line-height:1.55}.language-dropdown .picker-list{grid-template-columns:1fr}.language-dropdown .option strong{font-size:13px}.country-button b{max-width:115px}.lyrics-expanded .line-translation{font-size:15px}}
+/* Avoid hidden/offstage graphics work in expanded lyric mode. */
+body.lyrics-expanded #sky-effects .sky-star,body.lyrics-expanded #sky-effects .sky-meteor{animation-play-state:paused}

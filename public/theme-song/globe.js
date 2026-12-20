@@ -1,97 +1,157 @@
-import {createPlanetSurface} from "./planet.js";
-// A rotating orthographic world with country-to-country light paths, followed by
-// luminous enclosing rings. The animation is local Canvas; no mapping requests.
-const TAU=Math.PI*2, RAD=Math.PI/180,clamp=(n)=>Math.max(0,Math.min(1,n));
+import {createPlanetSurface} from './planet.js';
+// Stable orthographic projection, continuous ellipse arcs and one shared frame clock.
+const TAU=Math.PI*2,RAD=Math.PI/180;
+const clamp=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>{n=clamp(n);return n*n*(3-2*n)};
-const mix=(a,b,t)=>a+(b-a)*t;
+const mod=(n,d)=>((n%d)+d)%d;
 const vector=(lon,lat)=>{const l=lon*RAD,p=lat*RAD;return [Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)]};
-const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const slerp=(a,b,t)=>{const theta=Math.acos(Math.max(-1,Math.min(1,dot(a,b))));if(theta<.0001)return a;const q=Math.sin(theta);return a.map((v,i)=>(v*Math.sin((1-t)*theta)+b[i]*Math.sin(t*theta))/q)};
-const chain=['JP','KR','CN','VN','TH','IN','NP','AE','KE','ZA','BR','AR','MX','US','CA','GB','FR','DE','TR','JP'];
-const ringColors=['255,218,117','106,231,255','255,250,219','255,193,87','142,223,255'];
-const stars=Array.from({length:122},(_,i)=>({x:(i*137.508%660),y:(i*251.37%660),radius:.35+(i%4)*.29,phase:i*1.41}));
+const chain=['JP','KR','CN','TH','NP','IN','ID','PH','AE','KE','ZA','BR','AR','MX','US','CA','FR','ES','TR','JP'];
+const colors=['255,218,117','106,231,255','255,250,219','255,193,87','142,223,255'];
+// Exact visible intervals: the front half is visible; the back half appears
+// only where its projected points lie outside the globe silhouette.
+export function visibleRingIntervals(radius,rx,ry){
+ const theta=Math.acos(Math.sqrt(clamp((radius*radius-ry*ry)/(rx*rx-ry*ry))));
+ return [[0,Math.PI+theta],[TAU-theta,TAU]];
+}
+export function ringPoint(cx,cy,rx,ry,angle,a){
+ const x=rx*Math.cos(a),y=ry*Math.sin(a),c=Math.cos(angle),s=Math.sin(angle);
+ return [cx+x*c-y*s,cy+x*s+y*c,Math.sin(a)];
+}
 export function createWorldAnimation(canvas,planetCanvas){
- const ctx=canvas.getContext('2d');if(!ctx)return {setCountries(){},setGeography(){}};
+ const ctx=canvas.getContext('2d');if(!ctx)return {setCountries(){}};
  const SIZE=660,C=330,R=277,BASE_LAT=14*RAD,CYCLE=11;
- canvas.width=canvas.height=Math.round(SIZE*1.35);ctx.scale(canvas.width/SIZE,canvas.height/SIZE);
+ // Both surfaces use the same resolution and frame clock; cap physical pixels
+ // rather than rendering an oversized texture on small or high-DPI devices.
+ const box=canvas.getBoundingClientRect();
+ const pixels=Math.min(760,Math.max(420,Math.round(Math.min(box.width||SIZE,box.height||SIZE)*Math.min(devicePixelRatio||1,1.6))));
+ canvas.width=canvas.height=pixels;ctx.scale(pixels/SIZE,pixels/SIZE);
+ ctx.lineCap='round';ctx.lineJoin='round';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let places=[],borders=[],connections=[],frame=0,origin=null,last=-Infinity,visible=!document.hidden;
- const surface=createPlanetSurface(planetCanvas,{size:SIZE,radius:R,latitude:BASE_LAT,onReady:()=>refresh()});
- const latSin=Math.sin(BASE_LAT),latCos=Math.cos(BASE_LAT);let prevLon=NaN,cos=1,sin=0;
- const pointProject=(v,lon,scale=1)=>{if(lon!==prevLon){prevLon=lon;cos=Math.cos(lon);sin=Math.sin(lon)}const [x,y,z]=v,front=x*cos+y*sin;
-   return [C+R*scale*(y*cos-x*sin),C-R*scale*(z*latCos-front*latSin),scale*(front*latCos+z*latSin)]};
- const projectedVisible=(p)=>p[2]>=0||Math.hypot(p[0]-C,p[1]-C)>R+.5;
- const grid=[];for(let lat=-75;lat<=75;lat+=15)grid.push(Array.from({length:91},(_,i)=>vector(-180+i*4,lat)));
- for(let lon=-180;lon<180;lon+=20)grid.push(Array.from({length:46},(_,i)=>vector(lon,-90+i*4)));
- function strokeVectors(arr,lon){ctx.beginPath();let on=false;for(const v of arr){const p=pointProject(v,lon);if(p[2]<0){on=false;continue}if(on)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);on=true}ctx.stroke()}
- function trace(points,start,end,color,alpha,width,glow=0){
-   if(end<=start||alpha<=0)return;
-   ctx.beginPath();let on=false;
-   for(let i=Math.floor(start*(points.length-1));i<=Math.floor(end*(points.length-1));i++){
-    const p=points[i];if(!projectedVisible(p)){on=false;continue}
-    if(on)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);on=true;
-   }
-   ctx.lineWidth=width;ctx.strokeStyle='rgba('+color+','+alpha+')';ctx.stroke();
+ let places=[],connections=[],frame=0,lastDraw=null,previousTick=null,elapsed=0,visible=!document.hidden,interval=1000/30,cost=0;
+ let expanded=document.body.classList.contains('lyrics-expanded');
+ const surface=createPlanetSurface(planetCanvas,{size:SIZE,radius:R,latitude:BASE_LAT,pixels,onReady:()=>refresh()});
+ const latSin=Math.sin(BASE_LAT),latCos=Math.cos(BASE_LAT);
+ let cos=1,sin=0;
+ const project=(v,scale=1)=>{const [x,y,z]=v,front=x*cos+y*sin;return [C+R*scale*(y*cos-x*sin),C-R*scale*(z*latCos-front*latSin),scale*(front*latCos+z*latSin)]};
+ const score=p=>Math.max(p[2],(Math.hypot(p[0]-C,p[1]-C)-R)/R);
+ const isVisible=p=>score(p)>=0;
+ const interp=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+ const at=(points,t)=>{const n=(points.length-1)*clamp(t),i=Math.min(points.length-2,Math.floor(n));return interp(points[i],points[i+1],n-i)};
+ function stroke(color,alpha,width){ctx.strokeStyle='rgba('+color+','+clamp(alpha)+')';ctx.lineWidth=width;ctx.stroke()}
+ function spark(p,color,alpha,radius){
+  if(!isVisible(p)||alpha<=0)return;
+  ctx.fillStyle='rgba('+color+','+alpha*.17+')';ctx.beginPath();ctx.arc(p[0],p[1],radius*2.6,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba('+color+','+alpha+')';ctx.beginPath();ctx.arc(p[0],p[1],radius,0,TAU);ctx.fill()
  }
- function sparkle(p,color,alpha,radius){if(!projectedVisible(p)||alpha<=0)return;for(const [scale,opacity] of [[4,.07],[2.4,.14],[1,1]]){ctx.fillStyle='rgba('+color+','+alpha*opacity+')';ctx.beginPath();ctx.arc(p[0],p[1],radius*scale,0,TAU);ctx.fill()}}
- function draw(now,still=false){
-   const t=still?7.8:(now-origin)/1000,phase=((t%CYCLE)+CYCLE)%CYCLE,lon=(85+t*5.8)*RAD;
-   const real=surface.draw(lon);
-   ctx.clearRect(0,0,SIZE,SIZE);
-   // A thin atmospheric halo, with transparent interior, sits above the texture.
-   const globeGlow=ctx.createRadialGradient(C,C,R-2,C,C,R+44);globeGlow.addColorStop(0,'#9eeaff00');globeGlow.addColorStop(.12,'#7be8fe66');globeGlow.addColorStop(.6,'#4bd6ff20');globeGlow.addColorStop(1,'#0a9ce200');
-   ctx.fillStyle=globeGlow;ctx.fillRect(0,0,SIZE,SIZE);
-   for(const star of stars){const a=.12+.56*(.5+.5*Math.sin(t*1.4+star.phase));if(Math.hypot(star.x-C,star.y-C)>R+4)sparkle([star.x,star.y,1],'255,244,205',a,star.radius)}
-   ctx.save();ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.clip();
-   if(!real){
-    const ocean=ctx.createRadialGradient(C-90,C-110,8,C+20,C+35,R*1.45);ocean.addColorStop(0,'#7cd9f1');ocean.addColorStop(.36,'#258bc1');ocean.addColorStop(.73,'#0d5594');ocean.addColorStop(1,'#073562');ctx.fillStyle=ocean;ctx.fillRect(0,0,SIZE,SIZE);
-    ctx.strokeStyle='#d9f4ff37';ctx.lineWidth=.7;for(const line of grid)strokeVectors(line,lon);
-   }
-   ctx.strokeStyle=real?'#c1f1ff48':'#def8f4ad';ctx.lineWidth=real?.65:.9;for(const line of borders)strokeVectors(line,lon);
-   for(const p of places){const screen=pointProject(p.v,lon);if(screen[2]<.03)continue;const pulse=.54+.46*Math.sin(t*3.4+p.seed);sparkle(screen,'255,222,145',.45+screen[2]*.36,1.25+pulse*1.15)}
-   ctx.restore();
-   for(const [width,color] of [[17,'#79dfff18'],[7,'#97edff59'],[2,'#c4f9ffe2']]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.stroke()}
-   // Stage 1: each luminous link grows between real geographic points. The glowing
-   // head follows a lifted great-circle arc; the back of the planet occludes it.
-   const envelope=.15+.85*(1-smooth((phase-8.6)/2.4));
-   for(let i=0;i<connections.length;i++){
-    const link=connections[i],start=.15+i*.21,progress=smooth((phase-start)/.82);
-    if(progress<=0)continue;
-    const path=link.points.map(({v,h})=>pointProject(v,lon,h));
-    const color=ringColors[i%2],strength=(.35+.38*progress)*envelope;
-    trace(path,0,progress,color,strength*.12,11,16);trace(path,0,progress,color,strength*.35,5,10);
-    trace(path,0,progress,color,strength,2.05,5);
-    const head=path[Math.min(path.length-1,Math.round(progress*(path.length-1)))];
-    sparkle(head,color,(progress<.99?1:.55)*envelope,progress<.99?4.2:2.5);
-    if(progress>.95){const f=(t*.84+i*.173)%1,traveler=path[Math.floor(f*(path.length-1))];sparkle(traveler,color,.9*envelope,3.1)}
-    sparkle(path[0],color,.72*envelope,2.5);
-   }
-   // Five enveloping orbital rings, with different angles and fast comets.
-   for(let i=0;i<5;i++){
-    const amount=smooth((phase-3.4-i*.32)/1.35),fade=.26+.74*(1-smooth((phase-9.2)/1.8));
-    const angle=-.96+i*.48+Math.sin(t*.47+i)*.16,rx=R*(1.12+i*.012),ry=R*(.30+i*.105),startAngle=t*(1.45+i*.15)*(i%2?-1:1)+i*1.72;
-    const path=Array.from({length:181},(_,j)=>{const a=startAngle+TAU*j/180,x=rx*Math.cos(a),y=ry*Math.sin(a);return [C+x*Math.cos(angle)-y*Math.sin(angle),C+x*Math.sin(angle)+y*Math.cos(angle),Math.sin(a)]});
-    const color=ringColors[i],alpha=fade*(.63+.37*amount);
-    // Keep a delicate orbit even while the network is building. Its golden
-    // comet accelerates around the sphere, leaving a tapered luminous trail.
-    trace(path,0,1,color,.1*fade,5);
-    if(amount>0){trace(path,0,amount,color,alpha*.13,15);trace(path,0,amount,color,alpha*.34,6);trace(path,0,amount,color,alpha*.9,1.9)}
-    const head=Math.floor(amount*180);sparkle(path[head],color,fade*(.52+.48*amount),4.6);
-    for(let k=1;k<=3;k++){const end=Math.max(0,amount-k*.035),begin=Math.max(0,end-.07);trace(path,begin,end,color,alpha*(.72-k*.16),4.4-k*.6)}
-    if(amount>.99){sparkle(path[82],color,.55*fade,2.3);sparkle(path[135],color,.75*fade,3.1)}
-   }
-   if(phase>4.6&&phase<10.5){const a=Math.sin(Math.PI*(phase-4.6)/5.9)*.28;ctx.strokeStyle='rgba(255,226,153,'+a+')';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(C,C,R+6+26*(phase-4.6)/5.9,0,TAU);ctx.stroke()}
-   canvas.dataset.phase=phase<3.4?'connecting':phase<9.2?'embracing':'fading';
-   canvas.dataset.cycle=String(Math.floor(t/CYCLE));
+ // Draw one continuous polyline with interpolated endpoints and silhouette
+ // crossings. Never snap a moving light to the nearest sampled vertex.
+ function linkPath(points,end){
+  ctx.beginPath();const n=(points.length-1)*clamp(end),last=Math.ceil(n);
+  let a=points[0],sa=score(a),pen=false;
+  for(let j=1;j<=last;j++){
+   const b=j===last&&n<j?interp(points[j-1],points[j],n-j+1):points[j],sb=score(b);
+   if(sa>=0||sb>=0){
+    const crossing=sa*sb<0?interp(a,b,sa/(sa-sb)):null;
+    const from=sa>=0?a:crossing,to=sb>=0?b:crossing;
+    if(from&&to){if(!pen||sa<0)ctx.moveTo(from[0],from[1]);ctx.lineTo(to[0],to[1]);pen=sb>=0}
+   }else pen=false;
+   a=b;sa=sb;
+  }
  }
- function tick(now){if(!visible||reduced.matches)return;if(origin===null)origin=now;if(now-last>=33){last=now;draw(now)}frame=requestAnimationFrame(tick)}
- function sync(){cancelAnimationFrame(frame);visible=!document.hidden;if(!visible)return;if(reduced.matches){draw(0,true);return}if(origin===null)origin=performance.now();frame=requestAnimationFrame(tick)}
- document.addEventListener('visibilitychange',sync);if(reduced.addEventListener)reduced.addEventListener('change',sync);else reduced.addListener?.(sync);window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',sync);
- function refresh(){if(reduced.matches)draw(0,true)}
+ const rings=Array.from({length:5},(_,i)=>{
+  const rx=R*(1.12+i*.012),ry=R*(.32+i*.105);
+  return {rx,ry,intervals:visibleRingIntervals(R,rx,ry),tilt:-.96+i*.48,speed:(.85+i*.07)*(i%2?-1:1),color:colors[i],phase:i*1.72};
+ });
+ function ringPath(ring,angle,start,end){
+  ctx.beginPath();
+  // A moving arc can straddle the 0/2pi seam without changing its geometry.
+  for(let k=Math.floor(start/TAU);k<=Math.floor(end/TAU);k++){
+   for(const [lo,hi] of ring.intervals){
+    const a=Math.max(start,lo+k*TAU),b=Math.min(end,hi+k*TAU);if(b<=a)continue;
+    const p=ringPoint(C,C,ring.rx,ring.ry,angle,a);ctx.moveTo(p[0],p[1]);
+    ctx.ellipse(C,C,ring.rx,ring.ry,angle,a,b);
+   }
+  }
+ }
+ // Create the atmosphere once; reuse for every frame.
+ const halo=ctx.createRadialGradient(C,C,R-2,C,C,R+39);
+ halo.addColorStop(0,'#9eeaff00');halo.addColorStop(.12,'#7be8fe66');halo.addColorStop(.6,'#4bd6ff20');halo.addColorStop(1,'#0a9ce200');
+ const ocean=ctx.createRadialGradient(C-90,C-110,8,C+20,C+35,R*1.45);
+ ocean.addColorStop(0,'#7cd9f1');ocean.addColorStop(.36,'#258bc1');ocean.addColorStop(.73,'#0d5594');ocean.addColorStop(1,'#073562');
+ function draw(t){
+  const phase=mod(t,CYCLE),lon=(85+t*4.2)*RAD;cos=Math.cos(lon);sin=Math.sin(lon);
+  const real=surface.draw(lon);ctx.clearRect(0,0,SIZE,SIZE);
+  ctx.fillStyle=halo;ctx.fillRect(0,0,SIZE,SIZE);
+  if(!real){ctx.fillStyle=ocean;ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.fill()}
+  // Geographic pins are batched by brightness. No runtime borders/GeoJSON
+  // are needed: the satellite surface already supplies the true coastlines.
+  const points=[];
+  for(const place of places){const p=project(place.v);if(p[2]>.025)points.push(p)}
+  for(const [radius,fill] of [[4,'#ffdb8726'],[1.5,'#ffe3a9b8']]){
+   ctx.fillStyle=fill;ctx.beginPath();for(const p of points){ctx.moveTo(p[0]+radius,p[1]);ctx.arc(p[0],p[1],radius,0,TAU)}ctx.fill()
+  }
+  ctx.beginPath();ctx.arc(C,C,R,0,TAU);stroke('151,237,255',.2,7);stroke('196,249,255',.85,1.7);
+  // A soft hand-off at the end of each 11-second network sequence.
+  const envelope=smooth(phase/.6)*(1-smooth((phase-8.6)/2.4));
+  for(let i=0;i<connections.length;i++){
+   const progress=smooth((phase-.15-i*.22)/1.1);if(progress<=0||envelope<.005)continue;
+   const path=connections[i].map(({v,h})=>project(v,h)),color=colors[i%2];
+   const alpha=(.42+.42*progress)*envelope;
+   linkPath(path,progress);stroke(color,alpha*.18,7);stroke(color,alpha,1.8);
+   spark(at(path,progress),color,envelope*(progress<.99?1:.35),3);
+   if(progress>.99)spark(at(path,mod(t*.52+i*.173,1)),color,.85*envelope,2.5);
+  }
+  // Analytic ellipses never move relative to their own glow. Each comet and
+  // tapered trail share exactly the same angle, independent of cycle resets.
+  for(let i=0;i<rings.length;i++){
+   const ring=rings[i],angle=ring.tilt+Math.sin(t*.22+i)*.07;
+   const pulse=.48+.18*Math.sin(t*.7+i),head=mod(t*ring.speed+ring.phase,TAU);
+   ringPath(ring,angle,0,TAU);stroke(ring.color,.13,8);stroke(ring.color,pulse,2);
+   // Travel direction determines which side of the head the tail occupies.
+   const direction=Math.sign(ring.speed);
+   for(let j=2;j>=0;j--){
+    const a=head-direction*(.24+j*.29),b=head-direction*j*.24;
+    ringPath(ring,angle,Math.min(a,b),Math.max(a,b));stroke(ring.color,.25-j*.06,9-j*1.5);stroke(ring.color,.96-j*.22,2.5);
+   }
+   spark(ringPoint(C,C,ring.rx,ring.ry,angle,head),ring.color,.95,3.5);
+  }
+  canvas.dataset.phase=phase<3.4?'connecting':phase<9.2?'embracing':'fading';
+  canvas.dataset.cycle=String(Math.floor(t/CYCLE));
+ }
+ function tick(now){
+  if(!visible||expanded||reduced.matches)return;
+  if(previousTick===null)previousTick=now;
+  // A delayed frame never teleports the globe or comet across the screen.
+  elapsed+=Math.min(.12,Math.max(0,(now-previousTick)/1000));previousTick=now;
+  if(lastDraw===null||now-lastDraw>=interval-1){
+   // Keep a stable vsync cadence, even at fractional refresh rates.
+   lastDraw=now;const start=performance.now();draw(elapsed);cost=cost*.85+(performance.now()-start)*.15;
+   interval=cost>22?50:cost>13?1000/24:1000/30;
+   canvas.dataset.frameInterval=String(Math.round(interval));
+  }
+  frame=requestAnimationFrame(tick);
+ }
+ function sync(){
+  cancelAnimationFrame(frame);visible=!document.hidden;expanded=document.body.classList.contains('lyrics-expanded');previousTick=null;lastDraw=null;
+  if(!visible||expanded)return;
+  if(reduced.matches){draw(7.8);return}
+  frame=requestAnimationFrame(tick);
+ }
+ function refresh(){if(visible&&!expanded&&reduced.matches)draw(7.8)}
+ document.addEventListener('visibilitychange',sync);
+ if(reduced.addEventListener)reduced.addEventListener('change',sync);else reduced.addListener?.(sync);
+ window.addEventListener('pagehide',()=>cancelAnimationFrame(frame));window.addEventListener('pageshow',sync);
+ new MutationObserver(()=>{if(expanded!==document.body.classList.contains('lyrics-expanded'))sync()}).observe(document.body,{attributes:true,attributeFilter:['class']});
  sync();
- return {
-  setCountries(countries){places=countries.filter(c=>Number.isFinite(c.lon)&&Number.isFinite(c.lat)).map((c,i)=>({...c,v:vector(c.lon,c.lat),seed:i*1.77}));const map=new Map(places.map(p=>[p.code,p]));connections=[];
-   for(let i=0;i<chain.length-1;i++){const a=map.get(chain[i]),b=map.get(chain[i+1]);if(!a||!b)continue;connections.push({points:Array.from({length:51},(_,j)=>{const f=j/50;return {v:slerp(a.v,b.v,f),h:1+.145*Math.sin(Math.PI*f)}})})}refresh()},
-  setGeography(geo){borders=[];for(const f of geo?.features??[]){const g=f.geometry;if(!g)continue;const polygons=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];for(const p of polygons)for(const line of p)borders.push(line.map(([lon,lat])=>vector(lon,lat)))}refresh()}
- }
+ return {setCountries(countries){
+  places=countries.filter(c=>Number.isFinite(c.lon)&&Number.isFinite(c.lat)).map(c=>({...c,v:vector(c.lon,c.lat)}));
+  const map=new Map(places.map(p=>[p.code,p]));connections=[];
+  for(let i=0;i<chain.length-1;i++){
+   const a=map.get(chain[i]),b=map.get(chain[i+1]);if(!a||!b)continue;
+   connections.push(Array.from({length:41},(_,j)=>{const f=j/40;return {v:slerp(a.v,b.v,f),h:1+.145*Math.sin(Math.PI*f)}}));
+  }
+  refresh()
+ }};
 }

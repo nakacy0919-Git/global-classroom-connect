@@ -1,13 +1,13 @@
 // NASA Earth Observatory Blue Marble Next Generation, via basemap-data 2.0.0.
 // The texture is projected from actual longitude/latitude; lighting is artistic.
 const TAU=Math.PI*2;
-export function createPlanetSurface(canvas,{size,radius,latitude,onReady=()=>{}}){
+export function createPlanetSurface(canvas,{size,radius,latitude,pixels=720,onReady=()=>{}}){
  if(!canvas)return {draw:()=>false};
  let render=null,loaded=false;
  const source=new Image();source.decoding='async';
  const mark=kind=>{canvas.dataset.renderer=kind;loaded=true;onReady()};
  function gpu(image){
-  const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:true,depth:false,stencil:false,preserveDrawingBuffer:false});
+  const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
   if(!gl)return false;
   const compile=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
   const vert=compile(gl.VERTEX_SHADER,'attribute vec2 position; varying vec2 uv; void main(){uv=position;gl_Position=vec4(position,0.,1.);}');
@@ -67,7 +67,7 @@ export function createPlanetSurface(canvas,{size,radius,latitude,onReady=()=>{}}
   const ctx=canvas.getContext('2d');if(!ctx)return false;
   const texCanvas=document.createElement('canvas');texCanvas.width=image.width;texCanvas.height=image.height;
   const tex=texCanvas.getContext('2d',{willReadFrequently:true});tex.drawImage(image,0,0);
-  const {width:w,height:h}=texCanvas,src=tex.getImageData(0,0,w,h).data,n=420,R=radius/size*n;
+  const {width:w,height:h}=texCanvas,src=tex.getImageData(0,0,w,h).data,n=360,R=radius/size*n;
   const work=document.createElement('canvas');work.width=work.height=n;const wc=work.getContext('2d');
   const pixels=wc.createImageData(n,n),out=pixels.data;
   const offsets=[],uu=[],vv=[],shade=[],rim=[];
@@ -78,14 +78,13 @@ export function createPlanetSurface(canvas,{size,radius,latitude,onReady=()=>{}}
    const day=Math.max(0,px*-.48+py*.5+z*.71);shade.push(.38+.86*day);rim.push(Math.pow(1-z,3.3)*(.45+.55*day));
   }
   const light=Array.from({length:256},(_,v)=>Math.pow(v/255,.77)*255),idx=Uint32Array.from(offsets),u=Float32Array.from(uu),v=Uint32Array.from(vv),s=Float32Array.from(shade),r=Float32Array.from(rim);
-  let previous=Infinity;
-  render=lon=>{if(Math.abs(lon-previous)<.0075)return;previous=lon;const delta=((lon/TAU%1+1)%1)*w;
+  render=lon=>{const delta=((lon/TAU%1+1)%1)*w;
    for(let i=0;i<idx.length;i++){const j=(v[i]+((u[i]+delta|0)%w))*4,k=idx[i],m=r[i]*.9,water=Math.max(0,Math.min(1,(src[j+2]-Math.max(src[j],src[j+1])-8)/48));out[k]=((light[src[j]]+4*water)*s[i]+3)*(1-m)+51*m;out[k+1]=((light[src[j+1]]+20*water)*s[i]+7)*(1-m)+168*m;out[k+2]=((light[src[j+2]]+41*water)*s[i]+14)*(1-m)+252*m;out[k+3]=255}
    wc.putImageData(pixels,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(work,0,0,canvas.width,canvas.height)
   };
   mark('canvas');return true;
  }
- canvas.width=canvas.height=Math.round(size*1.35);
+ canvas.width=canvas.height=pixels;
  source.onload=()=>{try{if(gpu(source))return}catch{replaceCanvas()}try{cpu(source)}catch{}};
  source.src=new URL('./earth-blue-marble.webp',import.meta.url).href;
  return {draw(lon){if(!loaded||!render)return false;render(lon);return true}};

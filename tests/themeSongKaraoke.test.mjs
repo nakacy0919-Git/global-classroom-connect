@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
+import {visibleRingIntervals,ringPoint} from '../public/theme-song/globe.js';
 import {alignment} from '../public/theme-song/alignment.js';
 import {lyricLines,cues,lyricAt,centeredScrollTarget,edgeSpacerHeight} from '../public/theme-song/sync.js';
 test('recording cues cover the supplied lyrics with monotonic bounded intervals and exact MP3 fingerprint',()=>{
@@ -26,8 +27,10 @@ test('ocean concert reuses GCC artwork, moves song entry to the top and keeps th
  assert.match(home,/<header class="gcc117-topbar">[\s\S]*class="gcc-theme-link"[\s\S]*<\/nav><\/header>/);
  assert.equal((home.match(/class="gcc-theme-link"/g)||[]).length,1);
  assert.doesNotMatch(html,/id="(?:quick-languages|meaning-card|section-meaning)"/);
- assert.match(script,/inline-section-translation/);
- assert.match(script,/translation\.hidden=originalOnly\|\|selected==='ja'/);
+ assert.match(script,/line-translation/);
+ assert.match(script,/translation\.textContent=language\.lines\[cues\[i\]\.line\]/);
+ assert.match(script,/translation\.hidden=originalOnly/);
+ assert.doesNotMatch(script,/inline-section-translation/);
  assert.match(css,/url\('ocean-islands\.webp'\)/);
  assert.deepEqual(fs.readFileSync(new URL('../public/theme-song/ocean-islands.webp',import.meta.url)),fs.readFileSync(new URL('../src/assets/landing-v118/ocean-islands.webp',import.meta.url)));
 });
@@ -41,4 +44,22 @@ test('language picker is anchored and nonmodal; realistic Earth and sky use loca
  assert.match(planet,/earth-blue-marble\.webp/);assert.match(planet,/getContext\('webgl'/);
  assert.match(css,/@keyframes sky-meteor/);assert.match(css,/@keyframes sky-twinkle/);
  assert.ok(fs.statSync(new URL('../public/theme-song/earth-blue-marble.webp',import.meta.url)).size>50000);
+});
+
+test('rings use exact continuous geometry at the globe limb and the wrap seam',()=>{
+ const radius=277,rx=316,ry=151,intervals=visibleRingIntervals(radius,rx,ry),center=330;
+ assert.equal(intervals.length,2);
+ for(const a of [intervals[0][1],intervals[1][0]]){
+  const p=ringPoint(center,center,rx,ry,.52,a);
+  assert.ok(Math.abs(Math.hypot(p[0]-center,p[1]-center)-radius)<1e-9);
+ }
+ const a=ringPoint(center,center,rx,ry,.52,0),b=ringPoint(center,center,rx,ry,.52,Math.PI*2);
+ assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-9);
+});
+test('static theme lowers network bytes and caches only large theme binaries',()=>{
+ const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const js=read('public/theme-song/theme.js'),config=JSON.parse(read('vercel.json'));
+ assert.doesNotMatch(js,/fetch\(|world\.geojson|country-master\.json/);
+ assert.match(js,/countryPoints/);assert.equal(config.headers.length,4);
+ assert.ok(config.headers.every(h=>h.source.startsWith('/theme-song/')&&/max-age=86400/.test(h.headers[0].value)));
 });
