@@ -1,6 +1,8 @@
 // GCC V23.3 — pure filters and validation shared by Host session directory.
+import {operationsHashV248,validOfferV248} from './teacherOperationsV248.js';
+
 const time = value => Date.parse(value || '');
-export function normalizeHostSessionsV233(events = [], offers = [], teachers = [], schools = [], requests = []) {
+export function normalizeHostSessionsV233(events = [], offers = [], teachers = [], schools = [], requests = [], currentTeacherId = null) {
   const teacherMap = new Map(teachers.map(x => [x.id, x]));
   const schoolMap = new Map(schools.map(x => [x.id, x]));
   const requestMap = new Map();
@@ -21,12 +23,25 @@ export function normalizeHostSessionsV233(events = [], offers = [], teachers = [
     return {
       id:o.id, source:'teacher', title:o.session_details?.session_name || o.topic || 'Untitled session',
       status:o.status, start:o.starts_at, end:o.ends_at, timezone:o.timezone,
+      isOwnTeacherSession:Boolean(currentTeacherId && o.teacher_id===currentTeacherId),
       teacher:teacher?.display_name || 'Teacher not found', school:school?.name || 'Private or inactive school',
       country:school?.country_name || o.country_code || '', original:o,
       requestStats:requestMap.get(o.id) || {count:0,approved:0,approvedStudents:0}
     };
   });
   return [...host,...teacherOffers].sort((a,b)=>(time(b.start)||0)-(time(a.start)||0));
+}
+// Use only the existing registration routes. No auth token or private room link is shared.
+export function adminSessionLinksV251(record, now=Date.now()){
+  const teacher=record?.source==='teacher', host=record?.source==='host';
+  if((!teacher&&!host)||!validOfferV248(record.id))return {registration:null,management:null};
+  const management=teacher&&record.isOwnTeacherSession?operationsHashV248(record.id):null;
+  const deadline=record.original?.session_details?.registration_closes_at;
+  const accepts=(teacher?record.status==='open':record.status==='published')&&
+    time(record.start)>now&&(!deadline||time(deadline)>now);
+  const registration=accepts?(teacher?operationsHashV248(record.id):
+    '#/session-register?session='+encodeURIComponent(record.id)):null;
+  return {registration,management};
 }
 export function filterHostSessionsV233(records, {query='',source='all',status='all',period='all'}={}, now=Date.now()) {
   const needle=String(query).trim().toLocaleLowerCase();

@@ -1,6 +1,6 @@
 // GCC V23.3 — accessible, low-color Host Admin session directory.
 import {loadHostSessionDirectoryV233,updateHostTeacherSessionV233,deleteHostSessionV233} from '../services/hostSessionDirectoryV233.js';
-import {filterHostSessionsV233} from '../lib/hostSessionDirectoryV233.js';
+import {filterHostSessionsV233,adminSessionLinksV251} from '../lib/hostSessionDirectoryV233.js';
 import {timePartsV112} from '../lib/sessionTimeV112.js';
 import {makeSlot,toUtc} from '../lib/matching.js';
 import {canRemoveSessionV105} from '../lib/sessionDeletionV105.js';
@@ -17,7 +17,7 @@ export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChan
  mount.innerHTML=[
   '<section class="gcc-v233-directory" aria-label="All registered sessions">',
   '<header class="gcc-v233-head"><div><h2>All registered sessions</h2>',
-  '<p>Sessions published by teachers and GCC Host Admin, including past records.</p></div>',
+  '<p>Sessions published by teachers and GCC Host Admin, including past records. Copy the registration link for an upcoming open session.</p></div>',
   '<button type="button" class="gcc-v233-refresh" id="gcc-v233-refresh">Refresh</button></header>',
   '<div class="gcc-v233-metrics" id="gcc-v233-metrics" aria-label="Session totals"></div>',
   '<div class="gcc-v233-filters" role="search">',
@@ -61,6 +61,17 @@ export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChan
  const filters=()=>({query:$('gcc-v233-query').value,source:$('gcc-v233-source').value,
    status:$('gcc-v233-status').value,period:$('gcc-v233-period').value});
  const action=(text,klass,click)=>{const b=el('button',klass,text);b.type='button';b.addEventListener('click',click);return b;};
+ async function copyRegistration(record,button){
+   const hash=adminSessionLinksV251(record).registration;
+   if(!hash){notify('Registration is no longer open. Refresh the session list.',true);return;}
+   const url=location.origin+location.pathname+hash;
+   try{
+     await navigator.clipboard.writeText(url);
+     button.textContent='✓ Copied';notify('Registration link copied for '+record.title+'.');
+   }catch{
+     window.prompt('Copy the registration link for '+record.title+':',url);
+   }
+ }
  function metrics(){
    const total=records.length,upcoming=records.filter(x=>Date.parse(x.end)>Date.now()).length;
    const teachers=records.filter(x=>x.source==='teacher').length,hosts=total-teachers;
@@ -92,7 +103,21 @@ export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChan
      const status=el('span','gcc-v233-status',shownStatus(record.status));
      status.dataset.status=record.status||'unknown';state.append(status);
      const actions=el('div','gcc-v233-row-actions');
-     actions.append(action('Edit','gcc-v233-link',()=>record.source==='host'?onSelectEvent(record.id):openEdit(record)));
+     const links=adminSessionLinksV251(record);
+     if(links.registration){
+       const copy=action('Registration Link','gcc-v233-registration',()=>copyRegistration(record,copy));
+       copy.setAttribute('aria-label','Copy registration link for '+record.title);
+       copy.title='Copy registration link';actions.append(copy);
+     }
+     if(record.source==='host'){
+       actions.append(action('Manage Exchange','gcc-v233-manage',()=>onSelectEvent(record.id)));
+     }else{
+       if(links.management){
+         const manage=el('a','gcc-v233-manage','Manage Exchange');
+         manage.href=links.management;manage.setAttribute('aria-label','Manage exchange: '+record.title);actions.append(manage);
+       }
+       actions.append(action('Edit','gcc-v233-link',()=>openEdit(record)));
+     }
      const canDelete=record.source==='teacher'?record.requestStats.count===0:canRemoveSessionV105(record.original);
      if(canDelete)actions.append(action('Delete','gcc-v233-remove',()=>openDelete(record)));
      else if(record.source==='teacher'&&record.status==='open'){

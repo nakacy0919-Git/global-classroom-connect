@@ -20,14 +20,17 @@ export async function loadHostSessionDirectoryV233() {
   const {data:profile,error:profileError}=await db().from('profiles').select('role')
     .eq('id',auth.user.id).single();
   if(profileError||profile?.role!=='host')throw new Error('Host Admin access is required.');
-  const [events,offers,teachers,schools,requests]=await Promise.all([
+  // A Host Admin may also have an approved teacher identity. A missing identity must
+  // never block the admin directory or grant ownership of another teacher's session.
+  const identity=db().rpc('gcc_teacher_identity').then(({data,error})=>error?null:data?.id||null,()=>null);
+  const [events,offers,teachers,schools,requests,currentTeacherId]=await Promise.all([
     readEveryRow('events','id,title,starts_at,ends_at,timezone,status,created_at,session_details'),
     readEveryRow('exchange_availability','id,teacher_id,country_code,timezone,starts_at,ends_at,student_count,room_count,age_band,topic,notes,status,created_at,updated_at,session_details'),
     readEveryRow('teachers','id,display_name,school_id'),
     readEveryRow('schools','id,name,country_name'),
-    readEveryRow('session_join_requests','id,offer_id,status,requested_students')
+    readEveryRow('session_join_requests','id,offer_id,status,requested_students'),identity
   ]);
-  return normalizeHostSessionsV233(events,offers,teachers,schools,requests);
+  return normalizeHostSessionsV233(events,offers,teachers,schools,requests,currentTeacherId);
 }
 export async function updateHostTeacherSessionV233(record,draft) {
   if(record.source!=='teacher')throw Error('Only teacher sessions can be edited in this form.');

@@ -72,3 +72,12 @@ body:has(.gcc-v8-host) .sidebar{background:#173d49}
 @media(max-width:760px){.gcc-v233-directory{padding:17px}.gcc-v233-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.gcc-v233-table-head{display:none}.gcc-v233-row:not(.gcc-v233-table-head){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;border-bottom:1px solid #dfe8ea}.gcc-v233-row .gcc-v233-primary{grid-column:1/-1}.gcc-v233-row .gcc-v233-row-actions{grid-column:1/-1}.gcc-v233-row .gcc-v233-state{justify-self:start}.gcc-v233-head h2{font-size:1.15rem}}
 @media(max-width:480px){.gcc-v233-head{flex-wrap:wrap}.gcc-v233-filters{grid-template-columns:1fr}.gcc-v233-edit-grid{grid-template-columns:1fr}.gcc-v233-edit-grid .wide{grid-column:auto}.gcc-v233-dialog{padding:16px}}
 @media(prefers-reduced-motion:reduce){.gcc-v233-directory *{transition:none!important}}
+
+/* V25.1 — visible registration and owner-only exchange actions. */
+.gcc-v233-row-actions :is(.gcc-v233-registration,.gcc-v233-manage){display:inline-flex;align-items:center;justify-content:center;min-height:36px;border-radius:8px;font-size:.76rem;font-weight:780;padding:6px 10px;line-height:1.2;text-align:center;text-decoration:none;white-space:normal;max-width:100%;cursor:pointer}
+.gcc-v233-row-actions .gcc-v233-registration{background:#236e79;color:#fff;border:1px solid #236e79}
+.gcc-v233-row-actions .gcc-v233-registration:hover{background:#195861}
+.gcc-v233-row-actions .gcc-v233-manage{background:#e9f5ef;color:#235e46;border:1px solid #b6d9c8}
+.gcc-v233-row-actions .gcc-v233-manage:hover{background:#d9ede3}
+.gcc-v233-row-actions :is(button,a):focus-visible{outline:2px solid #337c86;outline-offset:2px}
+@media(min-width:761px){.gcc-v233-row-actions :is(.gcc-v233-registration,.gcc-v233-manage){flex:1 0 100%}}

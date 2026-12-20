@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalizeHostSessionsV233,filterHostSessionsV233,validateAdminOfferChangeV233} from '../src/lib/hostSessionDirectoryV233.js';
+import {normalizeHostSessionsV233,filterHostSessionsV233,validateAdminOfferChangeV233,adminSessionLinksV251} from '../src/lib/hostSessionDirectoryV233.js';
 const now=Date.parse('2026-11-19T00:00:00Z');
 const offer={
  id:'offer-1',teacher_id:'teacher-1',country_code:'JP',timezone:'Asia/Tokyo',
@@ -61,4 +61,32 @@ test('The admin Sessions page exposes a neutral directory above an optional cale
  assert.match(page,/mountHostSessionDirectoryV233/);
  assert.match(style,/\.gcc-v233-row/);
  assert.match(style,/\.gcc-v233-filters/);
+});
+
+test('Registration links use the correct existing public or verified-teacher route',()=>{
+ const id='12345678-1234-1234-1234-123456789abc';
+ const teacher={...offer,id};
+ const event={id,title:'Official session',status:'published',starts_at:offer.starts_at,ends_at:offer.ends_at};
+ const [owned]=normalizeHostSessionsV233([], [teacher], [], [], [], 'teacher-1');
+ const [other]=normalizeHostSessionsV233([], [teacher], [], [], [], 'teacher-2');
+ const [unlinked]=normalizeHostSessionsV233([], [teacher]);
+ const [host]=normalizeHostSessionsV233([event]);
+ const teacherLink='#/teacher-portal?view=operate&offer='+id+'&tab=register';
+ assert.deepEqual(adminSessionLinksV251(owned,now),{registration:teacherLink,management:teacherLink});
+ assert.deepEqual(adminSessionLinksV251(other,now),{registration:teacherLink,management:null});
+ assert.deepEqual(adminSessionLinksV251(unlinked,now),{registration:teacherLink,management:null});
+ assert.deepEqual(adminSessionLinksV251(host,now),{registration:'#/session-register?session='+id,management:null});
+ assert.equal(adminSessionLinksV251({...owned,status:'closed'},now).registration,null);
+ assert.equal(adminSessionLinksV251({...host,status:'draft'},now).registration,null);
+ assert.equal(adminSessionLinksV251(owned,Date.parse(offer.starts_at)).registration,null);
+ assert.equal(adminSessionLinksV251(owned,Date.parse(offer.session_details.registration_closes_at)).registration,null);
+ assert.equal(adminSessionLinksV251({...owned,id:'bad'},now).registration,null);
+});
+test('Directory wires the registration action and never links other teachers to host management',()=>{
+ const component=readFileSync(new URL('../src/components/HostSessionDirectoryV233.js',import.meta.url),'utf8');
+ const service=readFileSync(new URL('../src/services/hostSessionDirectoryV233.js',import.meta.url),'utf8');
+ assert.match(component,/Registration Link/);
+ assert.match(component,/navigator\.clipboard\.writeText\(url\)/);
+ assert.match(component,/if\(links\.management\)/);
+ assert.match(service,/rpc\('gcc_teacher_identity'\)/);
 });
