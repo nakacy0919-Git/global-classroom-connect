@@ -2,7 +2,8 @@ import '../../styles/teacherSelfService.css';
 import {operationsHashV248,operationsParamsV248} from '../../lib/teacherOperationsV248.js';
 import {mountTeacherOperationsV248} from './TeacherOperationsV248.js';
 import {teacherOperationsV248} from '../../services/teacherOperationsV248.js';
-import {mountSessionWizardV242} from '../../lib/sessionPopupWizardV242.js';
+import {mountHostCreateFormV254} from '../../lib/hostWorkflowV254.js';
+import '../../styles/hostWorkflowV254.css';
 import {syncThemeV244,sessionTopicV244} from '../../lib/sessionThemeV244.js';
 import {prepareSuccessChime,showSuccessCelebration} from '../../lib/successCelebrationV142.js';
 import {teacherNetworkMarkupV116,mountTeacherNetworkV116} from './TeacherNetworkV116.js';
@@ -11,7 +12,7 @@ import {myTeacherProfileV116,teacherDirectoryV116,signedTeacherPhotoV116} from '
 import {teacherIdentityCardV230,showTeacherProfileV230} from '../../lib/sessionFinderTeacherV230.js';
 import {volunteerMarkupV117,mountVolunteerV117} from './VolunteerV117.js';
 import {makeSlot,toUtc} from '../../lib/matching.js';
-import {mountPlanFieldsV203,readPlanV203,parseFlowV203,renderSessionDetailsV203,TYPE_LABEL_V203,SESSION_TYPES_V203} from '../../lib/sessionPlannerV203.js';
+import {mountPlanFieldsV203,readPlanV203,renderSessionDetailsV203,TYPE_LABEL_V203,SESSION_TYPES_V203} from '../../lib/sessionPlannerV203.js';
 import {hostCountryV208,hostEventsAsOffersV208,publishedByCountryV208,totalCapacityV208,scrollToCountryResultsV208} from '../../lib/sessionDiscoveryV208.js';
 import '../../styles/findSessionCompactV208.css';
 import {createFieldGuideV204,errorFieldV204} from '../../lib/sessionFieldGuideV204.js';
@@ -44,7 +45,6 @@ import '../../styles/teacherHubV200.css';
 import '../../styles/sessionFinderV230.css';
 import '../../styles/sessionFinderCardsV246.css';
 import {compactSessionCardV246,sessionDetailsDialogV246} from '../../lib/sessionFinderCardsV246.js';
-import '../../styles/sessionPopupWizardV242.css';
 import {teacherIdentity,teacherSessions,teacherRequests,teacherCreateSession,teacherCloseSession,
  teacherApply,teacherReview,teacherSignOut,teacherNotifications,teacherReadNotification,teacherConfirmSchedule,teacherWorkspaceV213,teacherSaveDraftV213,teacherClearDraftV213,teacherSetFavoriteV213} from '../../services/teacherSelfService.js';
 
@@ -70,37 +70,31 @@ export function TeacherPortalPage(){return `<section class="gct-workspace gct-po
    <section class="gct-panel gct-home-list-v200" aria-label="My next sessions"><div class="gct-home-list-heading-v200"><h4>Your upcoming sessions</h4><a href="#/teacher-portal?view=create">Create Session →</a></div><div id="gctp-home-mine" class="gct-card-list"></div></section><details class="gct-panel gcc204-manage-sessions"><summary>Manage my hosted sessions</summary><div id="gctp-mine" class="gct-card-list"></div></details>
  </section>
  <div class="gct-section" data-gct-view="create" hidden><div class="gcs150-create">
- <section class="gct-panel gcc242-launcher"><h3>Create a global classroom session</h3><p>One question at a time. Your saved draft is ready when you return.</p><button id="gcc242-launch" class="gct-primary" type="button" disabled>Start / resume session setup →</button></section>
- <dialog id="gcc242-dialog" class="gcc242-dialog" aria-labelledby="gcc242-title">
- <form id="gctp-create" class="gct-panel gct-form gcs150-wizard" novalidate>
-  <header class="gcc242-head"><div class="gcc242-headrow"><h3 id="gcc242-title">Create a global classroom session</h3><button id="gcc243-done" type="button" class="gcc243-done" hidden>Done typing</button><button id="gcc242-close" type="button" aria-label="Save and close" title="Save and close">×</button></div>
-  <div class="gcc242-track" aria-hidden="true"><span id="gcc242-progress"></span></div>
-   <nav class="gcs150-steps" aria-label="Session setup"><span data-gcs150-step-dot="0">1 · Basics</span><span data-gcs150-step-dot="1">2 · Format</span><span data-gcs150-step-dot="2">3 · Topics</span><span data-gcs150-step-dot="3">4 · Review</span></nav>
-  </header><div id="gcc242-body" class="gcc242-body">
-  <p class="gcs151-step-status" id="gctp-form-step" aria-live="polite">1 / 11</p>
-  <h4 id="gcc242-question" class="gcc242-question" tabindex="-1"></h4><p id="gcc242-hint" class="gcc242-hint"></p>
+ <section class="gct-panel gcc254-create-launch" id="gcc254-create-launch"><h3>Create a session</h3><p id="gcc254-create-loading">Loading your teacher profile and private draft…</p><button id="gcc254-create-open" class="gct-primary" type="button" disabled>+ New session</button></section>
+ <div id="gcc254-create-wrap" class="gcc-v8-new-form gcc254-create-wrap" hidden>
+ <form id="gctp-create" class="gct-form gcc254-create-form" novalidate>
+  <header class="gcc254-create-head"><div><h2>Create a session</h2><p id="gctp-form-step" aria-live="polite">Session details</p></div><button id="gcc254-create-close" class="gct-secondary" type="button">Save &amp; close</button></header>
   <section class="gct-form-section" data-gctp-form-section="0">
-   <div class="gcs150-intro"><h4>Plan your session</h4><p>No need to enter your school or teacher details again.</p></div>
+   <div class="gcs150-intro"><h4>Session basics</h4></div>
    <div class="gcv216-start" aria-label="Optional ready-made session ideas">
     <strong>Start with an idea (optional)</strong>
     <p>Choose a starter to fill in the title and theme. You can change everything before publishing.</p>
     <div class="gcv216-choices">${SESSION_STARTERS_V216.map(starter=>`<button type="button" data-gctp-starter="${starter.id}">${starter.label}</button>`).join('')}</div>
    </div>
-   <label>Session name *<input id="gctp-name" maxlength="120" required placeholder="e.g. Discover school life around the world"></label>
+   <label>Session title *<input id="gctp-name" maxlength="120" required placeholder="e.g. Global Friends — Food & Culture"></label>
    <div class="gcs150-host"><span aria-hidden="true">🏫</span><div><strong id="gctp-host-school">Loading school…</strong><small id="gctp-host-identity">Approved teacher</small></div><span class="gcs150-verified">✓ Verified</span></div>
-   <div class="gct-fields gcc244-date-grid"><label>Date *<input id="gctp-date" type="date" required></label><label>School time zone<input id="gctp-zone" readonly required></label></div>
-   <div class="gct-fields gcc244-date-grid"><label>From *<input id="gctp-from" type="time" value="09:00" required></label><label>Until *<input id="gctp-to" type="time" value="10:00" required></label></div>
+   <div class="gcc-v8-fields gcc254-fields"><label>Date *<input id="gctp-date" type="date" required></label><label>Start time *<input id="gctp-from" type="time" value="09:00" required></label><label>End time *<input id="gctp-to" type="time" value="10:00" required></label><label>School time zone<input id="gctp-zone" readonly required></label></div>
    <p class="gct-hint">Enter your school's local time. GCC automatically shows matching times to teachers abroad.</p>
   </section>
-  <section class="gct-form-section" data-gctp-form-section="1" hidden>
-   <div class="gcs150-intro"><h4>Choose your exchange format</h4><p>Pick one illustration, then choose the students you would like to meet.</p></div>
+  <section class="gct-form-section" data-gctp-form-section="1">
+   <div class="gcs150-intro"><h4>Participants &amp; breakout rooms</h4></div>
    <div class="gcs150-mode-grid" role="group" aria-label="Session format"><label class="gcs150-mode"><input type="radio" name="gctp-mode" value="device" ><span class="gcs150-mode-art" aria-hidden="true"><img src="/assets/session-formats/device.svg" width="110" height="80" alt="" loading="lazy"></span><strong>Individual devices</strong><small>Each student connects on a device</small></label><label class="gcs150-mode"><input type="radio" name="gctp-mode" value="classroom" checked><span class="gcs150-mode-art" aria-hidden="true"><img src="/assets/session-formats/classroom.svg" width="110" height="80" alt="" loading="lazy"></span><strong>Classroom to classroom</strong><small>One shared screen for the class</small></label><label class="gcs150-mode"><input type="radio" name="gctp-mode" value="hybrid" ><span class="gcs150-mode-art" aria-hidden="true"><img src="/assets/session-formats/hybrid.svg" width="110" height="80" alt="" loading="lazy"></span><strong>Flexible / hybrid</strong><small>Mix both formats</small></label></div>
-   <div class="gct-fields"><label>Students from your school *<input id="gctp-students" type="number" min="1" max="500" value="20" required></label><label>Maximum total participants (including your school) *<input id="gctp-capacity" type="number" min="1" max="2000" value="150" required></label><label>Breakout rooms *<input id="gctp-rooms" type="number" min="1" max="100" value="1" required></label></div>
+   <div class="gcc-v8-fields gcc254-fields"><label>Students from your school *<input id="gctp-students" type="number" min="1" max="500" value="20" required></label><label>Maximum total participants (including your school) *<input id="gctp-capacity" type="number" min="1" max="2000" value="150" required></label><label>Breakout rooms *<input id="gctp-rooms" type="number" min="1" max="100" value="1" required></label></div>
    <label>Your school level *<select id="gctp-band"><option value="Upper Secondary">High school</option><option value="Lower Secondary">Junior high</option><option value="Primary">Elementary</option><option value="University">University</option><option value="Mixed">Mixed ages</option></select></label>
    <fieldset class="gcs150-targets"><legend>Partner school levels you welcome *</legend><p class="gct-hint">You can select several grades, such as junior high and high school.</p><div class="gcs150-levels"><label class="gcs150-check"><input type="checkbox" name="gctp-target-level" value="Primary"><span>Elementary</span></label><label class="gcs150-check"><input type="checkbox" name="gctp-target-level" value="Lower Secondary"><span>Junior high</span></label><label class="gcs150-check"><input type="checkbox" name="gctp-target-level" value="Upper Secondary"><span>High school</span></label><label class="gcs150-check"><input type="checkbox" name="gctp-target-level" value="University"><span>University</span></label><label class="gcs150-check"><input type="checkbox" name="gctp-target-level" value="Mixed"><span>Mixed ages</span></label></div></fieldset>
   </section>
-  <section class="gct-form-section" data-gctp-form-section="2" hidden>
-   <div class="gcs150-intro"><h4>Make your exchange memorable</h4><p>Choose a theme; language proficiency and learning goals are optional.</p></div>
+  <section class="gct-form-section" data-gctp-form-section="2">
+   <div class="gcs150-intro"><h4>Theme &amp; session activities</h4></div>
    <label>Session theme *<select id="gctp-theme"><option value="Cultural Exchange">Culture and daily life</option><option value="SDGs">SDGs / global challenges</option><option value="Mystery Skype">Mystery Skype</option><option value="Language Exchange">Language exchange</option><option value="Global Citizenship">Global citizenship</option><option value="Free Topic">Other</option></select></label>
    <label id="gctp-sdg-wrap" hidden>SDG goal<select id="gctp-sdg"><option value="">Any SDG goal</option><option value="1">1. No Poverty</option><option value="2">2. Zero Hunger</option><option value="3">3. Good Health and Well-being</option><option value="4">4. Quality Education</option><option value="5">5. Gender Equality</option><option value="6">6. Clean Water and Sanitation</option><option value="7">7. Affordable and Clean Energy</option><option value="8">8. Decent Work and Economic Growth</option><option value="9">9. Industry, Innovation and Infrastructure</option><option value="10">10. Reduced Inequalities</option><option value="11">11. Sustainable Cities and Communities</option><option value="12">12. Responsible Consumption and Production</option><option value="13">13. Climate Action</option><option value="14">14. Life Below Water</option><option value="15">15. Life on Land</option><option value="16">16. Peace, Justice and Strong Institutions</option><option value="17">17. Partnerships for the Goals</option></select></label>
    <label hidden>Specific topic *<input id="gctp-topic" maxlength="90" placeholder="e.g. Climate, local food, school traditions"></label>
@@ -109,18 +103,16 @@ export function TeacherPortalPage(){return `<section class="gct-workspace gct-po
    <label>Notes to partner teachers (optional)<textarea id="gctp-notes" rows="2" maxlength="500" placeholder="Preparation and other details"></textarea></label>
    <div id="gctp-plan-slot"></div>
   </section>
-  <section class="gct-form-section" data-gctp-form-section="3" hidden>
-   <div class="gcs150-intro"><h4>Ready to connect the world?</h4><p>Check the details. You can go back and change anything before publishing.</p></div><div class="gct-review" id="gctp-review"></div>
-   <p class="gct-hint">Publishing makes this session visible to approved teachers. It does not automatically create a Zoom meeting or send invitations.</p>
-  </section>
-  </div><footer class="gcc242-foot"><p id="gcc242-feedback" class="gcc242-feedback" role="status" aria-live="polite"></p>
+  <details class="gcc254-review" data-gctp-form-section="3" id="gcc254-review"><summary>Review session details</summary><div class="gct-review" id="gctp-review"></div></details>
+  <p class="gct-hint">Publishing makes this session visible to approved teachers. It does not automatically create a Zoom meeting or send invitations.</p>
+  <footer class="gcc254-create-footer"><p id="gcc254-feedback" class="gct-feedback" role="status" aria-live="polite"></p>
   <div class="gcs213-draft-tools" aria-label="Save your session draft">
     <span id="gcs213-draft-status" role="status" aria-live="polite">Checking your draft…</span>
     <button id="gcs213-save-draft" type="button" class="gct-secondary">Save draft</button>
     <button id="gcs213-discard-draft" type="button" class="gct-secondary" hidden>Discard draft</button>
    </div>
-  <div class="gct-form-actions"><button type="button" id="gctp-back" class="gct-secondary" hidden>← Back</button><button type="button" id="gctp-next" class="gct-primary">Continue →</button><button class="gct-primary" id="gctp-publish" type="submit" hidden>Publish session ✓</button></div>
- </footer></form></dialog>
+  <div class="gct-form-actions"><button class="gct-primary" id="gctp-publish" type="submit" disabled>Publish session →</button></div>
+ </footer></form></div>
  </div></div>
  <div class="gct-section gcs151-find" data-gct-view="find" hidden>
   <div class="gcc246-find-context"><span id="gctp-find-zone-label" class="gcs150-zone-chip">Your school time zone</span></div>
@@ -276,7 +268,7 @@ export function bindTeacherPortalPage(){
   renderResults();
   scrollToCountryResultsV208($('gctp-results'));
  });
- const inform=(value,error=false)=>{notice.textContent=value;notice.classList.toggle('error',error);$('gcc242-feedback').textContent=value;$('gcc242-feedback').classList.toggle('error',error);};
+ const inform=(value,error=false)=>{notice.textContent=value;notice.classList.toggle('error',error);$('gcc254-feedback').textContent=value;$('gcc254-feedback').classList.toggle('error',error);};
  const manager=mountSessionManagerV212(root,{
   identity:()=>identity,
   onSaved:async()=>{await refresh();inform('Session changes saved. Partner teachers can review the latest details.');},
@@ -284,12 +276,13 @@ export function bindTeacherPortalPage(){
  });
  const display=(id)=>{for(const view of root.querySelectorAll('[data-gct-view]'))view.hidden=view.dataset.gctView!==id;
    root.classList.toggle('gcs209-finding',id==='find');if(id!=='find')sessionDetails.dismiss();
-   root.closest('.app-shell')?.classList.toggle('gcc123-volunteer-focus',id==='volunteer');if(id==='create')wizard.open();else wizard.close();};
+   root.closest('.app-shell')?.classList.toggle('gcc123-volunteer-focus',id==='volunteer');if(id==='create')createForm.open();else createForm.close();};
  mountPlanFieldsV203($('gctp-plan-slot'),'gctp');
+ $('gctp-type').closest('label').hidden=true;syncThemeV244(root);
  for(const [value,label] of SESSION_TYPES_V203){const o=element('option','',label);o.value=value;$('gctp-find-type').append(o);}
  const guide=createFieldGuideV204(root,$('gctp-create'));
  const canCreate=()=>Boolean(identity?.timezone&&$('gctp-zone').value&&draftReady&&!publishing);
- const wizard=mountSessionWizardV242(root,{onGroup:showFormStep,canOpen:canCreate,isBusy:()=>publishing||!draftReady,onClose:async()=>{
+ const createForm=mountHostCreateFormV254(root,{canOpen:canCreate,onClose:async()=>{
   await draftChain;
   if(draftDirty&&!await saveDraft(true)){
    inform('Draft could not be saved. Please check your connection.',true);
@@ -300,8 +293,8 @@ export function bindTeacherPortalPage(){
  const revealError=(message,step)=>{
   const target=/specific topic/i.test(message)?$('gctp-topic'):/agenda|timed activit|activity after|session hours|activities in time order/i.test(message)?$('gctp-flow'):
    /meeting link|HTTPS/i.test(message)?$('gctp-meeting'):errorFieldV204(message,root,'gctp');
-  if(target)wizard.reveal(target);
-  guide.show(message,formStep,'gctp',target);
+
+  guide.show(message,step,'gctp',target);
  };
  const selectedLevels=()=>[...root.querySelectorAll('input[name="gctp-target-level"]:checked')].map(x=>x.value);
  const selectedMode=()=>root.querySelector('input[name="gctp-mode"]:checked')?.value||'classroom';
@@ -335,13 +328,6 @@ export function bindTeacherPortalPage(){
  };
  function showFormStep(index){
   formStep=index;
-  for(const section of root.querySelectorAll('[data-gctp-form-section]'))section.hidden=Number(section.dataset.gctpFormSection)!==index;
-  $('gctp-form-step').textContent=`Step ${index+1} of 4 · ${['When and where','Exchange format','Topic and activities','Review and publish'][index]}`;
-  for(const n of root.querySelectorAll('[data-gcs150-step-dot]')){
-   n.classList.toggle('active',Number(n.dataset.gcs150StepDot)===index);
-   n.classList.toggle('completed',Number(n.dataset.gcs150StepDot)<index);
-  }
-  $('gctp-back').hidden=index===0;$('gctp-next').hidden=index===3;$('gctp-publish').hidden=index!==3;
   if(index===3){const review=$('gctp-review');review.replaceChildren();
    for(const [label,value] of [
     ['Session name',$('gctp-name').value.trim()],['Teacher',identity?.name||''],
@@ -356,7 +342,7 @@ export function bindTeacherPortalPage(){
     ['Preferred countries',$('gctp-countries').value],['Accepted ages',$('gctp-minage').value+'–'+$('gctp-maxage').value],['Grades',$('gctp-grades').value],['Objectives and preparation details',$('gctp-description').value],['Platform',$('gctp-platform').selectedOptions[0]?.textContent],['Breakout setup',$('gctp-breakout').selectedOptions[0]?.textContent],['Platform controls',$('gctp-platform-option').selectedOptions[0]?.textContent],['Registration closes',$('gctp-deadline').value.replace('T',' ')+' ('+(identity?.timezone||'')+')'],['Full agenda',$('gctp-flow').value],['Notes to partner teachers',$('gctp-notes').value],['Optional flyer',$('gctp-flyerfile').files?.[0]?.name||(cloneFlyerUrl?'Existing flyer':'')]
    ].filter(([,v])=>v)){const row=element('div','gct-review-line');row.append(element('span','',label),element('strong','',value));review.append(row);}
   }
-  wizard.sync(index);
+
  }
  function validateFormStep(i){
   if(!identity)return 'Teacher profile not loaded yet.';
@@ -377,36 +363,8 @@ export function bindTeacherPortalPage(){
   if(option.value==='classroom'&&$('gctp-rooms').value==='4')$('gctp-rooms').value='1';
   if(option.value==='device'&&$('gctp-rooms').value==='1')$('gctp-rooms').value='4';
  });
- function validateScreen(){
-  const i=wizard.index();
-  if(i===0&&$('gctp-name').value.trim().length<3)return 'Please enter a session name (at least 3 characters).';
-  if(i===1||i===4||i===9)return validateFormStep(formStep);
-  if(i===5)return syncThemeV244(root);
-  if(i===3){
-   const n=Number($('gctp-students').value),cap=Number($('gctp-capacity').value),rooms=Number($('gctp-rooms').value);
-   if(!Number.isInteger(n)||n<1||n>500)return 'Enter 1 to 500 students from your own school.';
-   if(!Number.isInteger(cap)||cap<n||cap>2000)return 'Maximum total participants must include your own students (up to 2000).';
-   if(!Number.isInteger(rooms)||rooms<1||rooms>100)return 'Enter 1 to 100 breakout rooms.';
-  }
-  if(i===6){
-   const min=Number($('gctp-minage').value),max=Number($('gctp-maxage').value);
-   if(!Number.isInteger(min)||!Number.isInteger(max)||min<5||max>30||min>max)return 'Accepted ages must be between 5 and 30, with minimum no greater than maximum.';
-  }
-  if(i===7){
-   try{parseFlowV203($('gctp-flow').value,$('gctp-from').value,$('gctp-to').value);}catch(e){return e.message;}
-   if($('gctp-description').value.trim().length<25)return 'Write at least 25 characters describing objectives and preparations.';
-  }
-  if(i===8&&$('gctp-meeting').value.trim()){
-   try{const u=new URL($('gctp-meeting').value.trim());if(u.protocol!=='https:'||u.username||u.password)throw Error();}catch{return 'Please use a valid HTTPS meeting link.';}
-  }
-  return '';
- }
- $('gctp-next').addEventListener('click',()=>{
-  if(!canCreate())return;
-  const error=validateScreen();if(error){inform(error,true);revealError(error,formStep);return;}
-  guide.clear();inform('');wizard.go(wizard.index()+1);scheduleDraft();
- });
- $('gctp-back').addEventListener('click',()=>{if(publishing)return;guide.clear();inform('');wizard.go(wizard.index()-1);scheduleDraft();});
+ $('gcc254-review').addEventListener('toggle',()=>{if($('gcc254-review').open)showFormStep(3);});
+ $('gctp-create').addEventListener('input',()=>{if($('gcc254-review').open)showFormStep(3);});
  const upcoming=()=>offers.filter(o=>new Date(o.ends_at).getTime()>Date.now());
  async function refresh(){
   const [mine,applications,publicEvents,inbox,directory]=await Promise.all([
@@ -476,7 +434,7 @@ export function bindTeacherPortalPage(){
    if(!persisted)inform('Copy loaded, but it has not synced to your account yet.',true);
    else inform('Session copied. Choose a new date and registration deadline before publishing.');
    window.history.replaceState(null,'','#/teacher-portal?view=create');
-  }finally{draftReady=true;wizard.open();}
+  }finally{draftReady=true;createForm.open();}
  }
  function partnerPreviewV226(o){
   const preview=element('details','gcs226-partner-preview');
@@ -855,7 +813,7 @@ export function bindTeacherPortalPage(){
  async function init(){try{identity=await teacherIdentity();
    if(!identity.timezone){
     inform('Your school timezone is missing. Ask your school administrator to set it before creating or browsing sessions; GCC will not assume Japan time.',true);
-    $('gctp-create').hidden=true;$('gctp-next').disabled=true;
+    $('gctp-create').hidden=true;$('gctp-publish').disabled=true;
     $('gctp-find-zone-label').textContent='School timezone not configured';
     return;
    }
@@ -878,7 +836,7 @@ export function bindTeacherPortalPage(){
    $('gctp-host-identity').textContent=`${identity.name} · ${identity.country}`;
   });
   if(view==='network')await mountTeacherNetworkV116(root);
-  if(!networkProfile?.timezone){$('gctp-zone').value='';$('gctp-next').disabled=true;inform('Your school time zone is missing. Ask the host to set it before publishing a session.',true);}}catch(e){inform(e.message||'Could not load teacher profile.',true);}finally{$('gcc242-launch').disabled=!canCreate();if(view==='create')wizard.open();}}
+  if(!networkProfile?.timezone){$('gctp-zone').value='';$('gctp-publish').disabled=true;inform('Your school time zone is missing. Ask the host to set it before publishing a session.',true);}}catch(e){inform(e.message||'Could not load teacher profile.',true);}finally{createForm.refresh();if(view==='create')createForm.open();}}
  $('gctp-create').addEventListener('input',scheduleDraft);
  $('gctp-create').addEventListener('change',scheduleDraft);
  $('gcs213-save-draft').addEventListener('click',async()=>{
@@ -904,12 +862,12 @@ export function bindTeacherPortalPage(){
    const level=GCC_LEVELS_V150.find(([id])=>id===identity.school_level)?.[0]||'Upper Secondary';
    $('gctp-band').value=level;
    root.querySelector('input[name="gctp-target-level"][value="'+level+'"]')?.click();
-   $('gctp-sdg-wrap').hidden=true;
-   showFormStep(0);draftStatus('Draft discarded');
+   $('gctp-sdg-wrap').hidden=true;syncThemeV244(root);
+   guide.clear();showFormStep(0);draftStatus('Draft discarded');
   }catch(e){draftStatus('Could not discard draft: '+(e.message||'Try again.'));}
   finally{draftReady=true;}
  });
- $('gctp-create').addEventListener('submit',async e=>{e.preventDefault();if(!canCreate()||wizard.index()!==10||!wizard.isOpen())return;
+ $('gctp-create').addEventListener('submit',async e=>{e.preventDefault();if(!canCreate()||!createForm.isOpen())return;
    const slot=makeSlot({date:$('gctp-date').value,startTime:$('gctp-from').value,endTime:$('gctp-to').value,timezone:identity.timezone});
    if(slot.error){showFormStep(0);inform(slot.error,true);revealError(slot.error,0);return;}if(Date.parse(slot.startsAt)<=Date.now()){showFormStep(0);inform('Choose a future date and time.',true);revealError('Choose a future date and time.',0);return;}
    for(let step=0;step<3;step++){const error=validateFormStep(step);if(error){showFormStep(step);inform(error,true);revealError(error,step);return;}}
@@ -917,7 +875,7 @@ export function bindTeacherPortalPage(){
    const data={zone:identity.timezone,students:Number($('gctp-students').value),rooms:Number($('gctp-rooms').value),band:$('gctp-band').value,topic:sessionTopic(),notes:$('gctp-notes').value.trim(),details:plan};
    if(!Number.isInteger(data.students)||data.students<1||data.students>500||!Number.isInteger(data.rooms)||data.rooms<1||data.rooms>100){showFormStep(1);inform('Check student and room counts.',true);revealError('Check student count',1);return;}
    const btn=$('gctp-publish');btn.disabled=true;publishing=true;
-   for(const id of ['gcc242-close','gctp-back','gcs213-save-draft','gcs213-discard-draft'])$(id).disabled=true;
+   for(const id of ['gcc254-create-close','gcs213-save-draft','gcs213-discard-draft'])$(id).disabled=true;
    let created=false;
    try{
     const flyer=$('gctp-flyerfile').files?.[0];
@@ -950,8 +908,8 @@ export function bindTeacherPortalPage(){
     $('gctp-band').value=defaultLevel;
     const defaultCheck=root.querySelector(`input[name="gctp-target-level"][value="${defaultLevel}"]`);
     if(defaultCheck)defaultCheck.checked=true;
-    $('gctp-sdg-wrap').hidden=true;
-    showFormStep(0);wizard.close();display('create');
+    $('gctp-sdg-wrap').hidden=true;syncThemeV244(root);
+    showFormStep(0);$('gcc254-review').open=false;createForm.close();
     let refreshError=null;
     try{await refresh();}
     catch(error){refreshError=error;}
@@ -963,6 +921,7 @@ export function bindTeacherPortalPage(){
       (refreshError.message||'Please reload.'),true);
     }else{
      inform('Session published and verified in Find Sessions. No email sent.');
+     $('gcc254-last-session')?.remove();const manage=element('a','gct-primary','Manage session →');manage.id='gcc254-last-session';manage.href=operationsHashV248(sessionId);$('gcc254-create-launch').append(manage);
     }
     if(verification.ok)
      showSuccessCelebration({title:'Session published!',
@@ -975,7 +934,7 @@ export function bindTeacherPortalPage(){
     const msg=err.message||'Could not publish the session.';
     inform(created?'Session was saved, but a later step failed. Do not publish it again; check Manage my hosted sessions.':msg,true);
     if(!created){showFormStep(2);revealError(msg,2);}
-   }finally{publishing=false;btn.disabled=false;for(const id of ['gcc242-close','gctp-back','gcs213-save-draft','gcs213-discard-draft'])$(id).disabled=false;}
+   }finally{publishing=false;createForm.refresh();for(const id of ['gcc254-create-close','gcs213-save-draft','gcs213-discard-draft'])$(id).disabled=false;}
  });
  $('gcs213-show-more').addEventListener('click',()=>{visibleCount=Math.min(500,visibleCount+12);renderResults();});
  $('gcs213-sort').addEventListener('change',()=>{visibleCount=12;renderResults();});

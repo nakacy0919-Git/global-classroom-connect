@@ -29,8 +29,8 @@ test('Continue and Publish keep compact dimensions at tablet widths',()=>{
  assert.match(css,/justify-content:flex-end/);
  assert.match(css,/@media\(max-width:430px\)/);
 });
-test('only presentation is touched; existing wizard, field IDs and data submit remain',()=>{
- for(const id of ['gctp-create','gctp-next','gctp-publish','gctp-date','gctp-zone','gctp-from','gctp-to'])
+test('inline form retains field IDs and data submit',()=>{
+ for(const id of ['gctp-create','gcc254-create-open','gctp-publish','gctp-date','gctp-zone','gctp-from','gctp-to'])
   assert.ok(teacher.includes(id),id);
  assert.match(teacher,/details:plan/);
 });

@@ -1,3 +1,5 @@
+import {HOST_WORKFLOW_V254,hostWorkflowNavV254} from '../../lib/hostWorkflowV254.js';
+import '../../styles/hostWorkflowV254.css';
 import {mountTeacherOperationsV248} from '../teacher/TeacherOperationsV248.js';
 import {validOfferV248} from '../../lib/teacherOperationsV248.js';
 import '../../styles/sessionDialogV167.css';
@@ -171,11 +173,7 @@ export function bindSimpleSessionsPage(){
      const card=el('div','gcc-v167-stat');card.append(el('strong','',value),el('span','',label));stats.append(card);
    }
    const nations=el('p','gcc-v167-countries',info.countries.length?'🌍 '+info.countries.join(' · '):'🌍 No approved countries yet');
-   const tabs=el('nav','gcc-v167-tabs');tabs.setAttribute('aria-label','Session steps');
-   for(const [label,n] of [['✉ Invite',0],['👥 Registrations',1],['▦ Rooms',2],['↗ Share',3]]){
-     const button=btn(label,n===stage?'active':'',()=>{activeStage=n;paint();openWorkspaceV167(current(),n);});
-     tabs.append(button);
-   }
+   const tabs=hostWorkflowNavV254(stage,n=>{activeStage=n;paint();openWorkspaceV167(current(),n);});
    overview.append(top,date,stats,nations,tabs);
    if(!dialogV167.open)dialogV167.showModal();
  }
@@ -497,7 +495,7 @@ export function bindSimpleSessionsPage(){
  }
  function paint(){const e=current(),panel=$('gcc-v8-host-panel');panel.replaceChildren();currentLabel();root.dataset.popStep=String(activeStage);
    $('gcc-v8-focus').hidden=!e;if(!e)return;
-   const titles=['Invite teachers','Review registrations','Arrange rooms','Share final plan'];
+   const titles=HOST_WORKFLOW_V254.map(step=>step[0]);
    const details=['Publish your session, then copy one registration link.','Check each school and approve its student list.','Mix students and prepare your breakout rooms.','Publish your finished room chart and Zoom link.'];
    $('gcc-v8-stage-counter').textContent=`STEP ${activeStage+1} OF 4`;
    $('gcc-v8-stage-title').textContent=titles[activeStage];$('gcc-v8-stage-explain').textContent=details[activeStage];

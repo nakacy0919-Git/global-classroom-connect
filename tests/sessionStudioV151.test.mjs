@@ -7,15 +7,15 @@ const portal=read('src/pages/teacher/TeacherPortalPage.js');
 const css=read('src/styles/sessionStudioV151.css');
 const countryMaster=JSON.parse(read('public/country-master.json'));
 const sample=JSON.parse(read('public/world.geojson'));
-test('Create Session is a guided four-step process without redundant progress bars',()=>{
+test('Create Session shows the three editable sections and optional review without modal steps',()=>{
  assert.match(portal,/data-gctp-form-section="0"/);
  assert.match(portal,/data-gctp-form-section="1"/);
  assert.match(portal,/data-gctp-form-section="2"/);
  assert.match(portal,/data-gctp-form-section="3"/);
  assert.match(portal,/id="gctp-form-step" aria-live="polite"/);
  assert.doesNotMatch(portal,/id="gctp-form-progress"/);
- assert.match(portal,/wizard\.go\(wizard\.index\(\)\+1\)/);
- assert.match(portal,/validateFormStep\(formStep\)/);
+ assert.doesNotMatch(portal,/mountSessionWizardV242/);assert.doesNotMatch(portal,/data-gctp-form-section="[012]" hidden/);
+ assert.match(portal,/validateFormStep\(step\)/);
  assert.match(portal,/identity\.school/);
  assert.match(portal,/identity\.country/);
  assert.match(portal,/teacherCreateSession\(slot,data\)/);

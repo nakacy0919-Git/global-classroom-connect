@@ -34,7 +34,7 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Browser smoke test — sequential teacher session wizard
+      - name: Browser smoke test — unified host workflow
         run: |
           set -euo pipefail
           browser=""
@@ -52,11 +52,11 @@ jobs:
           for viewport in 390,844 768,1024 1024,768 1440,900; do
             result="$(timeout 40 "$browser" --headless=new --no-sandbox --disable-dev-shm-usage --disable-background-networking --disable-gpu --window-size="$viewport" --virtual-time-budget=12000 --dump-dom http://127.0.0.1:4175/tests/fixtures/gcc-session-wizard-v242.html 2>/dev/null)"
             if [[ "$result" != *'data-result="pass"'* ]]; then
-              echo "FAIL: wizard viewport $viewport"
+              echo "FAIL: inline create viewport $viewport"
               echo "$result" | grep -o '<pre id="fixture-error">[^<]*' || true
               exit 1
             fi
-            echo "PASS: all 11 wizard screens, retained inputs, draft, theme and platform choices, footer at $viewport"
+            echo "PASS: inline creation, verified identity, retained draft, field validation and shared navigation at $viewport"
           done
 
           for viewport in 390,844 768,1024 1024,768 1180,680 1440,900; do
