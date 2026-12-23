@@ -15,7 +15,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  root.replaceChildren();const status=el('p','gcc248-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const body=el('div','gcc248-body');root.append(status,body);
  if(!params){status.textContent='Invalid session link.';return;}
- let state=null,busy=false,dirty=false,stage=params.tab==='chart'?4:params.tab==='registrations'?2:0,participantStage=params.tab==='chart'?'chart':'roster',threadId='';
+ let state=null,busy=false,dirty=false,stage=params.tab==='chart'?4:2,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='';
  const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
  const button=(text,action,primary=false)=>{const b=el('button',primary?'gct-primary':'gct-secondary',text);b.type='button';b.onclick=async()=>{
   if(busy)return;busy=true;b.disabled=true;say('');
@@ -83,15 +83,30 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  }
  function rosters(s,host){
   const p=panel(host?'Student registration & editing':'Teacher Mode · My student registration');
-  p.append(el('p','','Save your registration now, even with no students. Return with the same link to add, edit or remove names anytime before the session ends. Your places are reserved; extra students can join if space is available.'));
+  p.append(el('p','',host?'Choose a school to edit its registration. Teachers can return and update their own lists at any time.':'Save now, even with no students. Return anytime to add, edit or remove names before the session ends.'));
   if(host)p.append(share('Registration form · same link for all approved teachers','register'));
-  const cards=el('div','gcc249-school-grid');
-  for(const m of s.members||[]){
+  const members=s.members||[],desk=el('div',host?'gcc253-registration-desk':'gcc253-registration-desk single'),cards=el('div','gcc253-registration-editor');
+  if(host&&members.length){
+   if(!members.some(m=>m.teacher_id===selectedClass))selectedClass=members.find(m=>m.is_host)?.teacher_id||members[0].teacher_id;
+   const list=el('div','gcc253-school-list');
+   const summary=el('div','gcc253-school-summary');summary.append(el('strong','','Participating classes'),el('span','',members.filter(m=>m.students.length>0).length+' / '+members.length+' with students'));list.append(summary);
+   for(const m of members){
+    const b=button('',()=>{if(m.teacher_id===selectedClass||!discard())return;selectedClass=m.teacher_id;dirty=false;render();});
+    b.className='gcc253-school-choice';b.setAttribute('aria-pressed',String(m.teacher_id===selectedClass));
+    const identity=el('span','gcc253-school-identity');identity.append(el('strong','',flag(m.country)+' '+m.school),el('small','',m.teacher+(m.is_host?' · Host':'')));
+    const state=el('span','gcc253-school-status');state.append(el('strong','',String(m.students.length)),el('small','',m.students.length?'students':'awaiting names'));
+    if(!m.students.length)state.classList.add('awaiting');
+    b.append(identity,state);list.append(b);
+   }
+   desk.append(list);
+  }
+  for(const m of (host?members.filter(m=>m.teacher_id===selectedClass):members)){
    const section=el('article','gcc248-roster');
    const extra=Number.isInteger(s.extra_seats)?Math.max(0,s.extra_seats):0;
    const limit=Math.min(500,Math.max(m.students.length,m.expected+extra));
    section.append(el('h4','',flag(m.country)+' '+m.school),el('p','gcc248-meta',m.teacher+' · '+m.students.length+' registered · '+(m.finalized?'Saved · editable':m.students.length?'Draft · editable':'Awaiting student list')),
-    el('p','gcc248-meta','Reserved: '+m.expected+' · Session seats available: '+extra+' · Your class limit: '+limit));
+    el('p','gcc248-meta','Reserved: '+m.expected+' · Session seats available: '+extra+' · Class limit: '+limit));
+   section.append(el('h4','gcc253-subheading','Students'));
    const rows=el('div','gcc249-student-rows');
    const addRow=(st={})=>{
     const row=el('div','gcc249-student-row');if(st.id)row.dataset.studentId=st.id;
@@ -103,7 +118,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    };
    for(const st of m.students)addRow(st);
 
-   section.append(rows,button('+ Add student',()=>{const blank=[...rows.children].find(row=>!row.dataset.studentId&&!row.querySelector('input').value.trim());if(blank){blank.querySelector('input').focus();return;}if(rows.children.length>=limit)throw Error('No more places for this class. Refresh to check the latest session capacity.');addRow();rows.lastElementChild.querySelector('input').focus();dirty=true;}));
+   section.append(rows,button('+ Add student',()=>{if(rows.children.length>=limit)throw Error('No more places for this class. Refresh to check the latest session capacity.');addRow();rows.lastElementChild.querySelector('input').focus();dirty=true;}));
    const bulk=el('details');bulk.append(el('summary','','Paste a class list'));const paste=el('textarea');paste.rows=3;paste.placeholder='One name per line; optional tab-separated grade';paste.oninput=()=>{dirty=true;};
    bulk.append(paste,button('Append names',()=>{const newStudents=parseRosterV248(paste.value,limit);const blank=[...rows.children].filter(row=>!row.dataset.studentId&&!row.querySelector('input').value.trim());if(rows.children.length-blank.length+newStudents.length>limit)throw Error('Not enough remaining session seats.');blank.forEach(row=>row.remove());for(const st of newStudents)addRow(st);paste.value='';dirty=true;}));section.append(bulk);
    const collect=()=>[...rows.children].map(row=>{const inputs=row.querySelectorAll('input');const name=inputs[0].value.trim(),grade=inputs[1].value.trim();if(!name&&grade)throw Error('Student name is required.');return {id:row.dataset.studentId||undefined,name,grade};}).filter(x=>x.name);
@@ -118,15 +133,14 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    actions.append(button('Save registration',async()=>{
     const students=collect();if(students.length>limit)throw Error('This class exceeds the available student places ('+limit+').');
     if(m.students.length&&!students.length&&!confirm('Remove all student names from this class? The teacher remains registered.'))return;
-    if(host&&dirty&&!confirm('Save this class? Other unsaved class edits, if any, will not be saved.'))return;
-    await mutate('save_roster',{teacher_id:m.teacher_id,students,helpers:collectHelpers(),finalized:true,release_seats:false,roster_version:m.roster_version},'Registration saved. You can return and edit anytime.');
+     await mutate('save_roster',{teacher_id:m.teacher_id,students,helpers:collectHelpers(),finalized:true,release_seats:false,roster_version:m.roster_version},'Registration saved. You can return and edit anytime.');
    },true));section.append(actions);
    if(host&&!m.is_host){const removal=el('details');removal.append(el('summary','','Participation withdrawal'));
     for(const [scope,value,caption] of [['teacher',m.teacher_id,'Remove this class'],['school',m.school_id,'Remove all classes from this school'],['country',m.country,'Remove all guest classes from '+m.country]])if(value)removal.append(button(caption,async()=>{if(!discard()||!confirm(caption+'? This will remove the selected guest registration(s), release their places and update any current room chart.'))return;await mutate('withdraw',{scope,value},'Withdrawal saved. Any current room chart has been updated.');}));
     section.append(removal);
    }cards.append(section);
-  }p.append(cards);
-  if(host){const w=panel('Withdraw a participating class');
+  }desk.append(cards);p.append(desk);
+  if(host){const w=el('details','gcc253-withdrawal');w.append(el('summary','','Registration withdrawal options'));
    const choices=(s.requests||[]).filter(r=>r.status==='approved').map(r=>[r.teacher_id,r.school+' · '+r.teacher]);if(choices.length){const picker=select(choices,choices[0][0]);w.append(label('Approved class (including unconfirmed schedule)',picker),button('Withdraw selected class',async()=>{if(!discard()||!confirm('Withdraw the selected approved class?'))return;await mutate('withdraw',{scope:'teacher',value:picker.value},'Class withdrawn.');}));}else w.append(el('p','','No guest classes to withdraw.'));p.append(w);}
   return p;
  }
@@ -165,7 +179,10 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    },true));
   }
   const byTeacher=new Map((s.facilitators||[]).map(x=>[x.teacher_id,x.room])),choices=[['','Unassigned'],...Array.from({length:s.room_count||1},(_,i)=>[i+1,'Room '+(i+1)])],items=[];
-  for(const m of s.facilitator_pool||(s.members||[]).map(m=>({id:m.teacher_id,name:m.teacher,school:m.school,country:m.country}))){const picker=select(choices,byTeacher.get(m.id)||'');picker.onchange=()=>{dirty=true;};items.push({id:m.id,picker});p.append(label(flag(m.country)+' '+m.name+' · '+m.school,picker));}
+  const placement=el('div','gcc253-placement-grid'),progress=el('p','gcc253-placement-progress');
+  const updateProgress=()=>{const assigned=items.filter(x=>x.picker.value),covered=new Set(assigned.map(x=>x.picker.value));progress.textContent=assigned.length+' / '+items.length+' facilitators assigned · '+covered.size+' / '+(s.room_count||1)+' rooms covered';};
+  for(const m of s.facilitator_pool||(s.members||[]).map(m=>({id:m.teacher_id,name:m.teacher,school:m.school,country:m.country}))){const picker=select(choices,byTeacher.get(m.id)||'');picker.onchange=()=>{dirty=true;updateProgress();};items.push({id:m.id,picker});const row=label(flag(m.country)+' '+m.name+' · '+m.school,picker);row.className='gcc253-placement-row';placement.append(row);}
+  updateProgress();p.append(progress,placement);
   p.append(button('Save facilitator placements',async()=>{if(!confirm('Save facilitator assignments?'))return;await mutate('save_facilitators',{facilitators:items.filter(x=>x.picker.value).map(x=>({teacher_id:x.id,room:Number(x.picker.value)}))},'Facilitators saved.');},true));return p;
  }
  function chart(s,edit){
