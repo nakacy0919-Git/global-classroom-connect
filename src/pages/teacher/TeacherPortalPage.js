@@ -1,4 +1,5 @@
 import '../../styles/teacherSelfService.css';
+import {invitationHashV257} from '../../lib/invitationV257.js';
 import {operationsHashV248,operationsParamsV248} from '../../lib/teacherOperationsV248.js';
 import {mountTeacherOperationsV248} from './TeacherOperationsV248.js';
 import {teacherOperationsV248} from '../../services/teacherOperationsV248.js';
@@ -463,12 +464,12 @@ export function bindTeacherPortalPage(){
   const button=element('button','gct-secondary gcs213-favorite','↗ Share');
   button.type='button';button.setAttribute('aria-label','Share session');
   const url=new URL(window.location.pathname,window.location.origin);
-  url.hash='/teacher-portal?view=find&source='+source+'&session='+encodeURIComponent(id);
+  url.hash=source==='offer'?invitationHashV257(id):'/teacher-portal?view=find&source='+source+'&session='+encodeURIComponent(id);
   const zone=record.timezone||'Asia/Tokyo';
   const title=record.title||'International classroom exchange';
   const summary=[title,record.school_name||'Global Classroom Connect',
     timeRangeV112(record.starts_at,record.ends_at,zone)+' ('+zone+')',
-    'Teachers: open the link, sign in to GCC and request to join.'].join('\n');
+    source==='offer'?'Teachers: open the link and register with a GCC account or as a guest.':'Teachers: open the link and register.'].join('\n');
   button.addEventListener('click',async()=>{
    try{
     if(navigator.share){await navigator.share({title,text:summary,url:url.href});return;}
@@ -648,7 +649,7 @@ export function bindTeacherPortalPage(){
      if(previous.status==='approved'&&!previous.reconfirmation_required){const register=element('a','gct-primary gcs209-register','Edit registration / Teacher Mode');register.href=operationsHashV248(o.id);footer.append(register);}
      card.append(footer);
     }else if(o.status==='open'&&availableSeatsV212(o)!==null){
-     const register=element('a','gct-primary gcs209-register','🤝 Request Join');register.href=operationsHashV248(o.id);
+     const register=element('a','gct-primary gcs209-register','🤝 Request Join');register.href=invitationHashV257(o.id);
      footer.append(register);card.append(footer);
     }else{
      footer.append(element('span','gcs212-status gcs212-incomplete',o.status!=='open'?'Closed to new requests':'Host must complete the capacity setting'));card.append(footer);

@@ -15,6 +15,6 @@ test('existing registered students are retained; empty legacy classes select par
 test('shared registration UI sends explicit mode, supports zero and reports recent additions',()=>{
  const page=read('src/pages/teacher/TeacherOperationsV248.js'),portal=read('src/pages/teacher/TeacherPortalPage.js'),svc=read('src/services/teacherSelfService.js'),sql=read('sql/gcc_v256_participation_modes.sql');
  assert.match(page,/requestFieldsV256\(mode/);assert.match(page,/participation_mode:mode/);assert.match(page,/last_students_added_at/);assert.match(page,/studentEditor.hidden=mode!=='with_students'/);
- assert.match(portal,/register.href=operationsHashV248\(o.id\)/);assert.match(svc,/gcc_v256_teacher_apply_to_session/);
+ assert.match(portal,/register.href=invitationHashV257\(o.id\)/);assert.match(svc,/gcc_v256_teacher_apply_to_session/);
  assert.match(sql,/FOR UPDATE/);assert.match(sql,/NOT gcc_ops_v248.active_teacher\(tid\)/);assert.match(sql,/Edit only your own class/);assert.match(sql,/requested_students=0/);assert.match(sql,/Student registration updated/);assert.match(sql,/arrange_v253/);
 });

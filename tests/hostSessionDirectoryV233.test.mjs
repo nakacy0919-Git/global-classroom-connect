@@ -71,10 +71,10 @@ test('Registration links use the correct existing public or verified-teacher rou
  const [other]=normalizeHostSessionsV233([], [teacher], [], [], [], 'teacher-2');
  const [unlinked]=normalizeHostSessionsV233([], [teacher]);
  const [host]=normalizeHostSessionsV233([event]);
- const teacherLink='#/teacher-portal?view=operate&offer='+id+'&tab=register';
- assert.deepEqual(adminSessionLinksV251(owned,now),{registration:teacherLink,management:teacherLink});
- assert.deepEqual(adminSessionLinksV251(other,now),{registration:teacherLink,management:'#/sessions?manage='+id});
- assert.deepEqual(adminSessionLinksV251(unlinked,now),{registration:teacherLink,management:'#/sessions?manage='+id});
+ const teacherLink='#/teacher-portal?view=operate&offer='+id+'&tab=register',registration='#/j/123456781234';
+ assert.deepEqual(adminSessionLinksV251(owned,now),{registration,management:teacherLink});
+ assert.deepEqual(adminSessionLinksV251(other,now),{registration,management:'#/sessions?manage='+id});
+ assert.deepEqual(adminSessionLinksV251(unlinked,now),{registration,management:'#/sessions?manage='+id});
  assert.deepEqual(adminSessionLinksV251(host,now),{registration:'#/session-register?session='+id,management:null});
  assert.equal(adminSessionLinksV251({...owned,status:'closed'},now).registration,null);
  assert.equal(adminSessionLinksV251({...host,status:'draft'},now).registration,null);

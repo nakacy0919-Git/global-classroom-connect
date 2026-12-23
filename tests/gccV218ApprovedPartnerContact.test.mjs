@@ -46,5 +46,5 @@ test('applicant data is explicitly supplied and existing seat locking stays in l
 
  assert.match(portal,/Participating students: ages/);
  assert.match(svc,/gcc_v218_teacher_apply_to_session/);
- assert.match(portal,/register.href=operationsHashV248\(o.id\)/);
+ assert.match(portal,/register.href=invitationHashV257\(o.id\)/);
 });

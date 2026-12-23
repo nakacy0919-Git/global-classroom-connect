@@ -107,6 +107,15 @@ jobs:
             fi
             echo "PASS: newest applicants first and rejection email draft at $viewport"
           done
+          for viewport in 390,844 768,1024 1024,768 1440,900; do
+            result="$(timeout 40 "$browser" --headless=new --no-sandbox --disable-dev-shm-usage --disable-background-networking --disable-gpu --window-size="$viewport" --virtual-time-budget=16000 --dump-dom http://127.0.0.1:4175/tests/fixtures/gcc-invitation-v257.html 2>/dev/null)"
+            if [[ "$result" != *'data-result="pass"'* ]]; then
+              echo "FAIL: guest invitation viewport $viewport"
+              echo "$result" | grep -o '<pre id="fixture-error">[^<]*' || true
+              exit 1
+            fi
+            echo "PASS: public invitation, device poster, clocks, etiquette, private ticket and later student registration at $viewport"
+          done
       - name: Check whitespace errors
         run: git diff --check
 

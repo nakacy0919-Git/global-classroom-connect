@@ -1,0 +1,28 @@
+import {validOfferV248} from './teacherOperationsV248.js';
+export function invitationHashV257(id){
+ if(!validOfferV248(id))throw Error('Invalid session link');
+ return '#/j/'+id.replaceAll('-','').slice(0,12).toLowerCase();
+}
+export function invitationParamsV257(hash){
+ const [path,query='']=String(hash||'').split('?');const match=/^#\/j\/([a-f0-9]{12})$/.exec(path);
+ if(!match)return null;
+ const token=new URLSearchParams(query).get('t');
+ return {code:match[1],token:token&&/^[a-f0-9]{64}$/.test(token)?token:null,invalidToken:!!token&&!/^[a-f0-9]{64}$/.test(token)};
+}
+export function privateGuestHashV257(code,token){
+ if(!/^[a-f0-9]{12}$/.test(code)||!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid private registration link');
+ return '#/j/'+code+'?t='+token;
+}
+export function guestTokenV257(cryptoProvider=globalThis.crypto){
+ return [...cryptoProvider.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+export function guestPayloadV257(mode,expected,students=[],helpers=[]){
+ if(!['facilitator_only','with_students'].includes(mode))throw Error('Choose your participation type.');
+ if(!Number.isInteger(expected)||expected<0||expected>500||students.length>500)throw Error('Enter 0–500 students.');
+ if(mode==='facilitator_only'&&(expected!==0||students.length))throw Error('Choose facilitator + students if you are bringing students.');
+ if(helpers.length>100)throw Error('At most 100 additional facilitators.');
+ return {participation_mode:mode,expected:Math.max(expected,students.length),students,helpers};
+}
+export function localDateV257(date,zone=Intl.DateTimeFormat().resolvedOptions().timeZone){
+ return new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:zone}).format(new Date(date));
+}

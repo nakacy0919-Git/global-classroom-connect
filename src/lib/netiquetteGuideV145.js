@@ -15,11 +15,11 @@ export const isGuideConfirmedV145=(storage)=>{
 export const markGuideConfirmedV145=(storage)=>{
   try{storage?.setItem(GUIDE_KEY,'yes');return true;}catch{return false;}
 };
-export function netiquetteGuideMarkupV145(){
+export function netiquetteGuideMarkupV145({registration=false}={}){
  return `<section id="gcc-v145-guide" class="gcc-v145-guide" aria-labelledby="gcc-v145-guide-title" hidden>
   <div class="gcc-v145-header">
     <p class="gcc-v145-eyebrow">GLOBAL CLASSROOM CONNECT · SESSION GUIDE</p>
-    <h2 id="gcc-v145-guide-title" tabindex="-1">Before you join your breakout room</h2>
+    <h2 id="gcc-v145-guide-title" tabindex="-1">${registration?'Before you register':'Before you join your breakout room'}</h2>
     <p class="gcc-v145-intro">Please read each of the five slides. First-time visitors must complete the guide.</p>
   </div>
   <div class="gcc-v145-progress" aria-label="Guide progress">
@@ -41,7 +41,7 @@ export function netiquetteGuideMarkupV145(){
     <button id="gcc-v145-confirm" class="gcc-v145-primary" type="button">I have read and understood <span aria-hidden="true">✓</span></button>
     <button id="gcc-v145-skip" class="gcc-v145-skip" type="button" hidden>Skip (already completed)</button>
   </div>
-  <p class="gcc-v145-storage-note">Your confirmation is remembered on this browser. Your session code was verified before this guide.</p>
+  <p class="gcc-v145-storage-note">${registration?'Your confirmation is remembered on this browser. You can review the guide again before your session.':'Your confirmation is remembered on this browser. Your session code was verified before this guide.'}</p>
  </section>`;
 }
 const safeStorageV145=()=>{try{return globalThis.localStorage;}catch{return null;}};
@@ -51,7 +51,7 @@ const safeStorageV145=()=>{try{return globalThis.localStorage;}catch{return null
  * feedback, then the next slide. Stage 3: only then call onComplete() to draw
  * the private chart. The localStorage flag only affects the optional skip link.
  */
-export function bindNetiquetteGuideV145(root,validInvitation,{storage=safeStorageV145()}={}){
+export function bindNetiquetteGuideV145(root,validInvitation,{storage=safeStorageV145(),registration=false}={}){
  const gate=root.querySelector('#gcc-v145-guide'),access=root.querySelector('#gcc-v145-room-access');
  if(!gate||!access)return {show:()=>false};
  gate.hidden=true;
@@ -129,7 +129,7 @@ export function bindNetiquetteGuideV145(root,validInvitation,{storage=safeStorag
    }
    previous.hidden=index===0;
    const buttonLabel=index===NETIQUETTE_SLIDES_V145.length-1
-     ?'I understand — Open my room chart ':'I have read and understood ';
+     ?(registration?'I understand — Continue registration ':'I understand — Open my room chart '):'I have read and understood ';
    // Prefer the existing text node; some embedded browsers omit or normalize it.
    if(confirm.firstChild?.nodeType===3)confirm.firstChild.textContent=buttonLabel;
    else confirm.prepend(document.createTextNode(buttonLabel));

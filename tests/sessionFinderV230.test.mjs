@@ -54,7 +54,7 @@ test('teacher Find a Session preserves current RPCs, adds accessible inline requ
 
 
 
- assert.match(src,/register.href=operationsHashV248\(o.id\)/);
+ assert.match(src,/register.href=invitationHashV257\(o.id\)/);
  assert.match(src,/calendarMenuV214/);
  assert.match(src,/teacherSetFavoriteV213/);
  assert.match(src,/sessionSearchRecordsV213/);

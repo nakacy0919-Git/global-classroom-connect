@@ -47,7 +47,7 @@ test('teacher editing is host-scoped and manages all pedagogical session fields'
 });
 test('teacher join request includes student count and never approves own session',()=>{
 
- assert.match(portal,/register.href=operationsHashV248\(o.id\)/);
+ assert.match(portal,/register.href=invitationHashV257\(o.id\)/);
  assert.match(portal,/if\(o.is_mine\)/);
  assert.match(portal,/o.status==='open'&&availableSeatsV212\(o\)!==null/);
  assert.match(portal,/Approve & reserve seats/);

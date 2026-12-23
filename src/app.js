@@ -2,6 +2,8 @@ import { supabase } from './services/supabase.js';
 import {SessionsPage,bindSessionsPage} from './pages/host/SessionsPage.js';
 import {SimpleSessionsPage,bindSimpleSessionsPage} from './pages/host/SimpleSessionsPage.js';
 import {SharedRegistrationPage,bindSharedRegistrationPage} from './pages/public/SharedRegistrationPage.js';
+import {InvitationPageV257,bindInvitationPageV257} from './pages/public/InvitationPageV257.js';
+import {invitationHashV257} from './lib/invitationV257.js';
 import {RoomPlanLookupPage,bindRoomPlanLookupPage} from './pages/public/RoomPlanLookupPage.js';
 import {SessionSignupPage,bindSessionSignupPage} from './pages/public/SessionSignupPage.js'; // GCC_SESSION_ROSTER_V6
 import {SessionControlPage,bindSessionControlPage} from './pages/host/SessionControlPage.js';
@@ -133,6 +135,7 @@ const routes = {
   login: LoginPage,
   'session-join': SessionSignupPage,
   'session-register': SharedRegistrationPage,
+  'j': InvitationPageV257,
   'room-plan': RoomPlanLookupPage,
   'session-control': SessionControlPage,
   'teacher-access': TeacherAccessPage,
@@ -155,6 +158,7 @@ const publicRoutes =
     'signup',
     'session-join',
     'session-register',
+    'j',
     'room-plan',
   ]);
 
@@ -172,7 +176,7 @@ function getCurrentRoute() {
       .trim();
 
 
-  const name=raw.split('?')[0];
+  const name=raw.startsWith('j/')?'j':raw.split('?')[0];
     return routes[name]
     ? name
     : 'welcome';
@@ -292,6 +296,7 @@ function bindUiEvents() {
   bindSessionsPage();
   bindSimpleSessionsPage();
   bindSharedRegistrationPage();
+  bindInvitationPageV257();
   bindRoomPlanLookupPage();
   bindPracticePageV170();
   
@@ -3453,6 +3458,7 @@ export async function renderApp() {
       const params=new URLSearchParams(window.location.hash.split('?')[1]||'');
       const offer=params.get('offer')||'';
       if(route==='teacher-portal'&&requested==='operate'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(offer)){
+       if(params.get('tab')!=='chart'&&params.get('account')!=='1'){window.location.hash=invitationHashV257(offer);return;}
        window.location.hash='#/teacher-access?next=operate&offer='+encodeURIComponent(offer)+'&tab='+(params.get('tab')==='chart'?'chart':'register');return;
       }
       const shared=params.get('session')||'';
@@ -3479,6 +3485,7 @@ export async function renderApp() {
     route === 'signup' ||
     route === 'session-join' ||
     route === 'session-register' ||
+    route === 'j' ||
     route === 'room-plan'
   ) {
 

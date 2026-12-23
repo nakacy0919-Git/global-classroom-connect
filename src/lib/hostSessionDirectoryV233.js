@@ -1,4 +1,5 @@
 // GCC V23.3 — pure filters and validation shared by Host session directory.
+import {invitationHashV257} from './invitationV257.js';
 import {operationsHashV248,validOfferV248} from './teacherOperationsV248.js';
 
 const time = value => Date.parse(value || '');
@@ -42,7 +43,7 @@ export function adminSessionLinksV251(record, now=Date.now()){
   const deadline=record.original?.session_details?.registration_closes_at;
   const accepts=(teacher?record.status==='open':record.status==='published')&&
     time(record.start)>now&&(!deadline||time(deadline)>now);
-  const registration=accepts?(teacher?operationsHashV248(record.id):
+  const registration=accepts?(teacher?invitationHashV257(record.id):
     '#/session-register?session='+encodeURIComponent(record.id)):null;
   return {registration,management};
 }

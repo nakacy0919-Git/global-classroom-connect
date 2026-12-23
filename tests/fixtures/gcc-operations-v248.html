@@ -27,7 +27,7 @@ try{
  assert(root.querySelectorAll('.gcc249-step').length===4,'four shared steps');
  assert(root.querySelector('.gcc248-request img.gcc255-flag'),'pending request country flag');
  assert(!root.querySelector('.gcc248-roster'),'focused request panel');
- await step('Invite teachers');assert(root.querySelector('.gcc248-share input').value.endsWith(operationsHashV248(id)),'stable registration URL');checkLayout();
+ await step('Invite teachers');assert(root.querySelector('.gcc248-share input').value.endsWith('#/j/'+id.replaceAll('-','').slice(0,12)),'short stable registration URL');checkLayout();
  await step('Review registrations');await click('Accept');assert(state.messages.length===1,'approval invitation');
  await sub('Messages');const message=[...root.querySelectorAll('label')].find(x=>x.textContent==='Message').querySelector('textarea');message.value='Hello partner';await click('Send message');assert(state.messages.length===2,'message saved');checkLayout();
  await sub('Student lists');const input=root.querySelector('.gcc249-student-row input');input.value='A revised';input.dispatchEvent(new Event('input'));await click('Save registration');assert(state.members[0].students[0].name==='A revised','roster saved');assert(root.querySelectorAll('.gcc253-school-choice').length===2,'all classes visible');assert(root.querySelectorAll('.gcc253-school-choice img.gcc255-flag').length===2,'real flags');assert(root.querySelectorAll('.gcc248-roster').length===1,'single selected class editor');root.querySelectorAll('.gcc253-school-choice')[1].click();await settle();assert(root.querySelector('.gcc249-student-row input').value==='B','switch class');checkLayout();

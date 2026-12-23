@@ -23,14 +23,21 @@ export async function loadHostSessionDirectoryV233() {
   // A Host Admin may also have an approved teacher identity. A missing identity must
   // never block the admin directory or grant ownership of another teacher's session.
   const identity=db().rpc('gcc_teacher_identity').then(({data,error})=>error?null:data?.id||null,()=>null);
-  const [events,offers,teachers,schools,requests,currentTeacherId]=await Promise.all([
+  const [events,offers,teachers,schools,requests,currentTeacherId,guestSummary]=await Promise.all([
     readEveryRow('events','id,title,starts_at,ends_at,timezone,status,created_at,session_details'),
     readEveryRow('exchange_availability','id,teacher_id,country_code,timezone,starts_at,ends_at,student_count,room_count,age_band,topic,notes,status,created_at,updated_at,session_details'),
     readEveryRow('teachers','id,display_name,school_id'),
     readEveryRow('schools','id,name,country_name'),
-    readEveryRow('session_join_requests','id,offer_id,requesting_teacher_id,status,requested_students'),identity
+    readEveryRow('session_join_requests','id,offer_id,requesting_teacher_id,status,requested_students'),identity,
+    db().rpc('gcc_v257_admin_guest_summary').then(({data,error})=>{if(error)throw error;return data||[];})
   ]);
-  return normalizeHostSessionsV233(events,offers,teachers,schools,requests,currentTeacherId);
+  const records=normalizeHostSessionsV233(events,offers,teachers,schools,requests,currentTeacherId);
+  const byId=new Map(records.filter(r=>r.source==='teacher').map(r=>[r.id,r]));
+  for(const g of guestSummary){const r=byId.get(g.offer_id);if(!r)continue;r.requestStats.count+=g.count;
+   if(g.status==='pending')r.requestStats.pending+=g.count;
+   if(g.status==='approved'){r.requestStats.approved+=g.count;r.requestStats.approvedStudents+=g.seats;}
+   if(g.status!=='declined')r.requestCountries['guest-'+g.country_code]=g.country_code;
+  }return records;
 }
 export async function updateHostTeacherSessionV233(record,draft) {
   if(record.source!=='teacher')throw Error('Only teacher sessions can be edited in this form.');
@@ -60,7 +67,7 @@ export async function deleteHostSessionV233(record,exactTitle) {
   const {data:requests,error:checkError}=await db().from('session_join_requests')
     .select('id').eq('offer_id',record.id).limit(1);
   if(checkError)throw checkError;
-  if(requests?.length)throw Error('This session has join requests. Close it instead to preserve participant records.');
+  if(requests?.length||record.requestStats.count>0)throw Error('This session has join requests. Close it instead to preserve participant records.');
   const {data,error}=await db().from('exchange_availability').delete()
     .eq('id',record.id).eq('updated_at',record.original.updated_at).select('id');
   if(error)throw error;
