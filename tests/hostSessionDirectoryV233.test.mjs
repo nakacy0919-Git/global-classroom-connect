@@ -53,11 +53,11 @@ test('Host directory enforces host authorization and protects records with join 
  assert.match(service,/Close it instead to preserve participant records/);
  assert.match(service,/deleteFinishedSessionV105/);
 });
-test('The admin Sessions page exposes a neutral directory above an optional calendar',()=>{
+test('The admin Sessions page opens the calendar and preserves the list view',()=>{
  const page=readFileSync(new URL('../src/pages/host/SimpleSessionsPage.js',import.meta.url),'utf8');
  const style=readFileSync(new URL('../src/styles/hostSessionDirectoryV233.css',import.meta.url),'utf8');
  assert.match(page,/id="gcc-v233-directory"/);
- assert.match(page,/gcc-v233-calendar-toggle/);
+ assert.match(page,/id="gcc255-calendar-panel"/);assert.match(page,/id="gcc-v233-directory" hidden/);assert.match(page,/showView\('list'\)/);
  assert.match(page,/mountHostSessionDirectoryV233/);
  assert.match(style,/\.gcc-v233-row/);
  assert.match(style,/\.gcc-v233-filters/);
@@ -85,7 +85,7 @@ test('Registration links use the correct existing public or verified-teacher rou
 test('Admin directory wires the registration and authenticated management actions',()=>{
  const component=readFileSync(new URL('../src/components/HostSessionDirectoryV233.js',import.meta.url),'utf8');
  const service=readFileSync(new URL('../src/services/hostSessionDirectoryV233.js',import.meta.url),'utf8');
- assert.match(component,/Registration Link/);
+ assert.match(component,/Copy link/);
  assert.match(component,/navigator\.clipboard\.writeText\(url\)/);
  assert.match(component,/if\(links\.management\)/);
  assert.match(service,/rpc\('gcc_teacher_identity'\)/);

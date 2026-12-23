@@ -28,7 +28,7 @@ export async function loadHostSessionDirectoryV233() {
     readEveryRow('exchange_availability','id,teacher_id,country_code,timezone,starts_at,ends_at,student_count,room_count,age_band,topic,notes,status,created_at,updated_at,session_details'),
     readEveryRow('teachers','id,display_name,school_id'),
     readEveryRow('schools','id,name,country_name'),
-    readEveryRow('session_join_requests','id,offer_id,status,requested_students'),identity
+    readEveryRow('session_join_requests','id,offer_id,requesting_teacher_id,status,requested_students'),identity
   ]);
   return normalizeHostSessionsV233(events,offers,teachers,schools,requests,currentTeacherId);
 }

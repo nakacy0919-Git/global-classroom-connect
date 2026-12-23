@@ -5,18 +5,21 @@ const time = value => Date.parse(value || '');
 export function normalizeHostSessionsV233(events = [], offers = [], teachers = [], schools = [], requests = [], currentTeacherId = null) {
   const teacherMap = new Map(teachers.map(x => [x.id, x]));
   const schoolMap = new Map(schools.map(x => [x.id, x]));
-  const requestMap = new Map();
+  const requestMap = new Map(),requestCountries=new Map();
   for (const r of requests) {
-    const entry = requestMap.get(r.offer_id) || {count: 0, approved: 0, approvedStudents: 0};
+    const entry = requestMap.get(r.offer_id) || {count: 0, approved: 0, pending: 0, approvedStudents: 0};
     entry.count++;
+    if (r.status === 'pending') entry.pending++;
     if (r.status === 'approved') { entry.approved++; entry.approvedStudents += Number(r.requested_students) || 0; }
     requestMap.set(r.offer_id, entry);
+    const country=schoolMap.get(teacherMap.get(r.requesting_teacher_id)?.school_id)?.country_name;
+    if(r.requesting_teacher_id&&country){const countries=requestCountries.get(r.offer_id)||{};countries[r.requesting_teacher_id]=country;requestCountries.set(r.offer_id,countries);}
   }
   const host = events.map(e => ({
     id:e.id, source:'host', title:e.title || 'Untitled event', status:e.status,
     start:e.starts_at, end:e.ends_at, timezone:e.timezone || 'Asia/Tokyo',
     teacher:'GCC Host Admin', school:'Global Classroom', country:e.session_details?.host_country_name || '',
-    original:e, requestStats:{count:0,approved:0,approvedStudents:0}
+    original:e, requestStats:{count:0,approved:0,pending:0,approvedStudents:0}
   }));
   const teacherOffers = offers.map(o => {
     const teacher = teacherMap.get(o.teacher_id), school = schoolMap.get(teacher?.school_id);
@@ -26,7 +29,7 @@ export function normalizeHostSessionsV233(events = [], offers = [], teachers = [
       isOwnTeacherSession:Boolean(currentTeacherId && o.teacher_id===currentTeacherId),
       teacher:teacher?.display_name || 'Teacher not found', school:school?.name || 'Private or inactive school',
       country:school?.country_name || o.country_code || '', original:o,
-      requestStats:requestMap.get(o.id) || {count:0,approved:0,approvedStudents:0}
+      requestStats:requestMap.get(o.id) || {count:0,approved:0,pending:0,approvedStudents:0},requestCountries:requestCountries.get(o.id)||{}
     };
   });
   return [...host,...teacherOffers].sort((a,b)=>(time(b.start)||0)-(time(a.start)||0));

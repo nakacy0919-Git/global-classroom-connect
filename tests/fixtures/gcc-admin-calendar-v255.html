@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="app"></main><script type="module">
+import '/src/styles/global.css';
+import {SimpleSessionsPage} from '/src/pages/host/SimpleSessionsPage.js';
+import {mountSessionCalendarV166} from '/src/lib/sessionCalendarV166.js';
+import {adminCalendarEntriesV255,adminCalendarSummaryV255} from '/src/lib/adminCalendarV255.js';
+import {hostFlagV255} from '/src/lib/hostFlagV255.js';
+const check=(v,m)=>{if(!v)throw Error(m)};
+try{
+ const mount=document.getElementById('app');mount.innerHTML=SimpleSessionsPage();
+ const $=id=>document.getElementById(id),visible=n=>n.getClientRects().length>0;
+ check(visible($('gcc255-calendar-panel'))&&!visible($('gcc-v233-directory')),'calendar initially visible, list tucked away');
+ const stamp='2026-12-26T12:00:00Z',until='2026-12-26T13:00:00Z';
+ const event={id:'official',title:'Official global classroom',starts_at:stamp,ends_at:until,status:'published',session_details:{host_country_code:'JP'}};
+ const rows=Array.from({length:5},(_,i)=>({id:'teacher-'+i,source:'teacher',title:'School exchange '+i,status:'open',start:stamp,end:until,timezone:'Asia/Manila',country:'Philippines',requestStats:{approved:2,pending:i,approvedStudents:8}}));
+ const entries=adminCalendarEntriesV255([event],rows,[{event_id:'official',status:'approved',students:[{}],country_code:'JP'}]);
+ let selection=null;const cal=mountSessionCalendarV166($('gcc-v166-host-calendar'),{events:entries,initialMonth:'2026-12',cardSummary:adminCalendarSummaryV255,cardIcon:e=>hostFlagV255(e.country),onSelect:e=>selection=e});
+ const body=mount.querySelector('.gcc-v166-grid');check(body.querySelectorAll('.gcc-v166-card').length===4,'compact initial calendar');
+ check(body.querySelector('.gcc-v166-card img.gcc255-flag'),'flag image in calendar');
+ body.querySelector('.gcc-v166-more').click();check(body.querySelectorAll('.gcc-v166-card').length===6,'all day sessions accessible');
+ const last=[...body.querySelectorAll('.gcc-v166-card')].at(-1);last.click();check(selection.source==='teacher'&&selection.stats.pending===4,'teacher session and pending count selected');
+ body.querySelector('.gcc-v166-card').click();check(selection.source==='host'&&selection.stats.students===1,'official session selected with actual roster count');
+ cal.focusSelected();check(document.activeElement.classList.contains('gcc-v166-selected'),'return focus to selected session');
+ const calendar=mount.querySelector('.gcc-v166-calendar').getBoundingClientRect();check(calendar.right<=innerWidth+2,'calendar fits viewport');
+ document.body.dataset.result='pass';
+}catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p)}
+</script></body></html>

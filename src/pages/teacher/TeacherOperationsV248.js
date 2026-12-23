@@ -1,23 +1,25 @@
 import {teacherOperationsV248} from '../../services/teacherOperationsV248.js';
-import {teacherApply} from '../../services/teacherSelfService.js';
+import {teacherApply,teacherRequests} from '../../services/teacherSelfService.js';
 import {operationsHashV248,parseRosterV248} from '../../lib/teacherOperationsV248.js';
 import '../../styles/teacherOperationsV248.css';
 import {HOST_WORKFLOW_V254 as stages,hostWorkflowNavV254} from '../../lib/hostWorkflowV254.js';
 import '../../styles/hostWorkflowV254.css';
+import {hostFlagV255} from '../../lib/hostFlagV255.js';
+import '../../styles/adminCalendarV255.css';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 const label=(title,input)=>{const n=el('label','',title);n.append(input);return n;};
 const number=(value,min,max)=>{const n=el('input');n.type='number';n.min=String(min);n.max=String(max);n.value=String(value);n.required=true;return n;};
 const integer=n=>{if(!n.checkValidity()||!Number.isInteger(Number(n.value)))throw Error('Check the number fields.');return Number(n.value);};
 const select=(choices,value='')=>{const n=el('select');for(const [v,t] of choices){const o=el('option','',t);o.value=String(v);n.append(o);}n.value=String(value);return n;};
 const panel=title=>{const p=el('section','gcc248-panel');p.append(el('h3','',title));return p;};
-const flag=code=>/^[A-Z]{2}$/.test(code||'')?[...code].map(c=>String.fromCodePoint(127397+c.charCodeAt())).join(''):'🌐';
+const flagged=(tag,txt,country)=>{const n=el(tag,'gcc255-flagged');if(country)n.append(hostFlagV255(country));n.append(el('span','',txt));return n;};
 
-export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperationsV248,apply=teacherApply}={}){
+export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperationsV248,apply=teacherApply,requestCountries={}}={}){
  if(!root)return;
  root.replaceChildren();const status=el('p','gcc248-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
- const body=el('div','gcc248-body');root.append(status,body);
+ const body=el('div','gcc248-body gcc255-operation-body');root.append(status,body);
  if(!params){status.textContent='Invalid session link.';return;}
- let state=null,busy=false,dirty=false,stage=params.tab==='chart'?3:1,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='';
+ let state=null,busy=false,dirty=false,stage=params.tab==='chart'?3:1,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='',registrationPane='auto',roomsPane='setup',sharePane='publish',roomFilter='all';
  const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
  const button=(text,action,primary=false)=>{const b=el('button',primary?'gct-primary':'gct-secondary',text);b.type='button';b.onclick=async()=>{
   if(busy)return;busy=true;b.disabled=true;say('');
@@ -26,7 +28,16 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  };return b;};
  const discard=()=>!dirty||confirm('Discard unsaved changes on this screen?');
  const adminData=params.admin?{admin_mode:true}:{};
- const load=async()=>{state=await rpc(params.id,'read',adminData);if(root.isConnected)render();};
+ const countriesByTeacher={...requestCountries};
+ const load=async()=>{
+  state=await rpc(params.id,'read',adminData);
+  // Owner-scoped request records contain verified school countries. Do not infer
+  // country from names, or request another teacher's private data.
+  if(rpc===teacherOperationsV248&&state.role==='host'&&!state.admin_only){
+   try{for(const r of (await teacherRequests())||[])if(r.offer_id===params.id&&r.direction==='incoming'&&r.requesting_teacher_id) countriesByTeacher[r.requesting_teacher_id]=r.guest_country_name||r.guest_country_code;}catch{}
+  }
+  if(root.isConnected)render();
+ };
  const mutate=async(action,data={},message='Saved successfully.')=>{state=await rpc(params.id,action,{...data,...adminData,revision:state.revision});dirty=false;if(root.isConnected)render();say(message);};
  const linkFor=tab=>location.origin+location.pathname+operationsHashV248(params.id,tab);
  const share=(title,tab)=>{
@@ -41,6 +52,10 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     const b=button(name,()=>{if(!discard())return;dirty=false;participantStage=key;render();});b.className='gcc249-step';b.setAttribute('aria-current',participantStage===key?'step':'false');wrap.append(b);
    }
   }return wrap;
+ }
+ function subnav(items,current,onChoose){
+  const nav=el('nav','gcc255-subnav');nav.setAttribute('aria-label','Section views');
+  for(const [key,name] of items){const b=el('button','gcc255-subtab',name);b.type='button';b.setAttribute('aria-pressed',String(key===current));b.onclick=()=>{if(busy||key===current||!discard())return;dirty=false;onChoose(key);render();};nav.append(b);}return nav;
  }
  function threads(s,host){
   const p=panel('Private teacher messages');
@@ -70,14 +85,14 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   if(!s.requests?.length)p.append(el('p','','No participation requests yet.'));
   const cards=el('div','gcc249-school-grid');
   for(const r of s.requests||[]){
-   const row=el('article','gcc248-request');row.append(el('strong','',r.school),el('span','',r.teacher),el('span','gcc249-state',r.students+' students · '+r.status+(r.reconfirmation?' · Awaiting schedule confirmation':'')));
+   const row=el('article','gcc248-request');row.append(flagged('strong',r.school,r.country||s.members?.find(m=>m.teacher_id===r.teacher_id)?.country||countriesByTeacher[r.teacher_id]),el('span','',r.teacher),el('span','gcc249-state',r.students+' students · '+r.status+(r.reconfirmation?' · Awaiting schedule confirmation':'')));
    if(r.status==='pending'&&!s.admin_only){
     const actions=el('div','gcc248-actions');
     for(const [decision,caption] of [['approved','Accept'],['declined','Deny']])actions.append(button(caption,async()=>{
      if(!discard()||!confirm(caption+' this participation request?'))return;threadId=r.id;
-     await mutate('review',{request_id:r.id,decision},decision==='approved'?'Accepted. Registration invitation sent in GCC.':'Request declined.');
+     registrationPane='auto';await mutate('review',{request_id:r.id,decision},decision==='approved'?'Accepted. Registration invitation sent in GCC.':'Request declined.');
     },decision==='approved'));row.append(actions);
-   }else if(!s.admin_only&&r.status==='approved'&&!r.reconfirmation)row.append(button('Message teacher',()=>{if(!discard())return;dirty=false;threadId=r.id;render();body.querySelector('.gcc249-thread')?.scrollIntoView({block:'center'});}));
+   }else if(!s.admin_only&&r.status==='approved'&&!r.reconfirmation)row.append(button('Message teacher',()=>{if(!discard())return;dirty=false;threadId=r.id;registrationPane='messages';render();}));
    cards.append(row);
   }p.append(cards);return p;
  }
@@ -93,7 +108,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    for(const m of members){
     const b=button('',()=>{if(m.teacher_id===selectedClass||!discard())return;selectedClass=m.teacher_id;dirty=false;render();});
     b.className='gcc253-school-choice';b.setAttribute('aria-pressed',String(m.teacher_id===selectedClass));
-    const identity=el('span','gcc253-school-identity');identity.append(el('strong','',flag(m.country)+' '+m.school),el('small','',m.teacher+(m.is_host?' · Host':'')));
+    const identity=el('span','gcc253-school-identity');identity.append(flagged('strong',m.school,m.country),el('small','',m.teacher+(m.is_host?' · Host':'')));
     const state=el('span','gcc253-school-status');state.append(el('strong','',String(m.students.length)),el('small','',m.students.length?'students':'awaiting names'));
     if(!m.students.length)state.classList.add('awaiting');
     b.append(identity,state);list.append(b);
@@ -104,7 +119,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    const section=el('article','gcc248-roster');
    const extra=Number.isInteger(s.extra_seats)?Math.max(0,s.extra_seats):0;
    const limit=Math.min(500,Math.max(m.students.length,m.expected+extra));
-   section.append(el('h4','',flag(m.country)+' '+m.school),el('p','gcc248-meta',m.teacher+' · '+m.students.length+' registered · '+(m.finalized?'Saved · editable':m.students.length?'Draft · editable':'Awaiting student list')),
+   section.append(flagged('h4',m.school,m.country),el('p','gcc248-meta',m.teacher+' · '+m.students.length+' registered · '+(m.finalized?'Saved · editable':m.students.length?'Draft · editable':'Awaiting student list')),
     el('p','gcc248-meta','Reserved: '+m.expected+' · Session seats available: '+extra+' · Class limit: '+limit));
    section.append(el('h4','gcc253-subheading','Students'));
    const rows=el('div','gcc249-student-rows');
@@ -148,7 +163,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   const p=panel('Arrange breakout rooms');
   p.append(el('p','',s.ready?'All approved registrations are saved.':'You can arrange rooms now using the current student list. Later registrations will be added automatically; empty rooms remain available.'));
   const count=number(s.room_count||1,1,100);count.oninput=()=>{dirty=true;};
-  p.append(label('Number of rooms',count),button('Arrange / rearrange rooms',async()=>{if(!confirm('Rebalance the rooms while preserving fixed pairs and existing placements where possible?'))return;await mutate('arrange',{room_count:integer(count)},'Room arrangement saved.');},true));
+  p.append(label('Number of rooms',count),button('Arrange rooms',async()=>{if(!confirm('Rebalance the rooms while preserving fixed pairs and existing placements where possible?'))return;roomsPane='chart';await mutate('arrange',{room_count:integer(count)},'Room arrangement saved.');},true));
   if(s.plan_stale)p.append(el('p','gcc248-warning','Session or participation changed. Rebuild the chart before sharing.'));return p;
  }
  function fixedPairs(s){
@@ -181,9 +196,9 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   const byTeacher=new Map((s.facilitators||[]).map(x=>[x.teacher_id,x.room])),choices=[['','Unassigned'],...Array.from({length:s.room_count||1},(_,i)=>[i+1,'Room '+(i+1)])],items=[];
   const placement=el('div','gcc253-placement-grid'),progress=el('p','gcc253-placement-progress');
   const updateProgress=()=>{const assigned=items.filter(x=>x.picker.value),covered=new Set(assigned.map(x=>x.picker.value));progress.textContent=assigned.length+' / '+items.length+' facilitators assigned · '+covered.size+' / '+(s.room_count||1)+' rooms covered';};
-  for(const m of s.facilitator_pool||(s.members||[]).map(m=>({id:m.teacher_id,name:m.teacher,school:m.school,country:m.country}))){const picker=select(choices,byTeacher.get(m.id)||'');picker.onchange=()=>{dirty=true;updateProgress();};items.push({id:m.id,picker});const row=label(flag(m.country)+' '+m.name+' · '+m.school,picker);row.className='gcc253-placement-row';placement.append(row);}
+  for(const m of s.facilitator_pool||(s.members||[]).map(m=>({id:m.teacher_id,name:m.teacher,school:m.school,country:m.country}))){const picker=select(choices,byTeacher.get(m.id)||'');picker.onchange=()=>{dirty=true;updateProgress();};items.push({id:m.id,picker});const row=el('label','gcc253-placement-row');row.append(flagged('span',m.name+' · '+m.school,m.country),picker);placement.append(row);}
   updateProgress();p.append(progress,placement);
-  p.append(button('Save facilitator placements',async()=>{if(!confirm('Save facilitator assignments?'))return;await mutate('save_facilitators',{facilitators:items.filter(x=>x.picker.value).map(x=>({teacher_id:x.id,room:Number(x.picker.value)}))},'Facilitators saved.');},true));return p;
+  p.append(button('Save placements',async()=>{if(!confirm('Save facilitator assignments?'))return;await mutate('save_facilitators',{facilitators:items.filter(x=>x.picker.value).map(x=>({teacher_id:x.id,room:Number(x.picker.value)}))},'Facilitators saved.');},true));return p;
  }
  function chart(s,edit){
   const p=panel(edit?'Review room assignments':'Breakout room chart');
@@ -194,19 +209,22 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   for(const pair of s.pairs||[]){pairMap.set(pair[0],pair[1]);pairMap.set(pair[1],pair[0]);}
   const sizes=Array.from({length:s.room_count},(_,i)=>assignments.filter(x=>x.room===i+1).length);
   if(Math.max(...sizes)-Math.min(...sizes)>1)p.append(el('p','gcc248-warning','Room sizes differ by more than one. Check fixed-pair constraints and room balance.'));
+  const filter=select([['all','All rooms'],...Array.from({length:s.room_count},(_,i)=>[String(i+1),'Room '+(i+1)])],roomFilter);
+  if(!filter.value){roomFilter='all';filter.value='all';}
+  const roomCards=[];filter.onchange=()=>{roomFilter=filter.value;roomCards.forEach(([n,card])=>card.hidden=roomFilter!=='all'&&roomFilter!==String(n));};p.append(label('View room',filter));
   for(let room=1;room<=s.room_count;room++){
    const box=el('section','gcc248-room'),students=assignments.filter(x=>x.room===room);box.append(el('h4','','Room '+room+' · '+students.length+' students'));
    for(const f of (s.facilitators||[]).filter(x=>x.room===room))box.append(el('p','gcc249-facilitator','Facilitator: '+f.teacher+' · '+f.school));
-   for(const st of students){const row=el('div','gcc248-person');row.append(el('strong','',st.name+(st.grade?' · '+st.grade:'')),el('span','',flag(st.country)+' '+st.school));
+   for(const st of students){const row=el('div','gcc248-person');row.append(el('strong','',st.name+(st.grade?' · '+st.grade:'')),flagged('span',st.school,st.country));
     if(edit){
      const picker=select(Array.from({length:s.room_count},(_,i)=>[i+1,'Room '+(i+1)]),st.room);
      picker.setAttribute('aria-label','Room for '+st.name);selects.set(st.student_id,picker);
      if(pairMap.has(st.student_id))row.append(el('span','gcc249-state','Fixed pair'));
      picker.onchange=()=>{dirty=true;const paired=selects.get(pairMap.get(st.student_id));if(paired)paired.value=picker.value;};row.append(picker);
     }box.append(row);
-   }grid.append(box);
+   }roomCards.push([room,box]);box.hidden=roomFilter!=='all'&&roomFilter!==String(room);grid.append(box);
   }p.append(grid);
-  if(edit&&s.chart)p.append(button('Save room adjustments',async()=>{if(!confirm('Save room assignments? Fixed pairs will remain together.'))return;await mutate('save_plan',{plan:[...selects].map(([student_id,picker])=>({student_id,room:Number(picker.value)}))},'Room assignments saved.');},true));return p;
+  if(edit&&s.chart)p.append(button('Save rooms',async()=>{if(!confirm('Save room assignments? Fixed pairs will remain together.'))return;await mutate('save_plan',{plan:[...selects].map(([student_id,picker])=>({student_id,room:Number(picker.value)}))},'Room assignments saved.');},true));return p;
  }
  function publication(s,host){
   const p=panel(host?'Share final plan':'Meeting link');
@@ -238,21 +256,35 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    for(const [v,t] of [[(s.requests||[]).filter(r=>r.status==='pending').length,'Pending requests'],[(s.members||[]).length,'Participating classes'],[(s.members||[]).reduce((n,m)=>n+m.students.length,0),'Registered students'],[s.room_count||0,'Rooms']]){
     const card=el('div','gcc249-stat');card.append(el('strong','',String(v)),el('span','',t));stats.append(card);}
    body.append(stats,el('div','gcc249-stage-heading','STEP '+(stage+1)+' OF '+stages.length+' · '+stages[stage][0]));
-   if(stage===0){const p=panel('Invite teachers');p.append(el('p','','Share this registration link. Approved teachers can reopen it and update their student and facilitator lists without applying again.'),share('Registration form','register'));body.append(p);}
+   const content=el('div','gcc255-stage-content');
+   if(stage===0){const p=panel('Invite teachers');p.append(el('p','','Share this registration link. Approved teachers can reopen it and update their student and facilitator lists without applying again.'),share('Registration form','register'));content.append(p);}
    if(stage===1){
     const pending=(s.requests||[]).filter(r=>r.status==='pending').length;
-    // Requests and saved student lists belong on the same registration step.
-    if(pending)body.append(requests(s));
-    body.append(rosters(s,true));
-    if(!pending){const d=el('details','gcc254-requests');d.append(el('summary','','Participation requests'),requests(s));body.append(d);}
-    if(!s.admin_only)body.append(threads(s,true));
+    const pane=registrationPane==='auto'?(pending?'requests':'roster'):registrationPane;
+    const active=s.admin_only&&pane==='messages'?'roster':pane;
+    const options=[['requests','Requests ('+pending+')'],['roster','Student lists'],...(!s.admin_only?[['messages','Messages']]:[])];
+    body.append(subnav(options,active,key=>registrationPane=key));
+    if(active==='requests')content.append(requests(s));
+    else if(active==='messages')content.append(threads(s,true));
+    else content.append(rosters(s,true));
    }
-   if(stage===2)body.append(roomSetup(s),fixedPairs(s),facilitators(s),chart(s,true));
-   if(stage===3)body.append(publication(s,true),chart(s,false));
-   const footer=el('footer','gcc249-footer');if(stage>0)footer.append(button('← Back',()=>{if(!discard())return;dirty=false;stage--;render();}));if(stage<stages.length-1)footer.append(button('Next: '+stages[stage+1][0]+' →',()=>{if(!discard())return;dirty=false;stage++;render();},true));body.append(footer);
+   if(stage===2){
+    body.append(subnav([['setup','Set up'],['pairs','Fixed pairs'],['facilitators','Facilitators'],['chart','Room chart']],roomsPane,key=>roomsPane=key));
+    if(roomsPane==='setup')content.append(roomSetup(s));
+    else if(roomsPane==='pairs')content.append(fixedPairs(s));
+    else if(roomsPane==='facilitators')content.append(facilitators(s));
+    else content.append(chart(s,true));
+   }
+   if(stage===3){
+    body.append(subnav([['publish','Publish'],['chart','Preview chart']],sharePane,key=>sharePane=key));
+    content.append(sharePane==='chart'?chart(s,false):publication(s,true));
+   }
+   body.append(content);
+   const footer=el('footer','gcc249-footer');if(stage>0)footer.append(button('← Back',()=>{if(!discard())return;dirty=false;stage--;render();}));if(stage<stages.length-1)footer.append(button('Next →',()=>{if(!discard())return;dirty=false;stage++;render();},true));body.append(footer);
   }else if(participantStage==='roster')body.append(rosters(s,false));
   else if(participantStage==='messages')body.append(threads(s,false));
   else body.append(publication(s,false),chart(s,false));
  }
  try{say('Loading your session…');await load();say('');}catch(e){say(e.code==='PGRST202'?'Session operations are not enabled on this server yet.':e.message||'Unable to load session.',true);}
+ return {canClose:()=>!busy&&discard()};
 }
