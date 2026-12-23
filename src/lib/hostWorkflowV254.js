@@ -10,9 +10,9 @@ export function hostWorkflowNavV254(active,onChoose){
  const nav=document.createElement('nav');nav.className='gcc254-host-steps';nav.setAttribute('aria-label','Session steps');
  for(const [i,[title,desc]] of HOST_WORKFLOW_V254.entries()){
   const b=document.createElement('button');b.type='button';b.className='gcc249-step';b.setAttribute('aria-current',i===active?'step':'false');
-  const heading=document.createElement('strong');heading.textContent=title;
-  const subtitle=document.createElement('small');subtitle.textContent=desc;
-  b.append(heading,subtitle);b.addEventListener('click',()=>onChoose(i));nav.append(b);
+  const heading=document.createElement('strong');heading.textContent=['Invite','Registrations','Rooms','Share'][i];
+  b.setAttribute('aria-label',title);b.title=desc;
+  b.append(heading);b.addEventListener('click',()=>onChoose(i));nav.append(b);
  }
  return nav;
 }

@@ -1,3 +1,6 @@
+import {adminCalendarEntriesV255,adminCalendarSummaryV255,officialRegistrationOverviewV255} from '../../lib/adminCalendarV255.js';
+import '../../styles/adminCalendarV255.css';
+import {hostFlagV255} from '../../lib/hostFlagV255.js';
 import {HOST_WORKFLOW_V254,hostWorkflowNavV254} from '../../lib/hostWorkflowV254.js';
 import '../../styles/hostWorkflowV254.css';
 import {mountTeacherOperationsV248} from '../teacher/TeacherOperationsV248.js';
@@ -59,7 +62,7 @@ const defaultSettings=()=>({breakout_rooms:10,max_students:150,facilitators_per_
 let activeEventId='';let activeStage=0;
 export function SimpleSessionsPage(){return `
 <section class="gcc-v8 gcc-v8-host" aria-label="Manage Global Classroom sessions">
-  <header class="gcc-v8-top"><div><span class="gcc-v8-small">ONE SESSION · ONE TASK</span><p>Prepare your exchange, one step at a time.</p></div><button type="button" id="gcc-v8-new" class="gcc-v8-secondary gcc-v166-new">+ New session</button></header>
+  <header class="gcc-v8-top"><div><span class="gcc-v8-small">SESSION MANAGEMENT</span><p>Choose a session from the calendar to review registrations and manage rooms.</p></div><button type="button" id="gcc-v8-new" class="gcc-v8-secondary gcc-v166-new">+ New session</button></header>
   <div id="gcc-v8-create-wrap" class="gcc-v8-new-form" hidden>
     <h2>Create a session</h2>
     <form id="gcc-v8-create">
@@ -77,8 +80,9 @@ export function SimpleSessionsPage(){return `
       <div class="gcc-v8-actions"><button type="button" id="gcc-v8-cancel-new" class="gcc-v8-secondary">Cancel</button><button type="submit" class="gcc-v8-primary">Create session →</button></div>
     </form>
   </div>
-  <div id="gcc-v233-directory"></div>
-  <details class="gcc-v233-calendar-toggle"><summary>Calendar view · Show sessions by date</summary><div class="gcc-v166-host-wrap" id="gcc-v166-host-calendar"></div></details>
+  <div class="gcc255-view-bar"><div class="gcc255-view-switch" role="group" aria-label="Session display"><button type="button" id="gcc255-calendar-view" aria-pressed="true">Calendar</button><button type="button" id="gcc255-list-view" aria-pressed="false">List</button></div><button type="button" id="gcc255-calendar-refresh" class="gcc-v8-secondary">Refresh</button></div>
+  <section id="gcc255-calendar-panel" aria-label="Admin session calendar"><p id="gcc255-calendar-status" class="gcc255-calendar-status" role="status">Loading sessions…</p><div class="gcc-v166-host-wrap gcc255-calendar" id="gcc-v166-host-calendar"></div></section>
+  <div id="gcc-v233-directory" hidden></div>
   <div id="gcc-v167-workspace" class="gcc-v167-workspace" hidden>
   <section class="gcc-v8-current"><label>YOUR SESSION <select id="gcc-v8-host-select"><option value="">Loading…</option></select></label><div id="gcc-v8-current-title"></div></section>
   <section class="gcc-v8-focus" id="gcc-v8-focus">
@@ -124,6 +128,8 @@ export function bindSimpleSessionsPage(){
  let events=[],settings=[],signups=[],edit=null;
  let calendarV166=null;
  let directoryV233=null;
+ let calendarRecords=[],calendarOfficialReady=false,calendarOfficialError=false;
+ let teacherDialog=null;
  let dialogV167=null;
  let shareToken='',shareEvent='';
  let deletingSessionV105=null;
@@ -132,16 +138,30 @@ export function bindSimpleSessionsPage(){
  const current=()=>events.find(x=>x.id===activeEventId);
  const conf=()=>settings.find(s=>s.event_id===activeEventId)||defaultSettings();
  const party=()=>signups.filter(s=>s.event_id===activeEventId);
- const notify=(text,bad=false)=>{$('gcc-v8-host-message').textContent=text;$('gcc-v8-host-message').classList.toggle('bad',bad);};
+ const notify=(text,bad=false)=>{for(const id of ['gcc-v8-host-message','gcc255-official-message']){const node=$(id);if(node){node.textContent=text;node.classList.toggle('bad',bad);}}};
  const btn=(text,cls,fn)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
  const link=()=>`${location.origin}${location.pathname}#/session-register`;
- function sessionOverviewV167(e){
-   const entries=signups.filter(s=>s.event_id===e.id);
-   const approved=entries.filter(s=>s.status==='approved');
-   const pending=entries.filter(s=>s.status==='pending');
-   const students=approved.reduce((sum,s)=>sum+(s.students||[]).length,0);
-   const countries=[...new Map(approved.map(s=>[s.country_code||s.country_name,s.country_name||s.country_code]).filter(([k])=>k)).values()];
-   return {students,schools:approved.length,pending:pending.length,countries};
+ function sessionOverviewV167(e){return officialRegistrationOverviewV255(e.id,signups);}
+ function openTeacherCalendarWorkspaceV255(entry){
+   if(!entry){notify('This session is unavailable.',true);return;}if(teacherDialog?.open)return;
+   const dialog=el('dialog','gcc-v167-dialog gcc255-teacher-dialog');dialog.setAttribute('aria-label',entry.title);
+   teacherDialog=dialog;const top=el('div','gcc-v167-dialog-top');top.append(el('h2','gcc-v167-dialog-heading','Session workspace'));
+   let controller=null;
+   const close=btn('✕ Close','gcc-v167-close',()=>{if(!controller||controller.canClose())dialog.close();});
+   top.append(close);const workspace=el('div','gct-portal gcc253-admin-workspace gcc255-teacher-content');dialog.append(top,workspace);root.append(dialog);
+   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!controller||controller.canClose())dialog.close();});
+   dialog.addEventListener('close',()=>{dialog.remove();teacherDialog=null;calendarV166?.focusSelected();directoryV233?.refresh();});
+   dialog.showModal();
+   // A historic offer remains visible in the calendar, but the operations RPC deliberately rejects ended sessions.
+   if(Date.parse(entry.ends_at)<=Date.now()){
+    workspace.append(el('h3','',entry.title),el('p','','This session has ended. Registration and room changes are closed.'),
+     el('p','',entry.stats.schools+' approved classes · '+entry.stats.pending+' pending requests · '+entry.stats.reserved+' requested seats'));
+    const list=btn('Open session list','gcc-v8-secondary',()=>{dialog.close();showView('list');});workspace.append(list);
+    return;
+   }
+   mountTeacherOperationsV248(workspace,{id:entry.sourceId,tab:'registrations',admin:true},{requestCountries:entry.record?.requestCountries||{}}).then(result=>{controller=result;}).catch(err=>{
+    workspace.append(el('p','gcc-v8-error',err.message||'Could not load session'));
+   });
  }
  function openWorkspaceV167(e,stage=0){
    activeEventId=e.id;activeStage=stage;shareToken='';shareEvent='';paint();notify('');
@@ -153,11 +173,14 @@ export function bindSimpleSessionsPage(){
      top.append(heading,close);
      const overview=el('div','gcc-v167-overview');overview.id='gcc-v167-overview';
      const content=el('div','gcc-v167-dialog-content');
-     dialogV167.append(top,overview,content);
+     const status=el('p','gcc255-official-message');status.id='gcc255-official-message';status.setAttribute('role','status');dialogV167.append(top,overview,status,content);
      root.append(dialogV167);
+     // Editing a roster uses overlays; keep them inside the native dialog's top layer.
+     for(const id of ['gcc-v8-edit-wrap','gcc-v105-delete-wrap'])dialogV167.append($(id));
      const workspace=$('gcc-v167-workspace');workspace.hidden=false;content.append(workspace);
+     dialogV167.addEventListener('cancel',event=>{const inner=['gcc-v8-edit-wrap','gcc-v105-delete-wrap'].find(id=>!$(id).hidden);if(inner){event.preventDefault();$(inner).hidden=true;}});
      dialogV167.addEventListener('close',()=>{
-       $('gcc-v166-host-calendar')?.querySelector('.gcc-v166-calendar')?.focus?.();
+       calendarV166?.focusSelected();
      });
    }
    const overview=$('gcc-v167-overview');overview.replaceChildren();
@@ -165,26 +188,39 @@ export function bindSimpleSessionsPage(){
    const schedule=sessionScheduleV130(e);
    const top=el('div','gcc-v167-overview-head');
    const title=el('h3','',e.title);
-   const badge=el('span','gcc-v167-status',e.status==='published'?'● Published':'● Draft');
+   const badge=el('span','gcc-v167-status',e.status==='published'?'● Published':e.status==='draft'?'● Draft':e.status||'Unknown');
    top.append(title,badge);
    const date=el('p','gcc-v167-schedule','🕒 '+schedule.date+' · '+schedule.start+'–'+schedule.end+' '+schedule.zone);
    const stats=el('div','gcc-v167-stats');
    for(const [label,value] of [['Students',info.students],['Schools',info.schools],['Countries',info.countries.length],['Pending',info.pending]]){
      const card=el('div','gcc-v167-stat');card.append(el('strong','',value),el('span','',label));stats.append(card);
    }
-   const nations=el('p','gcc-v167-countries',info.countries.length?'🌍 '+info.countries.join(' · '):'🌍 No approved countries yet');
+   const nations=el('div','gcc-v167-countries gcc255-countries');
+   if(info.countries.length)for(const country of info.countries){const badge=el('span','gcc255-flagged');badge.append(hostFlagV255(country),el('span','',country));nations.append(badge);}else nations.textContent='No approved countries yet';
    const tabs=hostWorkflowNavV254(stage,n=>{activeStage=n;paint();openWorkspaceV167(current(),n);});
    overview.append(top,date,stats,nations,tabs);
    if(!dialogV167.open)dialogV167.showModal();
  }
- function openCalendarSessionV166(e){openWorkspaceV167(e,0);}
+ function openCalendarSessionV166(entry){
+   if(entry.source==='teacher'){openTeacherCalendarWorkspaceV255(entry);return;}
+   const event=events.find(e=>e.id===entry.sourceId);
+   if(event)openWorkspaceV167(event,1);
+ }
+ function showView(view){
+   const calendar=view==='calendar';$('gcc255-calendar-panel').hidden=!calendar;$('gcc-v233-directory').hidden=calendar;
+   $('gcc255-calendar-view').setAttribute('aria-pressed',String(calendar));$('gcc255-list-view').setAttribute('aria-pressed',String(!calendar));
+   $('gcc255-calendar-refresh').hidden=!calendar;
+ }
+ $('gcc255-calendar-view').addEventListener('click',()=>showView('calendar'));
+ $('gcc255-list-view').addEventListener('click',()=>showView('list'));
+ $('gcc255-calendar-refresh').addEventListener('click',async()=>{const b=$('gcc255-calendar-refresh');b.disabled=true;try{await reload(false);}finally{b.disabled=false;}});
  function updateCalendarV166(){
+   const entries=adminCalendarEntriesV255(events,calendarRecords,signups);
    if(!calendarV166){
      const mount=$('gcc-v166-host-calendar');
-     calendarV166=mountSessionCalendarV166(mount,{events,heading:'Your sessions · Calendar',
-       cardSummary:e=>{const s=sessionOverviewV167(e);return s.students+' students · '+s.countries.length+' countries';},
-       onSelect:openCalendarSessionV166});
-   }else calendarV166.setEvents(events);
+     calendarV166=mountSessionCalendarV166(mount,{events:entries,heading:'Session calendar · JST',zone:'Asia/Tokyo',
+       cardSummary:adminCalendarSummaryV255,cardIcon:e=>e.country?hostFlagV255(e.country):null,onSelect:openCalendarSessionV166});
+   }else calendarV166.setEvents(entries);
  }
  function currentLabel(){const p=$('gcc-v8-host-select');p.replaceChildren();$('gcc-v8-current-title').replaceChildren();if(!events.length){const o=el('option','','No sessions yet');o.value='';p.append(o);p.disabled=true;return;}
    p.disabled=false;for(const e of events){const o=el('option','',e.title);o.value=e.id;p.append(o);}p.value=activeEventId;
@@ -259,7 +295,7 @@ export function bindSimpleSessionsPage(){
    }else if(e.status==='published'){
      panel.append(el('h3','','Share one link with all teachers'));
      const url=el('input','gcc-v8-url');url.value=link();url.readOnly=true;url.setAttribute('aria-label','Teacher registration link');panel.append(url);
-     panel.append(btn('Copy registration link','gcc-v8-primary',async()=>{try{await navigator.clipboard.writeText(link());notify(location.hostname==='localhost'?'Copied for local testing. Use your deployed website address for teachers.':'Link copied. Send it to participating teachers.');}catch{url.focus();url.select();notify('Select and copy the link above.',true);}}));
+     panel.append(btn('Copy link','gcc-v8-primary',async()=>{try{await navigator.clipboard.writeText(link());notify(location.hostname==='localhost'?'Copied for local testing. Use your deployed website address for teachers.':'Link copied. Send it to participating teachers.');}catch{url.focus();url.select();notify('Select and copy the link above.',true);}}));
      panel.append(el('p','gcc-v8-help','Teachers choose a session and submit their own school and student names. No invitation codes.'));
    }else panel.append(el('p','gcc-v8-info-box','This session is not open for new registrations.'));
    const c=conf();const section=el('details','gcc-v8-config');section.append(el('summary','','Edit room settings'));
@@ -293,14 +329,15 @@ export function bindSimpleSessionsPage(){
    section.append(f);panel.append(section);
  }
  function stageRosters(panel,e){
-   const list=party();const overview=rosterOverviewV130(list);
+   const list=[...party()].sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'));const overview=rosterOverviewV130(list);
    const summary=el('div','gcc-v130-roster-summary');
    for(const [number,label] of [[overview.approved,'approved schools'],[overview.waiting,'waiting'],[overview.countries,'countries'],[overview.students,'students']]){
      const stat=el('div','gcc-v130-roster-stat');stat.append(el('strong','',number),el('span','',label));summary.append(stat);
    }
    panel.append(summary);
-   mountHostPlanEditorV203(panel,{...e,max_students:(settings.find(s=>s.event_id===e.id)?.max_students||150)},async()=>{await reload(false);notify('Session details updated.');},err=>notify(err.message,true));
-   const refresh=btn('↻ Refresh registrations','gcc-v8-secondary gcc-v130-refresh',async()=>{refresh.disabled=true;try{await reload(false);}finally{refresh.disabled=false;}});
+   const planDetails=el('details','gcc255-session-plan');planDetails.append(el('summary','','Session details & flyer'));panel.append(planDetails);
+   mountHostPlanEditorV203(planDetails,{...e,max_students:(settings.find(s=>s.event_id===e.id)?.max_students||150)},async()=>{await reload(false);notify('Session details updated.');},err=>notify(err.message,true));
+   const refresh=btn('↻ Refresh','gcc-v8-secondary gcc-v130-refresh',async()=>{refresh.disabled=true;try{await reload(false);}finally{refresh.disabled=false;}});
    panel.append(refresh);
    const sync=el('div','gcc-v130-plan-sync','Checking saved room plan…');sync.setAttribute('role','status');panel.append(sync);
    Promise.all([fetchRoomDraft(e.id),getRoomShareStatus(e.id)]).then(([draft,pub])=>{
@@ -350,10 +387,10 @@ export function bindSimpleSessionsPage(){
      const actions=el('div','gcc-v8-actions gcc-v130-school-actions');
      if(s.status!=='declined')actions.append(btn('Edit names','gcc-v8-secondary',()=>openEdit(s)));
      if(s.status==='pending')actions.append(btn('Decline','gcc-v8-secondary',()=>review(s,false)),btn('Approve','gcc-v8-primary',()=>review(s,true)));
-     if(s.status==='approved')actions.append(btn('Remove school from this session','gcc-v8-secondary gcc-v221-danger',()=>removeRegistration(s)));
+     if(s.status==='approved')actions.append(btn('Remove school','gcc-v8-secondary gcc-v221-danger',()=>removeRegistration(s)));
      card.append(actions);grid.append(card);
    }
-   panel.append(grid);
+   panel.append(grid,planDetails);
  }
  function stageRooms(panel,e){
    const mount=el('div','gcc-v9-mount');panel.append(mount);
@@ -502,14 +539,14 @@ export function bindSimpleSessionsPage(){
    $('gcc-v8-stage-progress').replaceChildren(...[0,1,2,3].map(n=>el('span',n<=activeStage?'active':'')));
    $('gcc-v8-host-back').hidden=activeStage===0;
    $('gcc-v8-host-next').hidden=activeStage===3;
-   $('gcc-v8-host-next').textContent=['Next: Registrations →','Next: Rooms →','Next: Share →'][activeStage]||'';
+   $('gcc-v8-host-next').textContent=['Next →','Next →','Next →'][activeStage]||'';
    if(activeStage===0)stagePrepare(panel,e);if(activeStage===1)stageRosters(panel,e);
    if(activeStage===2)stageRooms(panel,e);if(activeStage===3)stageShare(panel);
  }
- async function reload(resetStage){try{const [e,s,c]=await Promise.all([getEvents(),listSessionSignups(),getSessionSettings()]);events=e||[];settings=c||[];signups=s||[];
+ async function reload(resetStage){try{const [e,s,c]=await Promise.all([getEvents(),listSessionSignups(),getSessionSettings()]);events=e||[];settings=c||[];signups=s||[];calendarOfficialReady=true;calendarOfficialError=false;
    if(!events.some(x=>x.id===activeEventId))activeEventId=events.find(x=>x.status==='published')?.id||events[0]?.id||'';
-   if(resetStage)activeStage=0;updateCalendarV166();directoryV233?.refresh();paint();if(dialogV167?.open&&current())openWorkspaceV167(current(),activeStage);
- }catch(err){notify('Could not load sessions: '+err.message,true);}}
+   if(resetStage)activeStage=0;updateCalendarV166();paint();if(dialogV167?.open&&current())openWorkspaceV167(current(),activeStage);await directoryV233?.refresh();
+ }catch(err){calendarOfficialError=true;$('gcc255-calendar-status').textContent='Official session registrations could not be loaded. Refresh to retry.';notify('Could not load sessions: '+err.message,true);}}
  async function removeRegistration(s,student=null){
    const schoolOnly=!student;
    const scope=schoolOnly
@@ -625,10 +662,13 @@ export function bindSimpleSessionsPage(){
    onSelectEvent:async id=>{
      if(!events.some(e=>e.id===id))await reload(false);
      const entry=events.find(e=>e.id===id);
-     if(entry)openWorkspaceV167(entry,0);
+     if(entry)openWorkspaceV167(entry,1);
      else notify('This session could not be loaded. Refresh and try again.',true);
    },
-   onChange:()=>reload(false)
+   onSelectTeacher:record=>openTeacherCalendarWorkspaceV255(adminCalendarEntriesV255([],[record],[])[0]),
+   onChange:()=>reload(false),
+   onRecords:records=>{calendarRecords=records;$('gcc255-calendar-status').textContent=calendarOfficialError?'Official session registrations could not be loaded. Refresh to retry.':calendarOfficialReady?'':'Loading official session registrations…';updateCalendarV166();},
+   onError:()=>{$('gcc255-calendar-status').textContent='Some sessions could not be loaded. Refresh to retry.';}
  });
  reload(true);
 }

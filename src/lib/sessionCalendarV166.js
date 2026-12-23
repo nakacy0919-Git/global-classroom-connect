@@ -10,10 +10,10 @@ export function sessionDayV166(iso,zone='Asia/Tokyo'){
  }catch{return '';}
 }
 export function sessionMonthV166(iso,zone='Asia/Tokyo'){return sessionDayV166(iso,zone).slice(0,7);}
-export function mountSessionCalendarV166(root,{events=[],zone='Asia/Tokyo',onSelect,initialMonth,heading='Session calendar',cardSummary}={}){
+export function mountSessionCalendarV166(root,{events=[],zone='Asia/Tokyo',onSelect,initialMonth,heading='Session calendar',cardSummary,cardIcon}={}){
  let month=/^\d{4}-\d{2}$/.test(initialMonth||'')?initialMonth:
   sessionDayV166(new Date().toISOString(),zone).slice(0,7);
- let selected='';
+ let selected='';const expandedDays=new Set();
  const shell=node('section','gcc-v166-calendar');shell.setAttribute('aria-label',heading);
  const header=node('div','gcc-v166-header');
  const title=node('h3','',heading);
@@ -45,22 +45,23 @@ export function mountSessionCalendarV166(root,{events=[],zone='Asia/Tokyo',onSel
    if(key===todayKey){cell.classList.add('gcc-v166-current-day');cell.setAttribute('aria-current','date');}
    cell.append(node('span','gcc-v166-day',String(d)));
    const items=byDay.get(key)||[];
-   for(const event of items.slice(0,4)){
+   for(const event of (expandedDays.has(key)?items:items.slice(0,4))){
     const card=node('button','gcc-v166-card gcc-v166-'+String(event.status||'published').replace(/[^a-z]/gi,''),
       event.title||'Untitled session');
-    if(cardSummary){const info=cardSummary(event);if(info)card.append(node('small','gcc-v167-card-count',info));}
-    card.type='button';card.title=(event.title||'Session')+' · '+event.status;
-    card.setAttribute('aria-label',event.title+' · '+key+' · '+event.status);
+    const icon=cardIcon?.(event);if(icon){card.prepend(icon);}
+    const info=cardSummary?.(event)||'';if(info)card.append(node('small','gcc-v167-card-count',info));
+    card.type='button';card.title=(event.title||'Session')+' · '+event.status+(info?' · '+info:'');
+    card.setAttribute('aria-label',event.title+' · '+key+' · '+event.status+(info?' · '+info:''));
     if(selected===event.id)card.classList.add('gcc-v166-selected');
-    card.addEventListener('click',()=>{selected=event.id;onSelect?.(event);paint();});
+    card.addEventListener('click',()=>{selected=event.id;paint();onSelect?.(event);});
     cell.append(card);
    }
-   if(items.length>4)cell.append(node('span','gcc-v166-more','+'+(items.length-4)+' more'));
+   if(items.length>4){const more=node('button','gcc-v166-more',expandedDays.has(key)?'Show less':'+'+(items.length-4)+' more');more.type='button';more.setAttribute('aria-expanded',String(expandedDays.has(key)));more.addEventListener('click',()=>{if(expandedDays.has(key))expandedDays.delete(key);else expandedDays.add(key);paint();});cell.append(more);}
    grid.append(cell);
   }
  }
  previous.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
  today.addEventListener('click',()=>{month=sessionDayV166(new Date().toISOString(),zone).slice(0,7);paint();});
  paint();
- return {setEvents(nextEvents){events=nextEvents||[];paint();},select(id){selected=id;const event=events.find(e=>e.id===id);if(event){month=sessionMonthV166(event.starts_at,zone)||month;}paint();},showMonth(value){if(/^\d{4}-\d{2}$/.test(value)){month=value;paint();}}};
+ return {setEvents(nextEvents){events=nextEvents||[];paint();},select(id){selected=id;const event=events.find(e=>e.id===id);if(event){month=sessionMonthV166(event.starts_at,zone)||month;}paint();},showMonth(value){if(/^\d{4}-\d{2}$/.test(value)){month=value;paint();}},focusSelected(){shell.querySelector?.('.gcc-v166-selected')?.focus?.();}};
 }

@@ -3,6 +3,7 @@ import {operationsHashV248,operationsParamsV248} from '../../lib/teacherOperatio
 import {mountTeacherOperationsV248} from './TeacherOperationsV248.js';
 import {teacherOperationsV248} from '../../services/teacherOperationsV248.js';
 import {mountHostCreateFormV254} from '../../lib/hostWorkflowV254.js';
+import {hostFlagV255} from '../../lib/hostFlagV255.js';
 import '../../styles/hostWorkflowV254.css';
 import {syncThemeV244,sessionTopicV244} from '../../lib/sessionThemeV244.js';
 import {prepareSuccessChime,showSuccessCelebration} from '../../lib/successCelebrationV142.js';
@@ -758,7 +759,7 @@ export function bindTeacherPortalPage(){
       r.guest_country_name||r.guest_country_code,
       r.guest_school_level
      ].filter(Boolean).join(' · ');
-     if(facts)card.append(element('p','gcs218-applicant-facts',facts));
+     if(facts){const line=element('p','gcs218-applicant-facts gcc255-flagged');if(r.guest_country_name||r.guest_country_code)line.append(hostFlagV255(r.guest_country_name,r.guest_country_code));line.append(element('span','',facts));card.append(line);}
     }
     if(r.students_min_age!==null&&r.students_min_age!==undefined&&
        r.students_max_age!==null&&r.students_max_age!==undefined){

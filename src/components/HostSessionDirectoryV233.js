@@ -5,6 +5,7 @@ import {timePartsV112} from '../lib/sessionTimeV112.js';
 import {makeSlot,toUtc} from '../lib/matching.js';
 import {canRemoveSessionV105} from '../lib/sessionDeletionV105.js';
 import '../styles/hostSessionDirectoryV233.css';
+import {hostFlagV255} from '../lib/hostFlagV255.js';
 
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
 const dateView=(iso,zone)=>{if(!iso)return 'Not scheduled';try{return new Intl.DateTimeFormat('en-GB',{timeZone:zone||'UTC',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));}catch{return 'Time unavailable';}};
@@ -12,7 +13,7 @@ const localDateTime=(iso,zone)=>{try{const p=timePartsV112(iso,zone||'UTC');retu
 const shownStatus=x=>x==='open'?'Open':x==='closed'?'Closed':x==='published'?'Published':x==='draft'?'Draft':x==='completed'?'Completed':x||'Unknown';
 const formatSource=x=>x==='teacher'?'Teacher-hosted':'GCC Host';
 
-export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChange=()=>{}}={}){
+export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onSelectTeacher=null,onChange=()=>{},onRecords=()=>{},onError=()=>{}}={}){
  if(!mount)return {refresh:async()=>{}};
  mount.innerHTML=[
   '<section class="gcc-v233-directory" aria-label="All registered sessions">',
@@ -94,7 +95,7 @@ export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChan
    for(const record of found.slice(0,visible)){
      const row=el('article','gcc-v233-row');
      const title=el('div','gcc-v233-primary');
-     title.append(el('strong','',record.title),el('small','',formatSource(record.source)+' · '+(record.country||'Country not specified')));
+     const caption=el('small','gcc255-flagged');if(record.country)caption.append(hostFlagV255(record.country));caption.append(el('span','',formatSource(record.source)+' · '+(record.country||'Country not specified')));title.append(el('strong','',record.title),caption);
      const owner=el('div','gcc-v233-owner');
      owner.append(el('strong','',record.teacher),el('small','',record.school));
      const when=el('div','gcc-v233-when');
@@ -105,16 +106,17 @@ export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChan
      const actions=el('div','gcc-v233-row-actions');
      const links=adminSessionLinksV251(record);
      if(links.registration){
-       const copy=action('Registration Link','gcc-v233-registration',()=>copyRegistration(record,copy));
+       const copy=action('Copy link','gcc-v233-registration',()=>copyRegistration(record,copy));
        copy.setAttribute('aria-label','Copy registration link for '+record.title);
        copy.title='Copy registration link';actions.append(copy);
      }
      if(record.source==='host'){
-       actions.append(action('Manage Exchange','gcc-v233-manage',()=>onSelectEvent(record.id)));
+       actions.append(action('Manage','gcc-v233-manage',()=>onSelectEvent(record.id)));
      }else{
        if(links.management){
-         const manage=el('a','gcc-v233-manage','Manage Exchange');
-         manage.href=links.management;manage.setAttribute('aria-label','Manage exchange: '+record.title);actions.append(manage);
+         const manage=el('a','gcc-v233-manage','Manage');
+         manage.href=links.management;manage.setAttribute('aria-label','Manage exchange: '+record.title);
+         if(onSelectTeacher)manage.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();onSelectTeacher(record);});actions.append(manage);
        }
        actions.append(action('Edit','gcc-v233-link',()=>openEdit(record)));
      }
@@ -131,8 +133,8 @@ export function mountHostSessionDirectoryV233(mount,{onSelectEvent=()=>{},onChan
  async function refresh(){
    if(loading)return;
    loading=true;$('gcc-v233-refresh').disabled=true;notify('');
-   try{records=await loadHostSessionDirectoryV233();render();}
-   catch(e){notify('Could not load all sessions: '+(e.message||e),true);if(!records.length)$('gcc-v233-count').textContent='Unable to load sessions';}
+   try{records=await loadHostSessionDirectoryV233();render();onRecords(records);}
+   catch(e){onError(e);notify('Could not load all sessions: '+(e.message||e),true);if(!records.length)$('gcc-v233-count').textContent='Unable to load sessions';}
    finally{loading=false;$('gcc-v233-refresh').disabled=false;}
  }
  function openEdit(record){
