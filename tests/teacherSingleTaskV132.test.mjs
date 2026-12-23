@@ -42,7 +42,7 @@ test('teacher requests and network are still accessible from the teacher workspa
  const sidebar=read('src/pages/teacher/TeacherSidebar.js');
  for(const view of ['requests','network']) assert.ok(sidebar.includes("['"+view+"',"));
  const portal=read('src/pages/teacher/TeacherPortalPage.js');
- for(const marker of ['teacherCreateSession','teacherApply','teacherReview','mountVolunteerV117','mountTeacherNetworkV116'])
+ for(const marker of ['teacherCreateSession','operationsHashV248','teacherReview','mountVolunteerV117','mountTeacherNetworkV116'])
   assert.ok(portal.includes(marker));
 });
 test('page heading follows action rather than generic Teacher Workspace',()=>{

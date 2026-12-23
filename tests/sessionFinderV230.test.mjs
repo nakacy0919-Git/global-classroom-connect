@@ -50,11 +50,11 @@ test('teacher Find a Session preserves current RPCs, adds accessible inline requ
  assert.match(src,/teacherDirectoryV116\(\)\.catch/);
  assert.match(src,/showTeacherProfileV230/);
  assert.match(src,/gcs230-quicksearch/);
- assert.match(src,/gcs230-request-error/);
- assert.match(src,/count\.checkValidity\(\)/);
- assert.match(src,/ageMin\.checkValidity\(\)/);
- assert.match(src,/minAge>maxAge/);
- assert.match(src,/teacherApply\(o.id,message.value.trim\(\),number,minAge,maxAge\)/);
+
+
+
+
+ assert.match(src,/register.href=operationsHashV248\(o.id\)/);
  assert.match(src,/calendarMenuV214/);
  assert.match(src,/teacherSetFavoriteV213/);
  assert.match(src,/sessionSearchRecordsV213/);

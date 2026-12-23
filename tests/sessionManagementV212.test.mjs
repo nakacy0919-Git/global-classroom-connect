@@ -46,10 +46,10 @@ test('teacher editing is host-scoped and manages all pedagogical session fields'
  assert.match(service,/gcc_v212_teacher_reopen_session/);
 });
 test('teacher join request includes student count and never approves own session',()=>{
- assert.match(portal,/count.type='number'/);
- assert.match(portal,/teacherApply\(o.id,message.value.trim\(\),number,minAge,maxAge\)/);
+
+ assert.match(portal,/register.href=operationsHashV248\(o.id\)/);
  assert.match(portal,/if\(o.is_mine\)/);
- assert.match(portal,/canRequestV212\(o\)/);
+ assert.match(portal,/o.status==='open'&&availableSeatsV212\(o\)!==null/);
  assert.match(portal,/Approve & reserve seats/);
  assert.match(portal,/teacherConfirmSchedule\(r.id\)/);
  assert.match(sql,/p_students NOT BETWEEN 1 AND 500/);

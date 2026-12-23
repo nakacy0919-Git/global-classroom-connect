@@ -41,7 +41,8 @@ test('room plan, volunteer registration, and teacher portal milestones reuse the
  assert.match(room,/showSuccessCelebration\(\{title:'Breakout rooms saved!'/);
  assert.match(vol,/await saveVolunteerV117\(/);
  assert.match(vol,/showSuccessCelebration\(\{title:'Welcome to the Global Team!'/);
- for(const text of ['Session published!','Request sent!'])assert.ok(portal.includes("title:'"+text+"'"));
+ assert.ok(portal.includes("title:'Session published!'"));
+ assert.match(read('src/pages/teacher/TeacherOperationsV248.js'),/showSuccessCelebration\(\{title:'Request sent!'/);
 });
 test('programmatic celebration shows text and a manual Done dismiss without user secrets',()=>{
  const selectors={};

@@ -130,5 +130,5 @@ test('hosts find their own published sessions with management and read-only part
  assert.match(portal,/footer\.append\(edit\)/);
  assert.match(portal,/card\.append\(footer,partnerPreviewV226\(o\)\)/);
  assert.match(portal,/card\.append\(row,partnerPreviewV226\(o\)\)/);
- assert.match(portal,/canRequestV212\(\{\.\.\.o,is_mine:false\}\)/);
+ assert.match(portal,/canJoin=o.status==='open'&&available!==null/);
 });

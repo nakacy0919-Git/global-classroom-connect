@@ -32,7 +32,7 @@ import {calendarMenuV214} from '../../lib/sessionCalendarExportV214.js';
 import '../../styles/sessionCalendarV214.css';
 import {SESSION_STARTERS_V216,sessionStarterV216} from '../../lib/sessionStartersV216.js';
 import '../../styles/teacherSimpleStartV216.css';
-import {sessionReadinessV212,availableSeatsV212,canRequestV212,requestStatusLabelV212} from '../../lib/sessionManagementV212.js';
+import {sessionReadinessV212,availableSeatsV212,requestStatusLabelV212} from '../../lib/sessionManagementV212.js';
 import {sessionSearchRecordsV213,filterSessionRecordsV213,sessionResultsPageV213,favoriteKeyV213} from '../../lib/sessionSearchV213.js';
 import {verifyPublishedSessionV226} from '../../lib/sessionPublicationV226.js';
 import {captureSessionDraftV213,applySessionDraftV213,copiedSessionDraftV213} from '../../lib/sessionDraftV213.js';
@@ -47,7 +47,7 @@ import '../../styles/sessionFinderV230.css';
 import '../../styles/sessionFinderCardsV246.css';
 import {compactSessionCardV246,sessionDetailsDialogV246} from '../../lib/sessionFinderCardsV246.js';
 import {teacherIdentity,teacherSessions,teacherRequests,teacherCreateSession,teacherCloseSession,
- teacherApply,teacherReview,teacherSignOut,teacherNotifications,teacherReadNotification,teacherConfirmSchedule,teacherWorkspaceV213,teacherSaveDraftV213,teacherClearDraftV213,teacherSetFavoriteV213} from '../../services/teacherSelfService.js';
+ teacherReview,teacherSignOut,teacherNotifications,teacherReadNotification,teacherConfirmSchedule,teacherWorkspaceV213,teacherSaveDraftV213,teacherClearDraftV213,teacherSetFavoriteV213} from '../../services/teacherSelfService.js';
 
 const element=(name,cls='',text='')=>{const n=document.createElement(name);n.className=cls;n.textContent=text;return n;};
 const flag=code=>/^[A-Z]{2}$/.test(code||'')?[...code].map(c=>String.fromCodePoint(127397+c.charCodeAt())).join(''):'🌐';
@@ -451,10 +451,10 @@ export function bindTeacherPortalPage(){
   card.append(element('p','gcs209-subline',o.school_name+' · '+o.teacher_name));
   const details=element('div','gcc203-result-body');
   renderSessionDetailsV203(details,detailsV150(o));card.append(details);
-  const available=availableSeatsV212(o),canJoin=canRequestV212({...o,is_mine:false});
+  const available=availableSeatsV212(o),canJoin=o.status==='open'&&available!==null;
   const action=element('button','gct-primary gcs226-preview-action',
    canJoin?'🤝 Request Join (partner view)':o.status!=='open'?'Closed to new requests':
-   available===0?'Fully booked':'Host must complete the capacity setting');
+   'Host must complete the capacity setting');
   action.type='button';action.disabled=true;
   card.append(action);panel.append(card);preview.append(panel);
   return preview;
@@ -647,54 +647,11 @@ export function bindTeacherPortalPage(){
      footer.append(element('span','gcs212-status',requestStatusLabelV212(previous)));
      if(previous.status==='approved'&&!previous.reconfirmation_required){const register=element('a','gct-primary gcs209-register','Edit registration / Teacher Mode');register.href=operationsHashV248(o.id);footer.append(register);}
      card.append(footer);
-    }else if(!canRequestV212(o)){
-     footer.append(element('span','gcs212-status gcs212-incomplete',
-      availableSeatsV212(o)===0?'Fully booked':'Host must complete the capacity setting'));
-     card.append(footer);
+    }else if(o.status==='open'&&availableSeatsV212(o)!==null){
+     const register=element('a','gct-primary gcs209-register','🤝 Request Join');register.href=operationsHashV248(o.id);
+     footer.append(register);card.append(footer);
     }else{
-     const detail=element('details','gct-request-form gcs230-request');
-     detail.append(element('summary','','🤝 Request Join'));
-     const fields=element('div','gcs230-request-inner');
-     const countLabel=element('label','','Number of students *');
-     const count=element('input');count.type='number';count.min='1';
-     count.max=String(Math.min(500,availableSeatsV212(o)));
-     count.value='1';count.required=true;
-     count.setAttribute('aria-label','Number of students joining from your school');countLabel.append(count);
-     const ages=element('div','gcs230-age-fields');
-     const youngLabel=element('label','','Youngest age *');
-     const ageMin=element('input');ageMin.type='number';ageMin.min='3';ageMin.max='99';ageMin.required=true;
-     ageMin.setAttribute('aria-label','Youngest participating student age');youngLabel.append(ageMin);
-     const oldLabel=element('label','','Oldest age *');
-     const ageMax=element('input');ageMax.type='number';ageMax.min='3';ageMax.max='99';ageMax.required=true;
-     ageMax.setAttribute('aria-label','Oldest participating student age');oldLabel.append(ageMax);
-     ages.append(youngLabel,oldLabel);
-     const messageLabel=element('label','','Message to the host teacher (optional)');
-     const message=element('textarea');message.rows=3;message.maxLength=500;
-     message.placeholder='Introduce your class, learning goals, or a short message…';
-     message.setAttribute('aria-label','Message to the session host');messageLabel.append(message);
-     const error=element('p','gcs230-request-error');error.setAttribute('role','alert');error.setAttribute('aria-live','polite');
-     const submit=element('button','gct-primary gcs209-submit gcs230-submit','Send Join Request →');
-     submit.type='button';
-     submit.addEventListener('click',async()=>{
-      error.textContent='';
-      const number=Number(count.value);
-      if(!count.checkValidity()||!Number.isInteger(number)){
-       error.textContent='Enter a student count within the available seats.';count.focus();return;
-      }
-      const minAge=Number(ageMin.value),maxAge=Number(ageMax.value);
-      if(!ageMin.checkValidity()||!ageMax.checkValidity()||
-       !Number.isInteger(minAge)||!Number.isInteger(maxAge)||minAge>maxAge){
-       error.textContent='Enter valid student ages, youngest to oldest.';ageMin.focus();return;
-      }
-      submit.disabled=true;prepareSuccessChime();
-      try{
-       await teacherApply(o.id,message.value.trim(),number,minAge,maxAge);await refresh();
-       inform('Request sent! The host received an in-app notification.');
-       showSuccessCelebration({title:'Request sent!',detail:'The host can now review your request.'});
-      }catch(e){error.textContent=e.message||'Could not send the request.';submit.disabled=false;}
-     });
-     fields.append(countLabel,ages,messageLabel,error,submit);
-     detail.append(fields);footer.append(detail);card.append(footer);
+     footer.append(element('span','gcs212-status gcs212-incomplete',o.status!=='open'?'Closed to new requests':'Host must complete the capacity setting'));card.append(footer);
     }
     return card;
    }else{

@@ -38,7 +38,16 @@ try{
  assert(controller.canClose(),'close saved session');
  state={...state,role:'participant',teacher_id:other,request_id:rid,members:[state.members[1]],requests:null};await mountTeacherOperationsV248(root,{id,tab:'chart'},{rpc});
  assert(!root.textContent.includes('Arrange rooms'),'no host tools');assert(root.querySelectorAll('.gcc248-room').length===2,'published chart');await step('My registration');assert(root.querySelectorAll('.gcc249-student-row').length===1,'only own class');await step('Private messages');assert(root.textContent.includes('Hello partner'),'own private messages');checkLayout();
- state={...session,role:'applicant',request_status:'none',can_apply:true,members:[]};let submitted=false;await mountTeacherOperationsV248(root,{id,tab:'register'},{rpc,apply:async()=>{submitted=true;state={...state,request_status:'pending',can_apply:false}}});await click('Send join request');assert(submitted&&root.textContent.includes('pending'),'application');checkLayout();
+ state={...session,role:'applicant',request_status:'none',can_apply:true,members:[]};let submitted=null;
+ const apply=async(...args)=>{submitted=args;state={...state,request_status:'pending',can_apply:false,participation_mode:args[5]}};
+ await mountTeacherOperationsV248(root,{id,tab:'register'},{rpc,apply});
+ assert(root.querySelectorAll('.gcc256-role-option').length===2,'two participation modes');assert(root.querySelector('.gcc248-fields').hidden,'student fields initially hidden');
+ root.querySelector('input[value="facilitator_only"]').click();assert(root.querySelector('.gcc248-fields').hidden,'facilitator no student fields');checkLayout();
+ await click('Send join request');assert(submitted[2]===0&&submitted[3]===null&&submitted[5]==='facilitator_only'&&root.textContent.includes('pending'),'facilitator application');checkLayout();
+ state={...session,role:'applicant',request_status:'none',can_apply:true,members:[]};submitted=null;
+ await mountTeacherOperationsV248(root,{id,tab:'register'},{rpc,apply});root.querySelector('input[value="with_students"]').click();assert(!root.querySelector('.gcc248-fields').hidden,'students fields visible');checkLayout();
+ await click('Send join request');assert(submitted[2]===0&&submitted[5]==='with_students','class with names pending');
+
  // Exercise the same focused workflow inside a native admin popup, with the
  // navigation and footer usable without scrolling the entire dialog.
  state=structuredClone(host);const shell=document.createElement('div');shell.className='gcc-v8-host';document.body.append(shell);

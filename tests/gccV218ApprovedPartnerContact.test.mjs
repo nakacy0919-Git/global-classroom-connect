@@ -42,9 +42,9 @@ test('applicant data is explicitly supplied and existing seat locking stays in l
  assert.match(sql,/LEFT JOIN public\.schools sg ON sg\.id=g\.school_id/);
  assert.match(sql,/sg\.country_name AS guest_country_name/);
  assert.match(sql,/sg\.school_level AS guest_school_level/);
- assert.match(portal,/Youngest participating student age/);
- assert.match(portal,/Oldest participating student age/);
+
+
  assert.match(portal,/Participating students: ages/);
  assert.match(svc,/gcc_v218_teacher_apply_to_session/);
- assert.match(portal,/teacherApply\(o\.id,message\.value\.trim\(\),number,minAge,maxAge\)/);
+ assert.match(portal,/register.href=operationsHashV248\(o.id\)/);
 });
