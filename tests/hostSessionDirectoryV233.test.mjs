@@ -73,8 +73,8 @@ test('Registration links use the correct existing public or verified-teacher rou
  const [host]=normalizeHostSessionsV233([event]);
  const teacherLink='#/teacher-portal?view=operate&offer='+id+'&tab=register';
  assert.deepEqual(adminSessionLinksV251(owned,now),{registration:teacherLink,management:teacherLink});
- assert.deepEqual(adminSessionLinksV251(other,now),{registration:teacherLink,management:null});
- assert.deepEqual(adminSessionLinksV251(unlinked,now),{registration:teacherLink,management:null});
+ assert.deepEqual(adminSessionLinksV251(other,now),{registration:teacherLink,management:'#/sessions?manage='+id});
+ assert.deepEqual(adminSessionLinksV251(unlinked,now),{registration:teacherLink,management:'#/sessions?manage='+id});
  assert.deepEqual(adminSessionLinksV251(host,now),{registration:'#/session-register?session='+id,management:null});
  assert.equal(adminSessionLinksV251({...owned,status:'closed'},now).registration,null);
  assert.equal(adminSessionLinksV251({...host,status:'draft'},now).registration,null);
@@ -82,7 +82,7 @@ test('Registration links use the correct existing public or verified-teacher rou
  assert.equal(adminSessionLinksV251(owned,Date.parse(offer.session_details.registration_closes_at)).registration,null);
  assert.equal(adminSessionLinksV251({...owned,id:'bad'},now).registration,null);
 });
-test('Directory wires the registration action and never links other teachers to host management',()=>{
+test('Admin directory wires the registration and authenticated management actions',()=>{
  const component=readFileSync(new URL('../src/components/HostSessionDirectoryV233.js',import.meta.url),'utf8');
  const service=readFileSync(new URL('../src/services/hostSessionDirectoryV233.js',import.meta.url),'utf8');
  assert.match(component,/Registration Link/);

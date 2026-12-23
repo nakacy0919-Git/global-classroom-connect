@@ -1,3 +1,5 @@
+import {mountTeacherOperationsV248} from '../teacher/TeacherOperationsV248.js';
+import {validOfferV248} from '../../lib/teacherOperationsV248.js';
 import '../../styles/sessionDialogV167.css';
 import {mountSessionCalendarV166} from '../../lib/sessionCalendarV166.js';
 import {mountHostSessionDirectoryV233} from '../../components/HostSessionDirectoryV233.js';
@@ -109,6 +111,14 @@ export function SimpleSessionsPage(){return `
 </section>`;}
 export function bindSimpleSessionsPage(){
  const root=document.querySelector('.gcc-v8-host');if(!root)return;
+ const manageId=new URLSearchParams(location.hash.split('?')[1]||'').get('manage');
+ if(validOfferV248(manageId)){
+  const back=el('a','gcc-v8-secondary','← All sessions');back.href='#/sessions';
+  const workspace=el('div','gct-portal gcc253-admin-workspace');root.replaceChildren(back,workspace);
+  mountTeacherOperationsV248(workspace,{id:manageId,tab:'registrations',admin:true});
+  return;
+ }
+
  let events=[],settings=[],signups=[],edit=null;
  let calendarV166=null;
  let directoryV233=null;

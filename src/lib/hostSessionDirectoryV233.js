@@ -35,7 +35,7 @@ export function normalizeHostSessionsV233(events = [], offers = [], teachers = [
 export function adminSessionLinksV251(record, now=Date.now()){
   const teacher=record?.source==='teacher', host=record?.source==='host';
   if((!teacher&&!host)||!validOfferV248(record.id))return {registration:null,management:null};
-  const management=teacher&&record.isOwnTeacherSession?operationsHashV248(record.id):null;
+  const management=teacher&&time(record.end)>now?(record.isOwnTeacherSession?operationsHashV248(record.id):'#/sessions?manage='+encodeURIComponent(record.id)):null;
   const deadline=record.original?.session_details?.registration_closes_at;
   const accepts=(teacher?record.status==='open':record.status==='published')&&
     time(record.start)>now&&(!deadline||time(deadline)>now);
