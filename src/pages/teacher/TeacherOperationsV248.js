@@ -2,6 +2,8 @@ import {teacherOperationsV248} from '../../services/teacherOperationsV248.js';
 import {teacherApply} from '../../services/teacherSelfService.js';
 import {operationsHashV248,parseRosterV248} from '../../lib/teacherOperationsV248.js';
 import '../../styles/teacherOperationsV248.css';
+import {HOST_WORKFLOW_V254 as stages,hostWorkflowNavV254} from '../../lib/hostWorkflowV254.js';
+import '../../styles/hostWorkflowV254.css';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 const label=(title,input)=>{const n=el('label','',title);n.append(input);return n;};
 const number=(value,min,max)=>{const n=el('input');n.type='number';n.min=String(min);n.max=String(max);n.value=String(value);n.required=true;return n;};
@@ -9,13 +11,13 @@ const integer=n=>{if(!n.checkValidity()||!Number.isInteger(Number(n.value)))thro
 const select=(choices,value='')=>{const n=el('select');for(const [v,t] of choices){const o=el('option','',t);o.value=String(v);n.append(o);}n.value=String(value);return n;};
 const panel=title=>{const p=el('section','gcc248-panel');p.append(el('h3','',title));return p;};
 const flag=code=>/^[A-Z]{2}$/.test(code||'')?[...code].map(c=>String.fromCodePoint(127397+c.charCodeAt())).join(''):'🌐';
-const stages=[['Invite teachers','Share the registration form'],['Review requests','Accept, decline and message'],['Registrations','Student lists and withdrawals'],['Arrange rooms','Fixed pairs and facilitators'],['Publish & share','Zoom and permanent room chart']];
+
 export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperationsV248,apply=teacherApply}={}){
  if(!root)return;
  root.replaceChildren();const status=el('p','gcc248-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const body=el('div','gcc248-body');root.append(status,body);
  if(!params){status.textContent='Invalid session link.';return;}
- let state=null,busy=false,dirty=false,stage=params.tab==='chart'?4:2,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='';
+ let state=null,busy=false,dirty=false,stage=params.tab==='chart'?3:1,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='';
  const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
  const button=(text,action,primary=false)=>{const b=el('button',primary?'gct-primary':'gct-secondary',text);b.type='button';b.onclick=async()=>{
   if(busy)return;busy=true;b.disabled=true;say('');
@@ -32,11 +34,9 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   box.append(label(title,input),button('Copy link',async()=>{try{await navigator.clipboard.writeText(input.value);say('Link copied.');}catch{input.focus();input.select();say('Select and copy the link manually.');}}));return box;
  };
  function navigation(s){
+  if(s.role==='host')return hostWorkflowNavV254(stage,i=>{if(busy||!discard())return;dirty=false;stage=i;render();});
   const wrap=el('div','gcc249-steps');
-  if(s.role==='host'){
-   stages.forEach(([name,desc],i)=>{const b=button('',()=>{if(!discard())return;dirty=false;stage=i;render();});b.className='gcc249-step';b.setAttribute('aria-current',stage===i?'step':'false');
-    b.append(el('span','gcc249-step-no',String(i+1).padStart(2,'0')),el('strong','',name),el('small','',desc));wrap.append(b);});
-  }else{
+  {
    for(const [key,name] of [['roster','My registration'],['messages','Private messages'],['chart','Room chart & Zoom']]){
     const b=button(name,()=>{if(!discard())return;dirty=false;participantStage=key;render();});b.className='gcc249-step';b.setAttribute('aria-current',participantStage===key?'step':'false');wrap.append(b);
    }
@@ -209,7 +209,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   if(edit&&s.chart)p.append(button('Save room adjustments',async()=>{if(!confirm('Save room assignments? Fixed pairs will remain together.'))return;await mutate('save_plan',{plan:[...selects].map(([student_id,picker])=>({student_id,room:Number(picker.value)}))},'Room assignments saved.');},true));return p;
  }
  function publication(s,host){
-  const p=panel(host?'Publish & share':'Meeting link');
+  const p=panel(host?'Share final plan':'Meeting link');
   if(host){
    const zoom=el('input');zoom.type='url';zoom.maxLength=2000;zoom.value=s.zoom_url||'';zoom.placeholder='https://zoom.us/j/...';zoom.oninput=()=>{dirty=true;};
    p.append(label('Zoom meeting link',zoom),button('Save Zoom link',async()=>{if(!zoom.value.trim())throw Error('Enter a Zoom meeting link.');await mutate('save_zoom',{zoom_url:zoom.value.trim()},'Zoom link saved.');},true),
@@ -239,10 +239,16 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     const card=el('div','gcc249-stat');card.append(el('strong','',String(v)),el('span','',t));stats.append(card);}
    body.append(stats,el('div','gcc249-stage-heading','STEP '+(stage+1)+' OF '+stages.length+' · '+stages[stage][0]));
    if(stage===0){const p=panel('Invite teachers');p.append(el('p','','Share this registration link. Approved teachers can reopen it and update their student and facilitator lists without applying again.'),share('Registration form','register'));body.append(p);}
-   if(stage===1){body.append(requests(s));if(!s.admin_only)body.append(threads(s,true));}
-   if(stage===2)body.append(rosters(s,true));
-   if(stage===3)body.append(roomSetup(s),fixedPairs(s),facilitators(s),chart(s,true));
-   if(stage===4)body.append(publication(s,true),chart(s,false));
+   if(stage===1){
+    const pending=(s.requests||[]).filter(r=>r.status==='pending').length;
+    // Requests and saved student lists belong on the same registration step.
+    if(pending)body.append(requests(s));
+    body.append(rosters(s,true));
+    if(!pending){const d=el('details','gcc254-requests');d.append(el('summary','','Participation requests'),requests(s));body.append(d);}
+    if(!s.admin_only)body.append(threads(s,true));
+   }
+   if(stage===2)body.append(roomSetup(s),fixedPairs(s),facilitators(s),chart(s,true));
+   if(stage===3)body.append(publication(s,true),chart(s,false));
    const footer=el('footer','gcc249-footer');if(stage>0)footer.append(button('← Back',()=>{if(!discard())return;dirty=false;stage--;render();}));if(stage<stages.length-1)footer.append(button('Next: '+stages[stage+1][0]+' →',()=>{if(!discard())return;dirty=false;stage++;render();},true));body.append(footer);
   }else if(participantStage==='roster')body.append(rosters(s,false));
   else if(participantStage==='messages')body.append(threads(s,false));
