@@ -32,7 +32,7 @@ test('Find Partner stays independent of Create Session even when search is empty
  const find=p.split('data-gct-view="find" hidden>')[1]?.split('data-gct-view="requests" hidden>')[0];
  assert.ok(find,'Find Partner section exists');
  assert.doesNotMatch(find,/view=create|Create a Session|Host a Session/);
- const empty=p.slice(p.indexOf('if(!page.total)'),p.indexOf('const previously=new Map'));
+ const empty=p.slice(p.indexOf('if(!page.total&&!sharedItem)'),p.indexOf('const previously=new Map'));
  assert.match(empty,/No sessions match your search/);
  assert.match(empty,/gcv216-empty-actions/);
  assert.doesNotMatch(empty,/view=create|Create a Session/);

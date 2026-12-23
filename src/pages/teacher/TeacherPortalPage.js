@@ -686,7 +686,7 @@ export function bindTeacherPortalPage(){
      card.append(footer,partnerPreviewV226(o));
     }else if(previous){
      footer.append(element('span','gcs212-status',requestStatusLabelV212(previous)));
-     if(previous.status==='approved'&&!previous.reconfirmation_required){const register=element('a','gct-primary gcs209-register','Register students / Teacher Mode');register.href=operationsHashV248(o.id);footer.append(register);}
+     if(previous.status==='approved'&&!previous.reconfirmation_required){const register=element('a','gct-primary gcs209-register','Edit registration / Teacher Mode');register.href=operationsHashV248(o.id);footer.append(register);}
      card.append(footer);
     }else if(!canRequestV212(o)){
      footer.append(element('span','gcs212-status gcs212-incomplete',
@@ -809,7 +809,7 @@ export function bindTeacherPortalPage(){
     }
     if(r.message)card.append(element('p','',r.message));
     if(r.status==='approved'){
-     if(direction==='outgoing'&&!r.reconfirmation_required){const register=element('a','gct-primary','Register students / Teacher Mode');register.href=operationsHashV248(r.offer_id);card.append(register);}
+     if(direction==='outgoing'&&!r.reconfirmation_required){const register=element('a','gct-primary','Edit registration / Teacher Mode');register.href=operationsHashV248(r.offer_id);card.append(register);}
      const handoff=element('div','gcs218-handoff');
      mountApprovedPartnerContactV218(handoff,r.id);
      card.append(handoff);
