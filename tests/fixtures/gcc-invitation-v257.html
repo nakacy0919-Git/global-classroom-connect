@@ -7,7 +7,7 @@ let data=null,credential=null;
 const registration=async(c,t,action,p)=>{
  assert(c===code&&/^[0-9a-f]{64}$/.test(t),'private key format');
  if(action==='create'){assert(p.participation_mode==='with_students'&&p.students.length===0,'guest zero student request');credential=t;data={id,teacher:p.teacher,school:p.school,country:p.country,status:'pending',participation_mode:p.participation_mode,expected:p.expected,students:p.students,helpers:p.helpers,version:'1',published:false};}
- if(action==='update'){assert(t===credential&&p.version==='1','private key and version preserved');data={...data,expected:p.expected,students:p.students,version:'2'};}
+ if(action==='update'){assert(t===credential&&p.version===data.version,'private key and version preserved');data={...data,participation_mode:p.participation_mode,expected:p.expected,students:p.students,helpers:p.helpers,version:String(Number(data.version)+1)};}
  if(action==='read')assert(t===credential,'only private token resumed');
  return structuredClone(data);
 };
@@ -26,6 +26,8 @@ try{
  fixture.querySelector('input[value="with_students"]').click();await click('Review →');assert(fixture.textContent.includes('Review your registration'),'review step');fixture.querySelector('.gcc257-ack input').click();await click('Submit registration ✓');
  assert(fixture.textContent.includes('Awaiting host approval')&&location.hash.includes('?t='),'private ticket and pending');check();
  await click('Edit registration');await click('+ Add student');fixture.querySelector('.gcc257-student-row input').value='Student A';await click('Save registration');assert(data.students.length===1,'guest later roster addition');check();
+ await click('Edit registration');assert(fixture.querySelectorAll('.gcc257-role input').length===3,'three registration modes');fixture.querySelector('input[value="students_only"]').click();assert(!fixture.querySelector('.gcc257-students').hidden,'students-only roster visible');assert([...fixture.querySelectorAll('details')].find(d=>d.textContent.includes('Additional adult facilitators')).hidden,'students-only no adult helpers');await click('Save registration');assert(data.participation_mode==='students_only'&&data.students.length===1&&data.school==='Test School'&&!data.helpers.length,'students-only remains linked to school');check();
  document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p)}
 </script></body></html>
+

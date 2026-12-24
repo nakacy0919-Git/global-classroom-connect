@@ -17,12 +17,14 @@ export function guestTokenV257(cryptoProvider=globalThis.crypto){
  return [...cryptoProvider.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 export function guestPayloadV257(mode,expected,students=[],helpers=[]){
- if(!['facilitator_only','with_students'].includes(mode))throw Error('Choose your participation type.');
+ if(!['facilitator_only','with_students','students_only'].includes(mode))throw Error('Choose your participation type.');
  if(!Number.isInteger(expected)||expected<0||expected>500||students.length>500)throw Error('Enter 0–500 students.');
- if(mode==='facilitator_only'&&(expected!==0||students.length))throw Error('Choose facilitator + students if you are bringing students.');
+ if(mode==='facilitator_only'&&(expected!==0||students.length))throw Error('Choose a student participation type if you are registering students.');
+ if(mode==='students_only'&&helpers.length)throw Error('Students only cannot include adult facilitators.');
  if(helpers.length>100)throw Error('At most 100 additional facilitators.');
  return {participation_mode:mode,expected:Math.max(expected,students.length),students,helpers};
 }
 export function localDateV257(date,zone=Intl.DateTimeFormat().resolvedOptions().timeZone){
  return new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:zone}).format(new Date(date));
 }
+

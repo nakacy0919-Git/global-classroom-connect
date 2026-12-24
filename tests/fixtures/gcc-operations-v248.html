@@ -41,7 +41,7 @@ try{
  state={...session,role:'applicant',request_status:'none',can_apply:true,members:[]};let submitted=null;
  const apply=async(...args)=>{submitted=args;state={...state,request_status:'pending',can_apply:false,participation_mode:args[5]}};
  await mountTeacherOperationsV248(root,{id,tab:'register'},{rpc,apply});
- assert(root.querySelectorAll('.gcc256-role-option').length===2,'two participation modes');assert(root.querySelector('.gcc248-fields').hidden,'student fields initially hidden');
+ assert(root.querySelectorAll('.gcc256-role-option').length===3,'three participation modes');assert(root.querySelector('.gcc248-fields').hidden,'student fields initially hidden');
  root.querySelector('input[value="facilitator_only"]').click();assert(root.querySelector('.gcc248-fields').hidden,'facilitator no student fields');checkLayout();
  await click('Send join request');assert(submitted[2]===0&&submitted[3]===null&&submitted[5]==='facilitator_only'&&root.textContent.includes('pending'),'facilitator application');checkLayout();
  state={...session,role:'applicant',request_status:'none',can_apply:true,members:[]};submitted=null;
@@ -64,3 +64,4 @@ try{
  document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p)}
 </script></body></html>
+
