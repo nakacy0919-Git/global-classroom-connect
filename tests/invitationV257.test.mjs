@@ -10,7 +10,8 @@ test('public short links use only the session alias; private edit keys stay in t
 });
 test('guest may submit without student names; facilitator only never consumes student seats',()=>{
  assert.deepEqual(guestPayloadV257('facilitator_only',0),{participation_mode:'facilitator_only',expected:0,students:[],helpers:[]});
- assert.equal(guestPayloadV257('with_students',0,[{name:'A'}]).expected,1);assert.throws(()=>guestPayloadV257('facilitator_only',1));assert.throws(()=>guestPayloadV257('with_students',501));
+ assert.equal(guestPayloadV257('with_students',0,[{name:'A'}]).expected,1);
+ assert.equal(guestPayloadV257('students_only',0,[{name:'A'}]).expected,1);assert.throws(()=>guestPayloadV257('students_only',1,[{name:'A'}],[{name:'Adult'}]));assert.throws(()=>guestPayloadV257('facilitator_only',1));assert.throws(()=>guestPayloadV257('with_students',501));
 });
 test('both registration choices reuse the original device, time and five illustrated netiquette steps',()=>{
  const page=read('src/pages/public/InvitationPageV257.js'),guide=read('src/lib/netiquetteGuideV145.js');
@@ -24,3 +25,4 @@ test('guest access is isolated and host approval gates Zoom and chart; capacity 
  assert.match(sql,/WHERE r.teacher_id=tid AND a.id<>p_offer/);
  assert.match(read('src/pages/teacher/TeacherOperationsV248.js'),/Import previous student list/);
 });
+
