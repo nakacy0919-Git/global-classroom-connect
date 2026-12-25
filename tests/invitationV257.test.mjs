@@ -15,7 +15,7 @@ test('guest may submit without student names; facilitator only never consumes st
 });
 test('both registration choices reuse the original device, time and five illustrated netiquette steps',()=>{
  const page=read('src/pages/public/InvitationPageV257.js'),guide=read('src/lib/netiquetteGuideV145.js');
- for(const feature of ['Use my GCC account','Guest registration','deviceRequirementMarkupV158','bindTimeConfirmationV160','netiquetteGuideMarkupV145','bindNetiquetteGuideV145','Review your registration','Your session ticket','Copy private edit link'])assert.ok(page.includes(feature),feature);
+ for(const feature of ['Use my GCC account','Guest registration','deviceRequirementMarkupV158','bindTimeConfirmationV160','netiquetteGuideMarkupV145','bindNetiquetteGuideV145','Review your registration','Registration submitted','Copy session link','Open session overview'])assert.ok(page.includes(feature),feature);
  assert.match(guide,/desktop-\$\{number\}\.webp/);assert.match(guide,/I understand — Continue registration/);
  for(let i=1;i<=5;i++)assert.ok(fs.existsSync(new URL('../public/assets/netiquette/desktop-0'+i+'.webp',import.meta.url)));
 });

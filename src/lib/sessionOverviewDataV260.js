@@ -4,6 +4,6 @@ export function sessionZonesV260(countries,master){
 }
 export function overviewRoomsV260(data){
  return Array.from({length:Math.max(0,Number(data.room_count)||0)},(_,i)=>({
-  room:i+1,students:(data.chart||[]).filter(x=>Number(x.room)===i+1),facilitators:(data.facilitators||[]).filter(x=>Number(x.room)===i+1)
+  room:i+1,students:(data.public_view?data.student_groups||[]:data.chart||[]).filter(x=>Number(x.room)===i+1),facilitators:(data.facilitators||[]).filter(x=>Number(x.room)===i+1)
  }));
 }
