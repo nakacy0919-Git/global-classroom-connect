@@ -22,3 +22,50 @@
 .gcc257 .gcc261-result{font-weight:750;color:#186557}
 @media(min-width:940px){.gcc257-shell:has(.gcc261-overview-screen){max-width:1360px}}
 @media(max-width:650px){.gcc257 .gcc261-lookup-fields{grid-template-columns:1fr}.gcc257 .gcc261-lookup-fields button{width:100%}}
+
+
+/* Session access: the three actions remain visible before any flyer or long chart. */
+.gcc257-shell:has(.gcc264-home){max-width:1180px}
+.gcc264-home{gap:clamp(10px,1.5vw,16px)}
+.gcc264-quick{display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:10px;min-width:0}
+.gcc264-action{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:15px;border:1px solid #c9ded9;border-radius:13px;background:#f7faf9}
+.gcc264-action h3{margin:0;color:#174e50;font-size:1.08rem;line-height:1.2}
+.gcc264-action-note{margin:0;font-size:.85rem;color:#45636a;line-height:1.4}
+.gcc264-action .gcc264-action-note{flex:1}
+.gcc264-action-buttons{display:grid;gap:6px}
+.gcc264-action .gcc257-primary,.gcc264-action .gcc257-secondary{width:100%;min-height:44px;line-height:1.25}
+.gcc264-meeting{background:#eef5ff;border-color:#b5cce9}
+.gcc264-meeting h3{color:#163e70}
+.gcc264-meeting .gcc257-primary{background:#175db5;border-color:#175db5;color:white}
+.gcc264-meeting .gcc257-primary:hover{background:#124b94;border-color:#124b94}
+.gcc264-utilities{justify-content:flex-start}
+.gcc264-utilities button{min-height:36px;font-size:.82rem}
+.gcc264-access-status{margin:0;padding:9px 12px;border-radius:8px;background:#fff1e2;color:#794b1a;font-weight:700;font-size:.9rem}
+.gcc264-access-status.approved{background:#e5f5eb;color:#1d6545}
+.gcc264-chart{padding-top:10px;border-top:1px solid #d5e5df;scroll-margin-top:15px;min-width:0}
+.gcc264-chart:focus-visible,.gcc264-registration summary:focus-visible{outline:2px solid #2c8b80;outline-offset:3px}
+.gcc264-chart h2{font-size:1.35rem;color:#234650}
+.gcc264-chart .gcc260-room-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+.gcc264-chart .gcc260-room{padding:10px;gap:6px}
+.gcc264-chart .gcc260-room h4{font-size:1rem}
+.gcc264-chart .gcc260-person{font-size:.86rem}
+.gcc264-chart .gcc261-lookup{padding:12px}
+.gcc264-chart .gcc261-result{padding:8px 10px;border-radius:7px;background:#dcefe7;font-size:1.05rem}
+.gcc264-registration,.gcc264-session-summary{padding:12px;border:1px solid #c9ded9;border-radius:12px;background:#f8fbfa;scroll-margin-top:12px}
+.gcc264-registration>summary,.gcc264-session-summary>summary{font-weight:750;cursor:pointer;color:#245560}
+.gcc264-registration[open]>summary,.gcc264-session-summary[open]>summary{margin-bottom:12px}
+.gcc264-session-summary .gcc260-at-a-glance{margin-bottom:10px}
+.gcc264-my-rooms{display:grid;gap:8px;padding:12px;border:1px solid #9fcfbd;background:#edf8f2;border-radius:12px}
+.gcc264-room-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:6px}
+.gcc264-room-result{display:grid;gap:3px;background:white;border:1px solid #c1e0d3;border-radius:8px;padding:8px;overflow-wrap:anywhere}
+.gcc264-room-result strong{font-size:1.2rem;color:#125f52}
+.gcc264-room-result span{font-size:.88rem}
+@media(max-width:670px){
+ .gcc264-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .gcc264-meeting{grid-column:1/-1}
+ .gcc264-action{padding:11px;gap:6px}
+ .gcc264-action h3{font-size:1rem}
+ .gcc264-action-note{font-size:.8rem}
+ .gcc264-action .gcc257-primary,.gcc264-action .gcc257-secondary{font-size:.86rem;min-height:44px;padding:8px}
+ .gcc264-utilities button{flex:1 1 auto}
+}
