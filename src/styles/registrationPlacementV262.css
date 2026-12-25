@@ -1,0 +1,31 @@
+/* Registration desk: participation/placement health, compact editing, no nested list scroll. */
+.gcc262-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gcc262-metric{display:flex;align-items:center;gap:7px;border:1px solid #cfe3dc;background:#eef8f3;border-radius:8px;padding:6px 9px;color:#20665b;min-width:0}
+.gcc262-metric strong{font-size:1.12rem;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}.gcc262-metric span{font-size:.77rem;line-height:1.15}
+.gcc262-metric.attention{color:#8b551d;background:#fff4e2;border-color:#eed7af}
+.gcc262-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gcc262-tools button:disabled{opacity:.55;cursor:default}
+.gcc258-host .gcc262-school-list .gcc253-school-summary{grid-column:1/-1;gap:6px}
+.gcc258-host .gcc262-school-list .gcc253-school-summary select{width:auto;max-width:100%;font-size:.74rem;padding:4px 7px;min-height:30px}
+.gcc258-host .gcc253-school-choice.gcc262-school-card{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px 7px;min-height:65px;border-left:3px solid #66ad91;text-align:left}
+.gcc258-host .gcc253-school-choice.gcc262-school-card.attention{border-left-color:#db9b52}
+.gcc258-host .gcc253-school-choice.gcc262-school-card[aria-pressed=true]{border:2px solid #278c7d;border-left-width:4px;padding:5px 6px;background:#e5f5ef}
+.gcc262-card-badges{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.gcc262-chip{display:inline-flex;align-items:center;border-radius:5px;font-size:.69rem!important;font-weight:700;line-height:1.15;padding:3px 5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gcc262-chip.ok{background:#e4f4e9;color:#256747}.gcc262-chip.warn{background:#ffeece;color:#925715}
+.gcc262-contact-label{font-weight:700;color:#3c6865!important}
+.gcc262-contact-control{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding:9px;border-radius:10px;border:1px solid #c9e0d9;background:#f0f8f5;align-items:start}
+.gcc262-contact-control>strong,.gcc262-contact-warning{grid-column:1/-1}
+.gcc262-contact-control label{font-size:.74rem;color:#335d5a}.gcc262-contact-warning{color:#8a521e!important;font-size:.75rem;margin:0}
+.gcc258-host .gcc249-student-row.gcc262-student-row{grid-template-columns:minmax(65px,1fr) minmax(32px,.3fr) auto 28px;align-items:center}
+.gcc258-host .gcc249-helper-row.gcc262-helper-row{grid-template-columns:minmax(0,1fr) minmax(90px,.55fr) 28px;align-items:center}
+.gcc262-student-nav{display:flex;align-items:center;justify-content:center;gap:8px}
+.gcc262-student-nav[hidden],.gcc262-student-row[hidden],.gcc262-contact-control [hidden]{display:none!important}
+.gcc262-placement-status{font-weight:700;color:#286758;font-size:.8rem}
+@media(min-width:1450px){.gcc258-host .gcc262-school-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.gcc262-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.gcc262-metric{padding:4px 6px;gap:5px}.gcc262-metric strong{font-size:1rem}.gcc262-metric span{font-size:.68rem}.gcc262-contact-control{grid-template-columns:1fr}.gcc262-tools{gap:4px}.gcc262-tools button{flex:1 1 auto}}
+.gcc262-tools select{width:auto;min-width:150px;max-width:100%;min-height:32px;font-size:.78rem}
+.gcc258-host .gcc262-school-list .gcc253-school-summary span{font-size:.68rem}
+@media(max-width:650px){.gcc262-tools select{flex:1 1 100%}}
+.gcc262-school-pager{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px}
+.gcc262-school-pager button:disabled{opacity:.45;cursor:default}

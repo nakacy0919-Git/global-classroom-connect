@@ -5,7 +5,7 @@ const countries=['JP','TH','ID','TW','VN','IN','BD','PH','LK','MY','NP'];
 const members=Array.from({length:11},(_,i)=>({teacher_id:'teacher-'+i,school:'International School '+(i+1),teacher:'Facilitator '+(i+1),country:countries[i],is_host:i===0,participation_mode:i<8?'with_students':'facilitator_only',expected:i<8?5:0,finalized:true,students:Array.from({length:i<8?5:0},(_,j)=>({id:'student-'+i+'-'+j,name:'Student '+(i*5+j+1),grade:'10'})),helpers:[]}));
 const assignments=members.flatMap((m,i)=>m.students.map((st,j)=>({...st,student_id:st.id,teacher_id:m.teacher_id,school:m.school,country:m.country,room:(i*5+j)%10+1})));
 const facilitators=Array.from({length:19},(_,i)=>({teacher_id:'fac-'+i,teacher:'Facilitator '+(i+1),school:members[i%11].school,country:members[i%11].country,room:i%10+1}));
-const state={offer_id:id,role:'host',teacher_id:'teacher-0',title:'Vol.150 Global Classroom Official Session',starts_at:'2026-12-26T12:00:00Z',ends_at:'2026-12-26T13:00:00Z',timezone:'Asia/Tokyo',revision:1,room_count:10,members,requests:[],pairs:[],chart:assignments,published:true,facilitators,facilitator_pool:facilitators,zoom_url:'https://zoom.us/j/123456789',ready:true};
+const state={offer_id:id,role:'host',teacher_id:'teacher-0',title:'Vol.150 Global Classroom Official Session',starts_at:'2026-12-26T12:00:00Z',ends_at:'2026-12-26T13:00:00Z',timezone:'Asia/Tokyo',revision:1,room_count:10,members,requests:[],pairs:[],chart:assignments,published:true,facilitators,facilitator_pool:facilitators.map(f=>({...f,id:f.teacher_id,name:f.teacher})),zoom_url:'https://zoom.us/j/123456789',ready:true};
 window.confirm=()=>true;
 try{
  dialog.showModal();await mountTeacherOperationsV248(root,{id,admin:true,tab:'register'},{rpc:async()=>structuredClone(state)});
@@ -13,7 +13,7 @@ try{
  const pane=()=>root.querySelector('.gcc255-stage-content');
  const frame=dialog.getBoundingClientRect();
  assert(innerWidth<651||frame.width>=innerWidth-32,'Wide desktop dialog');
- assert(root.querySelectorAll('.gcc253-school-choice').length===11,'All schools');
+ assert(root.querySelectorAll('.gcc253-school-choice').length>0&&root.textContent.includes('Schools / contacts (11)'),'Schools and pagination total');
  assert(innerWidth<651||getComputedStyle(root.querySelector('.gcc258-school-picker')).display==='none','Hide redundant desktop selector');
  assert(innerWidth<651||getComputedStyle(root.querySelector('.gcc253-school-list')).overflowY==='visible','No nested school scroll');
  const view=new URLSearchParams(location.search).get('view')||'rooms';
