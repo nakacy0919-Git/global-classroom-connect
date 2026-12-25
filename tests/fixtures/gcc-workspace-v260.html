@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div class="gcc-v8-host"><dialog class="gcc-v167-dialog gcc255-teacher-dialog"><header class="gcc-v167-dialog-top"><h2 class="gcc-v167-dialog-heading">Session workspace</h2><button class="gcc-v167-close">Close</button></header><main id="workspace" class="gct-portal gcc255-teacher-content"></main></dialog></div><script type="module">
+import '/src/styles/global.css';import '/src/styles/sessionDialogV167.css';import '/src/styles/teacherSelfService.css';import {mountTeacherOperationsV248} from '/src/pages/teacher/TeacherOperationsV248.js';import {renderSessionOverviewV260} from '/src/lib/sessionOverviewV260.js';
+const id='30000000-0000-0000-0000-000000000001',root=document.querySelector('#workspace'),dialog=document.querySelector('dialog'),assert=(ok,m)=>{if(!ok)throw Error(m)};
+const countries=['JP','TH','ID','TW','VN','IN','BD','PH','LK','MY','NP'];
+const members=Array.from({length:11},(_,i)=>({teacher_id:'teacher-'+i,school:'International School '+(i+1),teacher:'Facilitator '+(i+1),country:countries[i],is_host:i===0,participation_mode:i<8?'with_students':'facilitator_only',expected:i<8?5:0,finalized:true,students:Array.from({length:i<8?5:0},(_,j)=>({id:'student-'+i+'-'+j,name:'Student '+(i*5+j+1),grade:'10'})),helpers:[]}));
+const assignments=members.flatMap((m,i)=>m.students.map((st,j)=>({...st,student_id:st.id,teacher_id:m.teacher_id,school:m.school,country:m.country,room:(i*5+j)%10+1})));
+const facilitators=Array.from({length:19},(_,i)=>({teacher_id:'fac-'+i,teacher:'Facilitator '+(i+1),school:members[i%11].school,country:members[i%11].country,room:i%10+1}));
+const state={offer_id:id,role:'host',teacher_id:'teacher-0',title:'Vol.150 Global Classroom Official Session',starts_at:'2026-12-26T12:00:00Z',ends_at:'2026-12-26T13:00:00Z',timezone:'Asia/Tokyo',revision:1,room_count:10,members,requests:[],pairs:[],chart:assignments,published:true,facilitators,facilitator_pool:facilitators,zoom_url:'https://zoom.us/j/123456789',ready:true};
+window.confirm=()=>true;
+try{
+ dialog.showModal();await mountTeacherOperationsV248(root,{id,admin:true,tab:'register'},{rpc:async()=>structuredClone(state)});
+ const choose=(sel,text)=>{const b=[...root.querySelectorAll(sel)].find(b=>(b.getAttribute('aria-label')||b.textContent).includes(text));assert(b,'Missing '+text);b.click()};
+ const pane=()=>root.querySelector('.gcc255-stage-content');
+ const frame=dialog.getBoundingClientRect();
+ assert(innerWidth<651||frame.width>=innerWidth-32,'Wide desktop dialog');
+ assert(root.querySelectorAll('.gcc253-school-choice').length===11,'All schools');
+ assert(innerWidth<651||getComputedStyle(root.querySelector('.gcc258-school-picker')).display==='none','Hide redundant desktop selector');
+ assert(innerWidth<651||getComputedStyle(root.querySelector('.gcc253-school-list')).overflowY==='visible','No nested school scroll');
+ const view=new URLSearchParams(location.search).get('view')||'rooms';
+ if(view==='registrations'){/* leave roster visible */}
+ else if(view==='publish'){choose('.gcc249-step','Share final plan');assert(root.querySelector('.gcc248-share input[readonly]').value.endsWith('#/j/'+id.replaceAll('-','').slice(0,12)),'One link');}
+ else if(view==='participant'){dialog.close();const overview=document.createElement('main');document.body.append(overview);renderSessionOverviewV260(overview,{...state,school_count:11,student_count:40,facilitator_count:19,countries,approved:true,chart:assignments.map((a,i)=>({...a,own:i<5})),facilitators:facilitators.map(f=>({...f,name:f.teacher,own:false}))},{getCountries:async()=>[{code:'JP',name:'Japan',zones:['Asia/Tokyo']}]});assert(overview.querySelectorAll('.gcc260-room').length===10,'full published chart');overview.querySelector('.gcc260-tools button').click();assert([...overview.querySelectorAll('.gcc260-room')].filter(x=>!x.hidden).length===5,'school filter');overview.querySelector('.gcc260-tools button').click();overview.querySelector('details').open=true;}
+ else{choose('.gcc249-step','Arrange rooms');choose('.gcc255-subtab','Room chart');assert(root.querySelectorAll('.gcc258-room').length===10,'10 rooms');assert(root.querySelectorAll('.gcc258-student-row').length===40,'40 students');assert(root.querySelectorAll('.gcc258-facilitator').length===19,'19 facilitators');}
+ if(dialog.open){const p=pane();assert(p.clientHeight>frame.height*.55,'Main workspace has majority of viewport');assert(root.querySelector('.gcc258-bottom-nav').getBoundingClientRect().bottom<=frame.bottom+1,'Navigation visible');document.body.dataset.contentHeight=p.clientHeight;document.body.dataset.scrollHeight=p.scrollHeight;document.body.dataset.dialogWidth=frame.width;}
+ document.body.dataset.result='pass';
+}catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p);}
+</script></body></html>

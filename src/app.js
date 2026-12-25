@@ -3458,7 +3458,7 @@ export async function renderApp() {
       const params=new URLSearchParams(window.location.hash.split('?')[1]||'');
       const offer=params.get('offer')||'';
       if(route==='teacher-portal'&&requested==='operate'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(offer)){
-       if(params.get('tab')!=='chart'&&params.get('account')!=='1'){window.location.hash=invitationHashV257(offer);return;}
+       if(params.get('account')!=='1'){window.location.hash=invitationHashV257(offer);return;}
        window.location.hash='#/teacher-access?next=operate&offer='+encodeURIComponent(offer)+'&tab='+(params.get('tab')==='chart'?'chart':'register');return;
       }
       const shared=params.get('session')||'';

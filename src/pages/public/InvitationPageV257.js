@@ -1,5 +1,5 @@
 import {invitationParamsV257,privateGuestHashV257,guestTokenV257,guestPayloadV257,localDateV257} from '../../lib/invitationV257.js';
-import {publicInvitationV257,guestRegistrationV257} from '../../services/invitationV257.js';
+import {publicInvitationV257,guestRegistrationV257,participantOverviewV260} from '../../services/invitationV257.js';
 import {operationsHashV248,parseRosterV248} from '../../lib/teacherOperationsV248.js';
 import {PARTICIPATION_V256,modeLabelV256,hasStudentsV259} from '../../lib/participationV256.js';
 import {deviceRequirementMarkupV158,bindDeviceRequirementV158} from '../../lib/registrationDeviceGateV158.js';
@@ -7,6 +7,7 @@ import {timeConfirmationMarkupV160,bindTimeConfirmationV160} from '../../lib/reg
 import {netiquetteGuideMarkupV145,bindNetiquetteGuideV145} from '../../lib/netiquetteGuideV145.js';
 import '../../styles/netiquetteGuideV145.css';
 import '../../styles/invitationV257.css';
+import {renderSessionOverviewV260} from '../../lib/sessionOverviewV260.js';
 import logo from '../../assets/gcc-v119-official.webp';
 const el=(tag,cls='',str='')=>{const x=document.createElement(tag);x.className=cls;x.textContent=str;return x;};
 const label=(title,input)=>{const x=el('label','',title);x.append(input);return x;};
@@ -29,6 +30,8 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
  const ticketLink=()=>location.origin+location.pathname+privateGuestHashV257(params.code,token);
  const copy=async(value)=>{try{await navigator.clipboard.writeText(value);say('Copied.');}catch{const x=el('input');x.value=value;x.readOnly=true;status.after(x);x.focus();x.select();say('Select and copy the link.');}};
  const loadGuest=async()=>{guest=await registration(params.code,token,'read',{});showTicket();};
+ const savedTicketKey=()=> 'gcc260-ticket-'+params.code;
+ const savedTicket=()=>{try{const t=localStorage.getItem(savedTicketKey());return /^[a-f0-9]{64}$/.test(t||'')?t:null;}catch{return null;}};
  function showWelcome(){
   const section=el('section','gcc257-screen');section.append(header('Join the session'),el('h2','gcc257-session-title',session.title),dateInfo());
   const flyer=safeHttps(session.flyer_url);if(flyer){const img=el('img','gcc257-flyer');img.src=flyer;img.alt='Session flyer';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();section.append(img);}
@@ -37,10 +40,13 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   options.append(option('Use my GCC account','Register your school as a facilitator, with students, or for students only. Reuse your previous lists. New accounts require approval; reopen this link after activation.','Continue with GCC',()=>session.can_apply?showDevice('account'):openAccount(),true),
    option('Guest registration','Join without an account as a facilitator, teacher with students, or students only. Keep your private ticket link to edit your registration.','Register as guest',()=>{if(!session.can_apply)throw Error('New registration is closed. Reopen your private ticket.');showDevice('guest');}));
   section.append(options);
-  section.append(el('p','gcc257-note','Already registered? Sign in with your GCC account or reopen the private link from your guest ticket.'));
+  const revisit=el('article','gcc257-option');revisit.append(el('h3','','Already registered?'),el('p','','Check the latest participant counts, local time, Zoom and published breakout rooms.'),btn('Open my session overview',()=>openAccount('chart'),true));
+  if(savedTicket())revisit.append(btn('Open saved guest ticket',async()=>{token=savedTicket();history.replaceState(null,'',privateGuestHashV257(params.code,token));await loadGuest();}),btn('Forget saved guest ticket',()=>{localStorage.removeItem(savedTicketKey());showWelcome();}));
+  const lookup=el('details','gcc257-bulk');lookup.append(el('summary','','Open a private guest ticket'));const privateLink=field('url','','Paste your private ticket link',2000);lookup.append(privateLink,btn('Open ticket',async()=>{let u;try{u=new URL(privateLink.value);}catch{throw Error('Paste the full private ticket link.');}const p=invitationParamsV257(u.hash);if(u.origin!==location.origin||p?.code!==params.code||!p?.token)throw Error('This ticket is not for this session.');token=p.token;history.replaceState(null,'',privateGuestHashV257(params.code,token));await loadGuest();}));
+  revisit.append(lookup);section.insertBefore(revisit,options);
   place(section);
  }
- function openAccount(){location.hash=operationsHashV248(session.id)+'&account=1';}
+ function openAccount(tab='register'){location.hash=operationsHashV248(session.id,tab)+'&account=1';}
  function showDevice(choice){
   const section=el('section','gcc257-screen');
   section.innerHTML=deviceRequirementMarkupV158()+'<div id="gcc158-register-form" hidden>'+timeConfirmationMarkupV160()+netiquetteGuideMarkupV145({registration:true})+'<section id="gcc-v145-room-access" hidden></section></div>';
@@ -103,7 +109,7 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   const info=el('div','gcc257-ticket-data');
   for(const [k,v] of [['Registrant / contact',draft.teacher],['School',flag(draft.country)+' '+draft.school],['Participation',modeLabelV256(draft.participation_mode)],['Student places',draft.expected],['Names entered',draft.students.length]])info.append(row(k,v));
   section.append(info);if(draft.participation_mode==='students_only')section.append(el('p','gcc257-note','Students will be registered under this school. No adult facilitator will be assigned.'));if(draft.students.length){const names=el('details','gcc257-bulk');names.append(el('summary','','Check student names'));for(const st of draft.students)names.append(el('p','',st.name+(st.grade?' · '+st.grade:'')));section.append(names);}
-  const ack=field('checkbox');const ackLabel=el('label','gcc257-ack');ackLabel.append(ack,el('span','','I confirm these details and have permission from my school and, where required, a parent or guardian, to share student display names with the session host.'));
+  const ack=field('checkbox');const ackLabel=el('label','gcc257-ack');ackLabel.append(ack,el('span','','I confirm these details and have permission from my school and, where required, a parent or guardian, to share student display names with the host and approved registered participants in the published breakout room chart.'));
   section.append(ackLabel,el('p','gcc257-note','Guest registrations require host approval. Save your private ticket link — no GCC account or email verification is required.'));
   section.append(actions(btn('← Back',()=>showRoster(false)),btn('Submit registration ✓',async()=>{
    if(!ack.checked)throw Error('Confirm the registration details first.');if(!token)token=guestTokenV257();
@@ -113,7 +119,7 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   },true)));place(section);
  }
  function showTicket(){
-  const section=el('section','gcc257-screen');section.append(header('Your session ticket','Private registration'));
+  const section=el('section','gcc257-screen gcc260-ticket-screen');section.append(header('Your session ticket',guest.status==='approved'?'✓ Approved · Private registration':guest.status==='declined'?'Registration declined':'Awaiting host approval · Private registration'));
   const ticket=el('article','gcc257-ticket'),state=el('span','gcc257-ticket-status '+guest.status,guest.status==='approved'?'✓ Approved':guest.status==='declined'?'Registration declined':'Awaiting host approval');
   ticket.append(state,el('h2','',session.title),dateInfo(),el('p','gcc257-note','Host time: '+localDateV257(session.starts_at,session.timezone)+' · '+session.timezone));
   const data=el('div','gcc257-ticket-data');for(const [k,v] of [['Registrant / contact',guest.teacher],['School',flag(guest.country)+' '+guest.school],['Participation',modeLabelV256(guest.participation_mode)],['Students registered',guest.students.length],['Ticket reference',guest.id.slice(0,8).toUpperCase()]])data.append(row(k,v));ticket.append(data);
@@ -122,10 +128,16 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
    for(const r of [...(guest.facilitator_rooms||[]),...(guest.student_rooms||[])])ticket.append(row(r.name,'Room '+r.room));
    if(guest.facilitator_room_students?.length){const assigned=el('details','gcc257-bulk');assigned.append(el('summary','','Students in my breakout room'));for(const r of guest.facilitator_room_students)assigned.append(row(flag(r.country)+' '+r.name+' · '+r.school,'Room '+r.room));ticket.append(assigned);}
   }else ticket.append(el('p','gcc257-note',guest.status==='approved'?'Your Zoom link and room assignments will appear when the host publishes the plan.':'Your Zoom link is not available until the host approves your registration and publishes the plan.'));
-  section.append(ticket);
+  const privateDetails=el('details','gcc257-bulk');privateDetails.append(el('summary','','My registration details'),ticket);
+  if(guest.status!=='declined'){const overview=el('section','gcc260-overview');overview.append(el('p','','Loading session overview…'));section.append(overview);
+   if(registration===guestRegistrationV257)participantOverviewV260(params.code,token).then(data=>{if(overview.isConnected)renderSessionOverviewV260(overview,data);}).catch(()=>{if(overview.isConnected){overview.replaceChildren(el('p','gcc257-note','Session overview unavailable. Refresh your ticket to try again.'));privateDetails.open=true;}});
+   else {overview.remove();privateDetails.open=true;}
+  }
+  if(guest.status==='declined')privateDetails.open=true;section.append(privateDetails);
   section.append(el('p','gcc257-private-note','Save this private edit link somewhere safe. Anyone with the link can manage this registration. Do not share it with anyone outside your registration.'));
   const controls=[btn('Copy private edit link',()=>copy(ticketLink()),true),btn('Refresh ticket',loadGuest),btn('Print ticket',()=>window.print())];if(guest.status!=='declined')controls.splice(1,0,btn('Edit registration',()=>showRoster(true)));
-  section.append(actions(...controls));place(section);
+  if(guest.status!=='declined')controls.push(btn(savedTicket()===token?'Forget ticket on this device':'Remember ticket on this device',()=>{if(savedTicket()===token)localStorage.removeItem(savedTicketKey());else{if(!confirm('Remember your private edit link on this device? Do not use this on a shared computer.'))return;localStorage.setItem(savedTicketKey(),token);}showTicket();}));
+  section.insertBefore(actions(...controls),section.children[1]);place(section);
  }
  try{
   if(!params||params.invalidToken)throw Error('Invalid session link. Ask your host for the registration link.');

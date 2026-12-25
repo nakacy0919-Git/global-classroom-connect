@@ -1,0 +1,48 @@
+import {hostFlagV255} from './hostFlagV255.js';
+import {timeRangeV112,viewerZoneV112} from './sessionTimeV112.js';
+import '../styles/sessionWorkspaceV260.css';
+const el=(tag,cls='',txt='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n;};
+import {sessionZonesV260,overviewRoomsV260} from './sessionOverviewDataV260.js';
+const safeZoom=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='zoom.us'||u.hostname.endsWith('.zoom.us'))?u.href:null}catch{return null}};
+const time=(data,zone)=>{try{return timeRangeV112(data.starts_at,data.ends_at,zone)}catch{return 'Time unavailable'}};
+export function renderSessionOverviewV260(root,data,{getCountries=async()=>{const r=await fetch('/country-master.json');if(!r.ok)throw Error('Country list unavailable');return (await r.json()).countries;}}={}){
+ root.replaceChildren();root.classList.add('gcc260-overview');
+ const approved=data.approved!==false;
+ root.append(el('h2','','Session overview'),el('p','gcc260-muted',data.title||''));
+ const atAGlance=el('div','gcc260-at-a-glance'),schedule=el('div','gcc260-schedule');
+ for(const [caption,zone] of [['Your local time',viewerZoneV112()],['Host time',data.timezone||'Asia/Tokyo']]){
+  const box=el('div');box.append(el('small','',caption),el('strong','',time(data,zone)),el('small','',zone));schedule.append(box);
+ }atAGlance.append(schedule);
+ const stats=el('div','gcc260-summary');
+ for(const [caption,value] of [['Schools',data.school_count],['Registered students',data.student_count],['Facilitators',data.facilitator_count],['Rooms',data.room_count]]){
+  const b=el('div');b.append(el('strong','',String(value??'—')),el('small','',caption));stats.append(b);
+ }atAGlance.append(stats);root.append(atAGlance);
+ const world=el('details'),worldGrid=el('div','gcc260-world');world.append(el('summary','','Start and end times by participating country'),worldGrid);root.append(world);
+ worldGrid.append(el('p','gcc260-muted','Loading country time zones…'));
+ getCountries().then(master=>{
+  if(!worldGrid.isConnected)return;worldGrid.replaceChildren();
+  const zones=sessionZonesV260(data.countries,master);
+  for(const item of zones){const card=el('div','gcc260-zone'),name=el('strong');name.append(hostFlagV255(item.country,item.code),el('span','',item.country));card.append(name,el('span','',time(data,item.zone)),el('small','',item.zone));worldGrid.append(card);}
+  const resolved=new Set(zones.map(z=>z.code));const unknown=(data.countries||[]).filter(c=>!resolved.has(String(c).toUpperCase()));
+  if(unknown.length)worldGrid.append(el('p','gcc260-muted','Time zone not listed for '+unknown.join(', ')+'. Confirm with your school.'));
+  if(!zones.length&&!unknown.length)worldGrid.append(el('p','gcc260-muted','No country time zones yet.'));
+ }).catch(()=>{worldGrid.replaceChildren(el('p','gcc260-muted','Country time zones unavailable. Use your local time above.'));});
+ if(!data.published||!approved){root.append(el('p','gcc260-muted',approved?'The host has not published the room chart yet. Refresh this page for updates.':'Awaiting host approval. Room assignments and the Zoom link are available after approval and publication.'));return;}
+ const zoom=safeZoom(data.zoom_url);
+ const heading=el('h3','','Breakout rooms'),tools=el('div','gcc260-tools'),search=el('input');
+ if(zoom){const join=el('a','gcc260-join','Join Zoom meeting ↗');join.href=zoom;join.target='_blank';join.rel='noopener noreferrer';tools.append(join);}search.type='search';search.placeholder='Find a name, school or room';search.setAttribute('aria-label','Find a name, school or room');
+ const own=el('button','gcc257-secondary','My school only');own.type='button';own.setAttribute('aria-pressed','false');tools.append(search,own);
+ root.append(heading,el('p','gcc260-muted','Green: facilitators · Blue: students · Outlined: your registration'),tools);
+ const grid=el('div','gcc260-room-grid'),rooms=overviewRoomsV260(data),feedback=el('p','gcc260-muted');feedback.hidden=true;root.append(feedback,grid);
+ let ownOnly=false;
+ for(const room of rooms){
+  const card=el('section','gcc260-room'),header=el('h4','','Room '+room.room);header.append(el('small','',room.facilitators.length+' F · '+room.students.length+' S'));card.append(header);
+  for(const [role,people] of [['facilitator',room.facilitators],['student',room.students]])for(const person of people){
+   const p=el('div','gcc260-person '+role+(person.own?' own':''));p.title=[person.name||person.teacher,person.school].filter(Boolean).join(' · ');p.append(el('strong','',person.name||person.teacher||''));const school=el('small');if(person.country)school.append(hostFlagV255(person.country));school.append(el('span','',person.school||''));p.append(school);card.append(p);
+  }
+  if(!room.students.length&&!room.facilitators.length)card.append(el('p','gcc260-muted','No assignments'));
+  card.dataset.own=String([...room.students,...room.facilitators].some(p=>p.own));grid.append(card);
+ }
+ const filter=()=>{const q=search.value.trim().toLocaleLowerCase();let visible=0;for(const c of grid.children){c.hidden=(ownOnly&&c.dataset.own!=='true')||!c.textContent.toLocaleLowerCase().includes(q);if(!c.hidden)visible++;}feedback.hidden=visible!==0;feedback.textContent='No matching rooms.';};
+ search.oninput=filter;own.onclick=()=>{ownOnly=!ownOnly;own.setAttribute('aria-pressed',String(ownOnly));own.textContent=ownOnly?'All rooms':'My school only';filter();};
+}

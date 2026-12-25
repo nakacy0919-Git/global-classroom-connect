@@ -7,3 +7,4 @@ async function rpc(name,args){
 export const publicInvitationV257=code=>rpc('gcc_v257_invitation',{p_code:code});
 export const guestRegistrationV257=(code,token,action='read',data={})=>rpc('gcc_v257_guest_registration',{p_code:code,p_token:token,p_action:action,p_data:data});
 export const previousRosterV257=id=>rpc('gcc_v257_previous_roster',{p_offer:id});
+export const participantOverviewV260=(code,token=null)=>rpc('gcc_v260_participant_overview',{p_code:code,p_token:token});
