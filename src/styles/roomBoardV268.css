@@ -99,3 +99,20 @@
 }
 @media(max-height:570px){.gcc268-fullscreen .gcc268-dock-grid{max-height:82px}.gcc268-fullscreen .gcc266-board-hint,.gcc268-fullscreen .gcc258-chart-legend{display:none}}
 .gcc266-board-toolbar .gcc258-change-note:empty{display:none}
+/* On desktop, the full-screen compact overview uses the dock instead of
+   repeating a room dropdown 110 times. Detailed view retains every dropdown. */
+@media(min-width:1280px){
+ .gcc258-host.gcc255-operation-body .gcc268-fullscreen[open] .gcc266-board.gcc268-compact{padding:6px;gap:3px}
+ .gcc268-fullscreen .gcc268-compact .gcc266-board-toolbar{gap:4px;padding:5px 7px}
+ .gcc268-fullscreen .gcc268-compact .gcc266-board-hint,.gcc268-fullscreen .gcc268-compact .gcc258-chart-legend{display:none}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room{padding:3px;gap:1px}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc266-person-row{grid-template-columns:minmax(0,1fr);gap:0;position:relative}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc266-person-row select{display:none}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc258-person-badge{min-height:20px;padding:1px 3px;gap:3px}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc258-avatar{width:16px;height:16px;flex-basis:16px}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc266-person-row:has(.gcc266-fixed-pair) .gcc258-person-badge{padding-right:20px}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc266-fixed-pair{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:0;padding:0;background:none;border:0;line-height:1}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc266-fixed-pair::after{content:"🔗";font-size:10px}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc266-room-title{min-height:20px!important;padding:0 2px}
+ .gcc258-host .gcc268-fullscreen .gcc268-compact .gcc258-room .gcc258-room-count{padding:2px 4px;font-size:.66rem}
+}

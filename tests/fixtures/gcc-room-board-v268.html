@@ -24,7 +24,7 @@ try{
  assert(q('.gcc266-board').classList.contains('gcc268-compact'),'compact default');
  const canvas=q('.gcc268-canvas'),dock=q('.gcc268-room-dock'),before=dock.getBoundingClientRect().top;
  assert(canvas.clientHeight>90,'room board has a usable scroll area');
- if(innerWidth>=1280&&innerHeight>=800){assert(qa('.gcc266-room-target').length===18,'18 cards');assert(room(18).getBoundingClientRect().bottom<=canvas.getBoundingClientRect().bottom+8,'all 18 rooms fit in the desktop viewport');}
+ if(innerWidth>=1280&&innerHeight>=800){assert(qa('.gcc266-room-target').length===18,'18 cards');assert(room(18).getBoundingClientRect().bottom<=canvas.getBoundingClientRect().bottom+8,'all 18 rooms fit in the desktop viewport: canvas '+canvas.clientHeight+'px, chart '+q('.gcc258-room-grid').getBoundingClientRect().height+'px, room18 bottom '+room(18).getBoundingClientRect().bottom+', canvas bottom '+canvas.getBoundingClientRect().bottom);}
  canvas.scrollTop=canvas.scrollHeight;assert(Math.abs(dock.getBoundingClientRect().top-before)<2,'navigator stays visible while scrolling');
  canvas.scrollTop=0;
  // Room 1 to Room 18 directly via the navigator (without scrolling).

@@ -429,7 +429,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   const canvas=el('div','gcc268-canvas');
   const dock=el('div','gcc268-room-dock'),dockGrid=el('div','gcc268-dock-grid'),dockHeader=el('div','gcc268-dock-head');
   const dockInfo=el('span','gcc268-dock-info');
-  dockHeader.append(el('strong','','Room navigator'),dockInfo);dock.append(dockHeader,dockGrid);
+  dockHeader.append(el('strong','','Room navigator · drop or tap a room'),dockInfo);dock.append(dockHeader,dockGrid);
   const localStatus=el('p','gcc268-board-status');localStatus.hidden=true;localStatus.setAttribute('role','status');
   const roomButtons=new Map();
   const currentScroller=()=>fullscreen.open?canvas:p.closest('.gcc255-stage-content')||document.scrollingElement;
@@ -515,7 +515,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    const data={role,id,name};
    if(edit)bindDrag(badge,data);
    row.append(badge);
-   if(role==='student'&&pairMap.has(id))row.append(el('span','gcc249-state gcc266-fixed-pair','🔗 Fixed pair'));
+   if(role==='student'&&pairMap.has(id)){const pair=el('span','gcc249-state gcc266-fixed-pair','🔗 Fixed pair');pair.title='Fixed pair — moved together';row.append(pair);}
    if(edit){
     const picker=select([...(from?[]:[['','Room']]),...choices.map(([n])=>[n,String(n)])],from||'');
     picker.setAttribute('aria-label','Room for '+name);picker.dataset.movePicker=id;picker.dataset.moveRole=role;picker.title='Move '+name+' to another room';
