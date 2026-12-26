@@ -368,6 +368,13 @@ Meet Our Global Team | 世界のGCCチーム
 Teachers welcoming classrooms across borders. Get to know the educators volunteering to make Global Classroom sessions happen. | 国境を越えて教室をつなぐ先生たちをご紹介します。国際交流を支える仲間に出会いましょう。
 + I'd love to help! | ＋ 私も協力したい！
 All volunteers | すべてのボランティア
+All educators | すべての先生
+GCC teachers | GCCの先生
+GCC Teacher | GCCの先生
+Meet verified GCC educators across the world, including our volunteers and session hosts. | 世界のGCC認証済みの先生、ファシリテーターやセッションホストをご紹介します。
+Share your teacher profile to appear in the Global Team gallery. Photos and introductions are optional. | 先生プロフィールを公開するとGCCチーム一覧に表示されます。写真と自己紹介は任意です。
+Add profile details (optional) → | プロフィール情報を追加（任意） →
+To appear in the gallery, only your verified teacher profile and sharing consent are required. A photo, introduction and website are optional. Email addresses and private availability notes are never displayed. Registration does not grant Host Admin access. | 認証済みの先生プロフィールと公開同意があれば一覧に掲載されます。写真・自己紹介・ウェブサイトは任意です。メールアドレスや非公開の活動メモは表示されません。管理者権限は付与されません。
 Facilitators | ファシリテーター
 GC session hosts | GCセッションホスト
 Find a teacher | 先生を探す
@@ -482,6 +489,7 @@ Return to GCC home | GCCホームへ戻る
 Choose how to access GCC | GCCへのアクセス方法を選ぶ
 Tell other teachers about your teaching and interests | 教え方や関心のあることをほかの先生に紹介しましょう
 GLOBAL CLASSROOM · VOLUNTEER TEAM | GCC · ボランティアチーム
+GLOBAL CLASSROOM · GLOBAL TEAM | GCC · グローバルチーム
 JOIN THE GLOBAL CLASSROOM TEAM | グローバルクラスルームのチームに参加
 STEP 1 OF 3 | ステップ1 / 3
 STEP 2 OF 3 | ステップ2 / 3

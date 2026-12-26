@@ -6,7 +6,7 @@ import {prepareSuccessChime,showSuccessCelebration} from '../../lib/successCeleb
 import {myTeacherProfileV116,saveTeacherProfileV116} from '../../services/teacherNetworkV116.js';
 
 export function volunteerMarkupV117(){return `<div class="gcc117-volunteer gcc123-volunteer">
- <header class="gcc123-header"><a href="#/welcome" class="gcc123-home">← Global Classroom Connect</a><span>GLOBAL CLASSROOM · VOLUNTEER TEAM</span><div class="gcc123-account"><button id="gcc123-profile" type="button">My profile</button><button id="gcc123-logout" type="button">Sign out</button></div></header>
+ <header class="gcc123-header"><a href="#/welcome" class="gcc123-home">← Global Classroom Connect</a><span>GLOBAL CLASSROOM · GLOBAL TEAM</span><div class="gcc123-account"><button id="gcc123-profile" type="button">My profile</button><button id="gcc123-logout" type="button">Sign out</button></div></header>
  ${volunteerGalleryMarkupV122()}
  <section id="gcc122-join-form" class="gcc123-modal" role="dialog" aria-modal="true" aria-labelledby="gcc123-title" hidden>
   <div class="gcc123-backdrop" data-gcc123-dismiss></div>
@@ -24,8 +24,8 @@ export function volunteerMarkupV117(){return `<div class="gcc117-volunteer gcc12
     <section data-gcc123-step="2" class="gcc123-step" hidden><div class="gcc123-step-icon">✨</div><p class="gcc123-step-num">STEP 3 OF 3</p><h2>Ready to join the team?</h2><p>Your verified teacher profile will become your team card. There is no need to re-enter your name, school or face photograph.</p>
       <div class="gcc123-profile-summary" id="gcc123-profile-summary">Checking your teacher profile…</div>
       <label class="gcc123-consent"><input id="gcc123-visible" type="checkbox"><span>I agree to show my name, face photograph, school, country, introduction and social links to approved GCC teachers in the Global Team gallery.</span></label>
-      <p class="gcc123-private-note">To appear in the gallery, your profile needs a face photograph and introduction. Email addresses and private availability notes are never displayed. Registration does not grant Host Admin access.</p>
-      <button class="gcc123-edit-profile" id="gcc117-volunteer-profile" type="button" hidden>Complete my teacher profile →</button>
+      <p class="gcc123-private-note">To appear in the gallery, only your verified teacher profile and sharing consent are required. A photo, introduction and website are optional. Email addresses and private availability notes are never displayed. Registration does not grant Host Admin access.</p>
+      <button class="gcc123-edit-profile" id="gcc117-volunteer-profile" type="button" hidden>Add profile details (optional) →</button>
     </section>
     <p id="gcc117-volunteer-message" class="gcc123-message" role="alert" aria-live="polite"></p>
     <div class="gcc123-buttons"><button id="gcc123-back" type="button" class="gcc123-secondary" hidden>← Back</button><button id="gcc123-next" type="button" class="gcc123-primary">Continue →</button><button id="gcc117-volunteer-save" type="submit" class="gcc123-primary" hidden>Join the Global Team ✓</button></div>
@@ -49,7 +49,7 @@ export async function mountVolunteerV117(root,openTab){
    const school=document.createElement('span');school.textContent=[profile?.school,profile?.country_name].filter(Boolean).join(' · ');
    card.append(name,school);
    const edit=$('gcc117-volunteer-profile');edit.hidden=!missing.length;
-   if(missing.length){const warning=document.createElement('p');warning.className='gcc123-warning';warning.textContent='Complete your '+missing.join(', ')+' in My Profile before joining.';card.append(warning);}
+   if(missing.length){const warning=document.createElement('p');warning.className='gcc271-optional-note';warning.textContent='Optional: add a '+missing.join(', ')+' in My Profile at any time.';card.append(warning);}
    return missing;
  };
  function setStep(index){step=index;for(const pane of root.querySelectorAll('[data-gcc123-step]'))pane.hidden=Number(pane.dataset.gcc123Step)!==index;
@@ -59,8 +59,8 @@ export async function mountVolunteerV117(root,openTab){
  }
  function openWizard(){previousFocus=document.activeElement;modal.hidden=false;setStep(0);$('gcc123-close').focus();}
  function closeWizard(){modal.hidden=true;say('');if(previousFocus?.isConnected)previousFocus.focus();}
- // Intercept both gallery buttons before the legacy scroll-to-form behavior.
- root.addEventListener('click',event=>{if(!event.target.closest('.gcc122-join-button,.gcc122-empty-action'))return;
+ // Open the volunteer wizard from its dedicated join button.
+ root.addEventListener('click',event=>{if(!event.target.closest('.gcc122-join-button'))return;
   event.preventDefault();event.stopImmediatePropagation();openWizard();},true);
  $('gcc123-close').addEventListener('click',closeWizard);
  modal.querySelector('[data-gcc123-dismiss]').addEventListener('click',closeWizard);
@@ -79,9 +79,9 @@ export async function mountVolunteerV117(root,openTab){
   if(!$('gcc123-visible').checked)return say('Please agree to show your team profile before joining.',true);
   const button=$('gcc117-volunteer-save');button.disabled=true;
   try{
-   const missing=await refreshProfile();if(missing.length)return say('Please complete your profile first, then return to join the team.',true);
+   await refreshProfile();if(!profile?.name?.trim())return say('Your verified teacher profile could not be loaded.',true);
    if(!$('gcc117-want-facilitator').checked&&!$('gcc117-want-host').checked)return say('Please select a role.',true);
-   await saveTeacherProfileV116({name:profile.name,jobTitle:profile.job_title||'',bio:profile.bio,
+   await saveTeacherProfileV116({name:profile.name,jobTitle:profile.job_title||'',bio:profile.bio||'',
      languages:Array.isArray(profile.languages)?profile.languages:[],visible:true});
    await saveVolunteerV117({facilitator:$('gcc117-want-facilitator').checked,host:$('gcc117-want-host').checked,note:$('gcc117-volunteer-note').value.trim()});
    root.querySelector('#gcc122-country').value='';root.querySelector('#gcc122-role').value='';root.querySelector('#gcc122-query').value='';

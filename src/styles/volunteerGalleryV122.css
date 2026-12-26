@@ -227,10 +227,12 @@
 .gcc122-team .gcc133-person-open .gcc122-person-name{
   margin:1px 0 0;
   color:#193d53;
-  font-size:clamp(1.06rem,1.25vw,1.21rem);
+  font-size:clamp(1.32rem,1.75vw,1.65rem);
   font-weight:850;
   line-height:1.25;
-  letter-spacing:-.02em;
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+  word-break:normal;
 }
 .gcc122-team .gcc133-person-open .gcc122-person-school{
   margin:0;
@@ -290,4 +292,15 @@
   .gcc122-join-button{transition:none!important}
   .gcc122-team .gcc122-person:hover,
   .gcc122-team .gcc133-person-open:hover .gcc122-person-photo img{transform:none!important}
+}
+
+/* V27.1: names are the strongest information below the existing portrait. */
+.gcc122-team .gcc122-role-teacher{background:#e7f1fa;color:#315f84}
+.gcc122-team .gcc133-detail-name{font-size:clamp(1.9rem,3.55vw,2.65rem);line-height:1.16;overflow-wrap:anywhere}
+.gcc123-volunteer .gcc271-optional-note{color:#537789;font-size:.85rem;line-height:1.45;margin:4px 0 0}
+@media(max-width:610px){
+ .gcc122-team .gcc133-person-open .gcc122-person-name{font-size:clamp(1.18rem,3.6vw,1.45rem);line-height:1.24}
+}
+@media(max-width:420px){
+ .gcc122-team .gcc133-person-open .gcc122-person-name{font-size:1.48rem}
 }

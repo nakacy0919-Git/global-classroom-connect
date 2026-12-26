@@ -30,7 +30,7 @@ export function teacherProfileMarkupV153(){
      <label>Facebook<input id="gcc153-facebook" type="url" maxlength="240" placeholder="https://facebook.com/..."></label>
      <label>Other social media<input id="gcc153-other" type="url" maxlength="240" placeholder="https://..."></label>
     </div>
-    <label class="gcc153-consent"><input id="gcc153-visible" type="checkbox"><span>Share my name, school, photo, introduction and links with <strong>approved GCC teachers</strong>. Account approval does not automatically publish these details. You can turn sharing off at any time.</span></label>
+    <label class="gcc153-consent"><input id="gcc153-visible" type="checkbox"><span>Share my name, school, photo, introduction and links with <strong>approved GCC teachers</strong>. This includes the Global Team gallery. A photo and introduction are optional. Account approval does not automatically publish these details. You can turn sharing off at any time.</span></label>
     <p id="gcc153-visibility-status" role="status" aria-live="polite" class="gcc153-status"></p>
     <div class="gcc153-savebar"><button type="submit" id="gcc153-save" class="gct-primary">Save my profile ✓</button></div>
     <p id="gcc153-message" role="status" aria-live="polite" class="gcc153-status"></p>
@@ -67,8 +67,8 @@ export async function mountTeacherProfileV153(root,onNameSaved=()=>{}){
     : 'Not hidden yet. Select “Save my profile” to stop sharing your profile and photo.';
   }else if(enabled){
    status.textContent=hasPhoto
-    ? 'Visible to approved GCC teachers. Your uploaded photo can appear on session cards and in the teacher directory.'
-    : 'Visible to approved GCC teachers. Upload a photo above to show it on your sessions.';
+    ? 'Visible to approved GCC teachers, including the Global Team gallery and teacher directory.'
+    : 'Visible to approved GCC teachers and the Global Team gallery. You can add a photo later.';
   }else{
    status.textContent=hasPhoto
     ? 'Photo saved privately. Other teachers cannot see it until you enable profile sharing and save.'
