@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="app" class="gcc-v8-host"><dialog class="gcc-v167-dialog gcc255-teacher-dialog"><header class="gcc-v167-dialog-top">Session workspace</header><main id="fixture" class="gct-portal gcc255-teacher-content"></main></dialog></div><script type="module">
+import '/src/styles/global.css';import '/src/styles/sessionDialogV167.css';import '/src/styles/teacherSelfService.css';import {mountTeacherOperationsV248} from '/src/pages/teacher/TeacherOperationsV248.js';
+const assert=(truth,msg)=>{if(!truth)throw Error(msg)};
+const root=document.querySelector('#fixture'),outer=document.querySelector('dialog'),id='synthetic-session',tid='f0';
+const members=Array.from({length:25},(_,i)=>({teacher_id:'f'+i,school:'International School '+(i+1),teacher:'Teacher '+(i+1),country:'JP',expected:i<17?5:0,finalized:true,is_host:i===0,students:Array.from({length:i<17?5:0},(_,j)=>({id:'s'+(i*5+j),name:'Student '+(i*5+j+1),grade:'8'}))}));
+let state={offer_id:id,title:'Synthetic 18-room session',starts_at:'2027-01-01T00:00:00Z',ends_at:'2027-01-01T01:00:00Z',timezone:'Asia/Tokyo',role:'host',teacher_id:tid,revision:0,room_count:18,members,requests:[],messages:[],ready:true,published:true,zoom_url:'https://zoom.us/j/123456789',pairs:[['s0','s1']],facilitator_pool:members.map(m=>({id:m.teacher_id,name:m.teacher,school:m.school,country:m.country})),facilitators:members.map((m,i)=>({teacher_id:m.teacher_id,teacher:m.teacher,school:m.school,room:i%15+1})),chart:members.flatMap(m=>m.students.map((s,j)=>({...s,student_id:s.id,teacher_id:m.teacher_id,school:m.school,country:m.country,student_no:j+1,room:s.id==='s1'?1:Number(s.id.slice(1))%18+1})))};
+const rpc=async(offer,action,data)=>{assert(offer===id,'offer');if(action==='read')return structuredClone(state);assert(action==='save_room_board','unexpected operation '+action);assert(data.revision===state.revision,'revision');assert(data.plan.length===85&&data.facilitators.length===25,'complete plan');state.revision++;for(const st of state.chart)st.room=data.plan.find(p=>p.student_id===st.student_id).room;state.facilitators=data.facilitators.map(f=>({...f,teacher:members.find(m=>m.teacher_id===f.teacher_id).teacher}));return structuredClone(state);};
+const wait=()=>new Promise(r=>setTimeout(r,32)),q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];
+const click=async(s)=>{const b=q(s);assert(b,'missing '+s);b.click();await wait();};
+const shortcut=n=>q('.gcc268-room-shortcut[data-room="'+n+'"]');
+const room=n=>q('.gcc266-room-target[data-room="'+n+'"]');
+const person=id=>q('[data-move-id="'+id+'"]');
+const drag=(badge,target)=>{const dt=new DataTransfer();badge.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:dt}));target.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));assert(target.classList.contains('gcc266-drop-over'),'drop highlighted');target.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));badge.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:dt}));};
+window.confirm=()=>true;
+try{
+ outer.showModal();await mountTeacherOperationsV248(root,{id,tab:'register'},{rpc});
+ await click('.gcc249-step:nth-child(3)');
+ assert(qa('.gcc268-room-shortcut').length===18,'all rooms visible in the navigator');
+ assert(shortcut(18).classList.contains('needs-facilitator'),'uncovered room clearly identified');
+ await click('.gcc268-expand');
+ assert(q('.gcc268-fullscreen').open,'nested full screen opens');
+ const fullscreen=q('.gcc268-fullscreen'),f=fullscreen.getBoundingClientRect();
+ assert(f.width>=innerWidth-3&&f.height>=innerHeight-3,'viewport-wide and high');
+ assert(q('.gcc266-board').classList.contains('gcc268-compact'),'compact default');
+ const canvas=q('.gcc268-canvas'),dock=q('.gcc268-room-dock'),before=dock.getBoundingClientRect().top;
+ assert(canvas.clientHeight>90,'room board has a usable scroll area');
+ if(innerWidth>=1280&&innerHeight>=800){assert(qa('.gcc266-room-target').length===18,'18 cards');assert(room(18).getBoundingClientRect().bottom<=canvas.getBoundingClientRect().bottom+8,'all 18 rooms fit in the desktop viewport');}
+ canvas.scrollTop=canvas.scrollHeight;assert(Math.abs(dock.getBoundingClientRect().top-before)<2,'navigator stays visible while scrolling');
+ canvas.scrollTop=0;
+ // Room 1 to Room 18 directly via the navigator (without scrolling).
+ drag(person('f0'),shortcut(18));assert(room(18).contains(person('f0')),'distant facilitator moved');assert(!shortcut(18).classList.contains('needs-facilitator'),'coverage updated');
+ assert(state.facilitators[0].room===1,'no live write before explicit save');
+ // Toggle facilitators only: shortens the chart without deleting any students.
+ await click('.gcc268-fac-toggle');assert(q('.gcc266-board').classList.contains('gcc268-fac-only'),'facilitator-only view');assert(person('s0').closest('.gcc266-person-row').getClientRects().length===0,'student hidden, not deleted');assert(shortcut(1).textContent.includes(' S'),'counts remain');
+ await click('.gcc268-fac-toggle');
+ person('s0').click();shortcut(18).click();assert(room(18).contains(person('s0'))&&room(18).contains(person('s1')),'tap distant target preserves fixed pair');
+ // Same live draft survives full screen exit and re-entry.
+ await click('.gcc268-expand');assert(!fullscreen.open&&room(18).contains(person('f0')),'fullscreen exit preserves draft');
+ await click('.gcc268-expand');assert(fullscreen.open&&room(18).contains(person('f0')),'reopen preserves draft');
+ await click('.gcc268-density');assert(!q('.gcc266-board').classList.contains('gcc268-compact'),'detailed view available');
+ q('.gcc258-chart-controls select').value='1';q('.gcc258-chart-controls select').dispatchEvent(new Event('change'));
+ assert(room(18).hidden,'destination hidden by filter');person('f15').click();shortcut(18).click();assert(shortcut(18).textContent.includes('2 F'),'target outside filtered view still works');
+ q('.gcc258-chart-controls select').value='all';q('.gcc258-chart-controls select').dispatchEvent(new Event('change'));
+ // Save the full plan; native dialog remains open and fresh committed state is shown.
+ const save=qa('button').find(b=>b.textContent==='Save rooms');save.click();await wait();
+ assert(state.revision===1&&state.facilitators.find(x=>x.teacher_id==='f0').room===18&&state.chart.filter(x=>['s0','s1'].includes(x.student_id)).every(x=>x.room===18),'atomic save');
+ assert(q('.gcc268-fullscreen').open,'full screen stays open after save');
+ assert(q('.gcc268-board-status').textContent.includes('saved'),'inline save feedback');
+ q('.gcc268-fullscreen').dispatchEvent(new Event('cancel',{cancelable:true,bubbles:true}));await wait();
+ assert(!q('.gcc268-fullscreen').open&&outer.open,'Escape closes only full screen editor');
+ document.body.dataset.result='pass';
+}catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p);}
+</script></body></html>

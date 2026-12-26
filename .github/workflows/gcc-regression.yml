@@ -116,6 +116,15 @@ jobs:
             fi
             echo "PASS: public invitation, device poster, clocks, etiquette, private ticket and later student registration at $viewport"
           done
+          for viewport in 390,844 768,1024 1024,768 1440,900 1500,820; do
+            result="$(timeout 40 "$browser" --headless=new --no-sandbox --disable-dev-shm-usage --disable-background-networking --disable-gpu --window-size="$viewport" --virtual-time-budget=12000 --dump-dom http://127.0.0.1:4175/tests/fixtures/gcc-room-board-v268.html 2>/dev/null)"
+            if [[ "$result" != *'data-result="pass"'* ]]; then
+              echo "FAIL: 18-room full-screen board viewport $viewport"
+              echo "$result" | grep -o '<pre id="fixture-error">[^<]*' || true
+              exit 1
+            fi
+            echo "PASS: 18-room full-screen board, distant moves, fixed pairs, filtered targets, save and exit at $viewport"
+          done
       - name: Check whitespace errors
         run: git diff --check
 

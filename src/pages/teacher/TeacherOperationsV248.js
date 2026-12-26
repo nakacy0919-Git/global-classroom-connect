@@ -20,6 +20,8 @@ import {contactRoleV262,facilitatorRoleV262,registrationModeV262,contactRoleLabe
 import '../../styles/registrationPlacementV262.css';
 import '../../styles/registrationWorkspaceV265.css';
 import '../../styles/roomBoardV266.css';
+import '../../styles/roomBoardV268.css';
+import {roomCountsV268,roomDropSelectorV268} from '../../lib/roomBoardV268.js';
 import {roomBoardPhotosV267} from '../../services/roomPhotosV267.js';
 import {facilitatorAvatarV267,setFacilitatorPhotoV267} from '../../lib/roomPhotosV267.js';
 import {facilitatorBoardV266,moveFacilitatorV266,facilitatorPlanV266} from '../../lib/roomBoardV266.js';
@@ -60,7 +62,8 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  const body=el('div','gcc248-body gcc255-operation-body');root.append(status,body);
  if(!params){status.textContent='Invalid session link.';return;}
  let state=null,busy=false,dirty=false,stage=params.tab==='chart'?3:1,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='',registrationPane='auto',roomsPane='setup',sharePane='publish',roomFilter='auto',registrationFilter='all',selectedTrigger=null;
- const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);const local=body.querySelector('.gcc265-editor-status');if(local){local.textContent=text;local.classList.toggle('error',error);}};
+ let boardExpanded=false,boardCompact=false,boardFacOnly=false,boardScroll=0;
+ const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);for(const local of body.querySelectorAll('.gcc265-editor-status,.gcc268-board-status')){local.textContent=text;if(local.classList.contains('gcc268-board-status'))local.hidden=!text;local.classList.toggle('error',error);}};
  const button=(text,action,primary=false)=>{const b=el('button',primary?'gct-primary':'gct-secondary',text);b.type='button';b.onclick=async()=>{
   if(busy)return;busy=true;b.disabled=true;say('');
   try{await action();}catch(e){say(e.message||'Unable to complete this action.',true);}
@@ -421,6 +424,15 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   const draft=roomDraftV258(assignments),pairMap=roomPairMapV258(s.pairs||[]);
   const board=facilitatorBoardV266(s.facilitator_pool,s.facilitators,count);
   const grid=el('div','gcc248-room-grid gcc258-room-grid');grid.classList.toggle('gcc260-editing',edit);
+  const wrapper=el('div','gcc268-chart-shell'),fullscreen=el('dialog','gcc268-fullscreen');
+  fullscreen.setAttribute('aria-label','Full-screen breakout room editor');
+  const canvas=el('div','gcc268-canvas');
+  const dock=el('div','gcc268-room-dock'),dockGrid=el('div','gcc268-dock-grid'),dockHeader=el('div','gcc268-dock-head');
+  const dockInfo=el('span','gcc268-dock-info');
+  dockHeader.append(el('strong','','Room navigator'),dockInfo);dock.append(dockHeader,dockGrid);
+  const localStatus=el('p','gcc268-board-status');localStatus.hidden=true;localStatus.setAttribute('role','status');
+  const roomButtons=new Map();
+  const currentScroller=()=>fullscreen.open?canvas:p.closest('.gcc255-stage-content')||document.scrollingElement;
   const warning=el('p','gcc248-warning');warning.hidden=true;
   const legend=el('div','gcc258-chart-legend');legend.append(el('span','','🟢 Facilitator'),el('span','','🔵 Student'),el('span','','🔗 Fixed pair'));
   const controls=el('div','gcc258-chart-controls'),progress=el('p','gcc262-placement-status');
@@ -446,11 +458,27 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    changeNote.textContent=person.name+(person.role==='student'&&draft.has(pairMap.get(person.id))?' and fixed partner':'')+' → Room '+to+' · Unsaved';
    paintRooms();return true;
   };
-  const clearDrop=()=>{for(const box of grid.querySelectorAll('.gcc266-drop-over'))box.classList.remove('gcc266-drop-over');};
+  const clearDrop=()=>{for(const box of p.querySelectorAll('.gcc266-drop-over'))box.classList.remove('gcc266-drop-over');};
+  const bindDrop=(target,room)=>{
+   target.ondragover=event=>{if(!dragged||busy)return;event.preventDefault();event.dataTransfer.dropEffect='move';clearDrop();target.classList.add('gcc266-drop-over');};
+   target.ondragleave=event=>{if(!target.contains(event.relatedTarget))target.classList.remove('gcc266-drop-over');};
+   target.ondrop=event=>{if(!dragged||busy)return;event.preventDefault();event.stopPropagation();const person=dragged;dragged=null;clearDrop();move(person,room);};
+  };
+  const jumpToRoom=room=>{
+   let target=grid.querySelector('[data-room="'+room+'"]');
+   if(!target||target.hidden){roomFilter='all';filter.value='all';paintRooms();target=grid.querySelector('[data-room="'+room+'"]');}
+   if(target){target.scrollIntoView({block:'start',behavior:'auto'});target.querySelector('.gcc266-room-title')?.focus({preventScroll:true});}
+  };
+  for(let room=1;room<=count;room++){
+   const b=el('button','gcc268-room-shortcut'),roomNum=el('strong','','Room '+room),roomStats=el('small','');
+   b.type='button';b.dataset.room=String(room);b.append(roomNum,roomStats);
+   b.onclick=()=>{if(busy)return;if(selected)move(selected,room);else jumpToRoom(room);};
+   bindDrop(b,room);dockGrid.append(b);roomButtons.set(room,{button:b,counts:roomStats});
+  }
   const paintSelection=()=>{
-   moveNote.hidden=!selected;moveLabel.textContent=selected?'Move '+selected.name+' — tap any room header or use the room menu.':'';
+   moveNote.hidden=!selected;moveLabel.textContent=selected?'Move '+selected.name+' — tap a room number above.':'';
    for(const badge of p.querySelectorAll('[data-move-id]'))badge.classList.toggle('gcc266-selected',!!selected&&badge.dataset.moveId===selected.id&&badge.dataset.moveRole===selected.role);
-   grid.classList.toggle('gcc266-choosing',!!selected);
+   grid.classList.toggle('gcc266-choosing',!!selected);dock.classList.toggle('gcc268-choosing',!!selected);
   };
   const selectPerson=person=>{if(busy)return;selected=selected?.role===person.role&&selected?.id===person.id?null:person;paintSelection();};
   const bindDrag=(badge,person)=>{
@@ -466,12 +494,12 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     if(event.pointerType==='mouse'||busy)return;
     event.preventDefault();event.stopPropagation();grip.setPointerCapture(event.pointerId);
     const pointer=event.pointerId,startX=event.clientX,startY=event.clientY;let moved=false,lastX=startX,lastY=startY,frame=0,target=null;
-    const scroller=p.closest('.gcc255-stage-content')||document.scrollingElement;
+    const scroller=currentScroller();
     const locate=()=>{
-     clearDrop();target=document.elementFromPoint(lastX,lastY)?.closest('.gcc266-room-target');
-     if(target&&grid.contains(target)&&!target.hidden)target.classList.add('gcc266-drop-over');else target=null;
+     clearDrop();target=document.elementFromPoint(lastX,lastY)?.closest(roomDropSelectorV268);
+     if(target&&p.contains(target)&&!target.hidden)target.classList.add('gcc266-drop-over');else target=null;
     };
-    const tick=()=>{if(!moved)return;const rect=scroller===document.scrollingElement?{top:0,bottom:innerHeight}:scroller.getBoundingClientRect();const edge=52;if(lastY>rect.bottom-edge)scroller.scrollTop+=12;else if(lastY<rect.top+edge)scroller.scrollTop-=12;locate();frame=requestAnimationFrame(tick);};
+    const tick=()=>{if(!moved)return;const rect=scroller===document.scrollingElement?{top:0,bottom:innerHeight}:scroller.getBoundingClientRect();const edge=52;if(lastY>=rect.top&&lastY<=rect.bottom){if(lastY>rect.bottom-edge)scroller.scrollTop+=12;else if(lastY<rect.top+edge)scroller.scrollTop-=12;}locate();frame=requestAnimationFrame(tick);};
     const cleanup=()=>{cancelAnimationFrame(frame);clearDrop();badge.classList.remove('gcc266-dragging');grip.onpointermove=grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=null;};
     grip.onpointermove=e=>{if(e.pointerId!==pointer)return;lastX=e.clientX;lastY=e.clientY;if(!moved&&Math.hypot(lastX-startX,lastY-startY)>7){moved=true;badge.classList.add('gcc266-dragging');frame=requestAnimationFrame(tick);}if(moved)locate();};
     grip.onpointerup=e=>{if(e.pointerId!==pointer)return;lastX=e.clientX;lastY=e.clientY;if(moved)locate();const to=target?Number(target.dataset.room):0;cleanup();if(moved&&to)move(person,to);else if(!moved)selectPerson(person);};
@@ -498,7 +526,10 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   };
   const paintRooms=()=>{
    grid.replaceChildren();grid.classList.toggle('gcc260-room-focused',/^\d+$/.test(roomFilter));
-   const sizes=Array.from({length:count},(_,i)=>assignments.filter(st=>Number(draft.get(st.student_id))===i+1).length);
+   const roomCounts=roomCountsV268(count,draft,board.rooms),sizes=roomCounts.map(r=>r.students);
+   const uncovered=roomCounts.filter(r=>!r.facilitators).length;
+   dockInfo.textContent=uncovered?uncovered+' without facilitator':'All rooms covered';dockInfo.classList.toggle('needs-facilitator',!!uncovered);
+   for(const r of roomCounts){const item=roomButtons.get(r.room);item.counts.textContent=r.facilitators+' F · '+r.students+' S';item.button.classList.toggle('needs-facilitator',!r.facilitators);item.button.setAttribute('aria-label','Room '+r.room+', '+r.facilitators+' facilitators, '+r.students+' students'+(!r.facilitators?', no facilitator':''));item.button.title=item.button.getAttribute('aria-label')+' — drop here or click';}
    warning.hidden=!sizes.length||Math.max(...sizes)-Math.min(...sizes)<=1;
    warning.textContent='Uneven room sizes. Check fixed pairs and room balance.';
    const covered=new Set(board.rooms.values());
@@ -512,15 +543,13 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     const box=el('section','gcc248-room gcc258-room gcc266-room-target');box.dataset.room=String(room);
     const head=el('header','gcc258-room-head');
     if(edit){const target=el('button','gcc266-room-title','Room '+room);target.type='button';target.title='Move selected person to Room '+room;target.onclick=()=>{if(selected)move(selected,room);};head.append(target);
-     box.ondragover=event=>{if(!dragged||busy)return;event.preventDefault();event.dataTransfer.dropEffect='move';clearDrop();box.classList.add('gcc266-drop-over');};
-     box.ondragleave=event=>{if(!box.contains(event.relatedTarget))box.classList.remove('gcc266-drop-over');};
-     box.ondrop=event=>{if(!dragged)return;event.preventDefault();const person=dragged;dragged=null;clearDrop();move(person,room);};
+     bindDrop(box,room);
     }else head.append(el('h4','','Room '+room));
     head.append(el('span','gcc258-room-count',fac.length+' F · '+students.length+' S'));box.append(head);
     for(const f of fac)box.append(personRow('facilitator',f,room));
-    if(!fac.length)box.append(el('span','gcc258-no-facilitator','No facilitator'));
+    if(!fac.length){box.classList.add('gcc268-no-teacher');box.append(el('span','gcc258-no-facilitator','No facilitator'));}
     for(const st of students)box.append(personRow('student',st,room));
-    if(!students.length)box.append(el('p','gcc248-meta','No students'));
+    if(!students.length)box.append(el('p','gcc248-meta gcc268-no-students','No students'));
     const range=roomFilter.split(':');box.hidden=roomFilter!=='all'&&(range[0]==='range'?(room<Number(range[1])||room>Number(range[2])):roomFilter!==String(room));grid.append(box);
    }
    paintSelection();
@@ -530,10 +559,44 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    await mutate('save_room_board',{plan:roomPlanV258(draft),facilitators:facilitatorPlanV266(board)},'Student and facilitator assignments saved.');
   },true));
   filter.onchange=()=>{roomFilter=filter.value;paintRooms();};
-  if(edit)p.ondragover=event=>{if(!dragged)return;const scroller=p.closest('.gcc255-stage-content');if(!scroller)return;const rect=scroller.getBoundingClientRect();if(event.clientY>rect.bottom-44)scroller.scrollTop+=12;else if(event.clientY<rect.top+44)scroller.scrollTop-=12;};
+  if(edit)p.ondragover=event=>{if(!dragged||event.target.closest?.('.gcc268-room-dock'))return;const scroller=currentScroller();if(!scroller)return;const rect=scroller===document.scrollingElement?{top:0,bottom:innerHeight}:scroller.getBoundingClientRect();if(event.clientY>=rect.top&&event.clientY<=rect.bottom){if(event.clientY>rect.bottom-44)scroller.scrollTop+=12;else if(event.clientY<rect.top+44)scroller.scrollTop-=12;}};
   const toolbar=el('div','gcc260-chart-toolbar gcc266-board-toolbar');toolbar.append(controls,legend);
-  if(edit)toolbar.append(el('p','gcc266-board-hint','Drag a card or its grip to another room. You can also select a card and tap a room, or use its room menu.'),moveNote,changeNote);
-  p.append(toolbar,stateLine);if(edit)p.append(progress,warning,tray);p.append(grid);paintRooms();return p;
+  if(!edit){p.append(toolbar,stateLine,grid);paintRooms();return p;}
+  // Reparent the same live board, rather than copying or reloading its draft.
+  // The native dialog works even inside the existing host workspace dialog.
+  const modeButton=el('button','gct-secondary gcc268-expand','⛶ Full screen');modeButton.type='button';
+  const densityButton=el('button','gct-secondary gcc268-density','Compact view');densityButton.type='button';
+  const facButton=el('button','gct-secondary gcc268-fac-toggle','Facilitators only');facButton.type='button';
+  const fullTitle=el('div','gcc268-full-title');fullTitle.append(el('strong','','Breakout room editor'),el('span','',s.title||''));
+  const controlsRow=el('div','gcc268-display-tools');controlsRow.append(facButton,densityButton,modeButton);toolbar.insertBefore(fullTitle,controls);toolbar.insertBefore(controlsRow,legend);
+  const applyView=()=>{
+   p.classList.toggle('gcc268-expanded',fullscreen.open);p.classList.toggle('gcc268-compact',boardCompact);p.classList.toggle('gcc268-fac-only',boardFacOnly);
+   densityButton.setAttribute('aria-pressed',String(boardCompact));densityButton.textContent=boardCompact?'Detailed view':'Compact view';
+   facButton.setAttribute('aria-pressed',String(boardFacOnly));facButton.textContent=boardFacOnly?'Show everyone':'Facilitators only';
+   modeButton.textContent=fullscreen.open?'⛶ Exit full screen':'⛶ Full screen';
+   modeButton.setAttribute('aria-pressed',String(fullscreen.open));
+  };
+  const enterFull=(restoring=false)=>{
+   if(fullscreen.open||!wrapper.isConnected)return;
+   boardExpanded=true;
+   if(!restoring){boardCompact=true;roomFilter='all';filter.value='all';paintRooms();}
+   fullscreen.append(p);fullscreen.showModal();applyView();
+   canvas.scrollTop=restoring?boardScroll:0;modeButton.focus({preventScroll:true});
+  };
+  const exitFull=()=>{
+   if(!fullscreen.open||busy)return;
+   boardExpanded=false;boardScroll=0;
+   fullscreen.close();wrapper.insertBefore(p,fullscreen);applyView();modeButton.focus({preventScroll:true});
+  };
+  modeButton.onclick=()=>{if(!busy)(fullscreen.open?exitFull():enterFull());};
+  fullscreen.addEventListener('cancel',event=>{event.preventDefault();event.stopPropagation();exitFull();});
+  densityButton.onclick=()=>{if(!busy){boardCompact=!boardCompact;applyView();}};
+  facButton.onclick=()=>{if(!busy){boardFacOnly=!boardFacOnly;if(boardFacOnly&&selected?.role==='student'){selected=null;paintSelection();}applyView();}};
+  toolbar.append(el('p','gcc266-board-hint','Drag a person to any room number, or select a person then tap a room.'),dock,moveNote,changeNote,localStatus);
+  p.append(toolbar,stateLine,progress,warning,canvas);canvas.append(tray,grid);
+  wrapper.append(p,fullscreen);paintRooms();applyView();
+  if(boardExpanded)queueMicrotask(()=>enterFull(true));
+  return wrapper;
  }
  function publication(s,host){
   const p=panel(host?'Share final plan':'Meeting link');p.classList.add('gcc260-publication');
@@ -566,7 +629,9 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  }
  function render(){
   const priorContent=body.querySelector('.gcc255-stage-content'),priorScroll=priorContent?.scrollTop||0,priorStage=body.dataset.stage;
+  if(boardExpanded)boardScroll=body.querySelector('.gcc268-fullscreen[open] .gcc268-canvas')?.scrollTop||0;
   body.replaceChildren();const s=state,host=s.role==='host';body.dataset.stage=String(stage);
+  if(!host||stage!==2||roomsPane!=='chart')boardExpanded=false;
   body.classList.toggle('gcc258-host',host);root.classList.toggle('gcc258-host-root',host);
   const header=el('header','gcc249-header');header.append(el('span','gcc249-kicker',host?(s.admin_only?'ADMIN WORKSPACE':'HOST WORKSPACE'):'TEACHER MODE'),el('h2','gcc248-title',s.title||'International exchange'));
   const date=el('p','gcc248-meta');try{date.textContent=new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:s.timezone}).format(new Date(s.starts_at))+' · '+s.timezone;}catch{date.textContent='Check session date and time';}
