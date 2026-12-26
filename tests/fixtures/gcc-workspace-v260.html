@@ -14,14 +14,14 @@ try{
  const frame=dialog.getBoundingClientRect();
  assert(innerWidth<651||frame.width>=innerWidth-32,'Wide desktop dialog');
  assert(root.querySelectorAll('.gcc253-school-choice').length>0&&root.textContent.includes('Schools / contacts (11)'),'Schools and pagination total');
- assert(innerWidth<651||getComputedStyle(root.querySelector('.gcc258-school-picker')).display==='none','Hide redundant desktop selector');
+ assert(root.querySelectorAll('.gcc253-school-choice').length===11,'All schools shown without pages');
  assert(innerWidth<651||getComputedStyle(root.querySelector('.gcc253-school-list')).overflowY==='visible','No nested school scroll');
  const view=new URLSearchParams(location.search).get('view')||'rooms';
- if(view==='registrations'){/* leave roster visible */}
+ if(view==='registrations'){/* leave directory visible */}
  else if(view==='publish'){choose('.gcc249-step','Share final plan');assert(root.querySelector('.gcc248-share input[readonly]').value.endsWith('#/j/'+id.replaceAll('-','').slice(0,12)),'One link');}
  else if(view==='participant'){dialog.close();const overview=document.createElement('main');document.body.append(overview);renderSessionOverviewV260(overview,{...state,school_count:11,student_count:40,facilitator_count:19,countries,approved:true,chart:assignments.map((a,i)=>({...a,own:i<5})),facilitators:facilitators.map(f=>({...f,name:f.teacher,own:false}))},{getCountries:async()=>[{code:'JP',name:'Japan',zones:['Asia/Tokyo']}]});assert(overview.querySelectorAll('.gcc260-room').length===10,'full published chart');overview.querySelector('.gcc260-tools button').click();assert([...overview.querySelectorAll('.gcc260-room')].filter(x=>!x.hidden).length===5,'school filter');overview.querySelector('.gcc260-tools button').click();overview.querySelector('details').open=true;}
  else{choose('.gcc249-step','Arrange rooms');choose('.gcc255-subtab','Room chart');assert(root.querySelectorAll('.gcc258-room').length===10,'10 rooms');assert(root.querySelectorAll('.gcc258-student-row').length===40,'40 students');assert(root.querySelectorAll('.gcc258-facilitator').length===19,'19 facilitators');}
- if(dialog.open){const p=pane();assert(p.clientHeight>frame.height*.55,'Main workspace has majority of viewport');assert(root.querySelector('.gcc258-bottom-nav').getBoundingClientRect().bottom<=frame.bottom+1,'Navigation visible');document.body.dataset.contentHeight=p.clientHeight;document.body.dataset.scrollHeight=p.scrollHeight;document.body.dataset.dialogWidth=frame.width;}
+ if(dialog.open){const p=pane();assert(p.clientHeight>frame.height*.55,'Main workspace has majority of viewport');assert(root.querySelector('.gcc265-top-nav').getBoundingClientRect().bottom<=p.getBoundingClientRect().top+1,'Navigation above content');document.body.dataset.contentHeight=p.clientHeight;document.body.dataset.scrollHeight=p.scrollHeight;document.body.dataset.dialogWidth=frame.width;}
  document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p);}
 </script></body></html>

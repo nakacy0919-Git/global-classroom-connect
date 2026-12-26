@@ -18,6 +18,8 @@ import {renderSessionOverviewV260} from '../../lib/sessionOverviewV260.js';
 import {roomDraftV258,roomPairMapV258,moveRoomDraftV258,roomPlanV258} from '../../lib/roomDraftV258.js';
 import {contactRoleV262,facilitatorRoleV262,registrationModeV262,contactRoleLabelV262,placementStatusV262,registrationNameSummaryV263,roleReviewV263,studentPlacementSummaryV263} from '../../lib/registrationPlacementV262.js';
 import '../../styles/registrationPlacementV262.css';
+import '../../styles/registrationWorkspaceV265.css';
+import {splitRegistrationNamesV265,registrationTotalsV265} from '../../lib/registrationWorkspaceV265.js';
 import {prepareSuccessChime,showSuccessCelebration} from '../../lib/successCelebrationV142.js';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 const label=(title,input)=>{const n=el('label','',title);n.append(input);return n;};
@@ -53,8 +55,8 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  root.replaceChildren();const status=el('p','gcc248-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const body=el('div','gcc248-body gcc255-operation-body');root.append(status,body);
  if(!params){status.textContent='Invalid session link.';return;}
- let state=null,busy=false,dirty=false,stage=params.tab==='chart'?3:1,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='',registrationPane='auto',roomsPane='setup',sharePane='publish',roomFilter='auto',registrationFilter='all',schoolPage=0;
- const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
+ let state=null,busy=false,dirty=false,stage=params.tab==='chart'?3:1,selectedClass='',participantStage=params.tab==='chart'?'chart':'roster',threadId='',registrationPane='auto',roomsPane='setup',sharePane='publish',roomFilter='auto',registrationFilter='all',selectedTrigger=null;
+ const say=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);const local=body.querySelector('.gcc265-editor-status');if(local){local.textContent=text;local.classList.toggle('error',error);}};
  const button=(text,action,primary=false)=>{const b=el('button',primary?'gct-primary':'gct-secondary',text);b.type='button';b.onclick=async()=>{
   if(busy)return;busy=true;b.disabled=true;say('');
   try{await action();}catch(e){say(e.message||'Unable to complete this action.',true);}
@@ -73,7 +75,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   if(state.chart&&roomsPane==='setup'&&!dirty&&stage!==2)roomsPane='chart';
   if(root.isConnected)render();
  };
- const mutate=async(action,data={},message='Saved successfully.')=>{state=await rpc(params.id,action,{...data,...adminData,revision:state.revision});dirty=false;if(root.isConnected)render();say(message);};
+ const mutate=async(action,data={},message='Saved successfully.')=>{state=await rpc(params.id,action,{...data,...adminData,revision:state.revision});dirty=false;if(action==='save_roster_and_place'||action==='withdraw'||action==='review_guest')selectedClass='';if(root.isConnected){render();if(action==='save_roster_and_place')[...body.querySelectorAll('[data-school-id]')].find(n=>n.dataset.schoolId===selectedTrigger)?.focus({preventScroll:true});}say(message);};
  const linkFor=()=>location.origin+location.pathname+invitationHashV257(params.id);
  const share=(title,tab)=>{
   const box=el('div','gcc248-share'),input=el('input');input.readOnly=true;input.value=linkFor(tab);input.setAttribute('aria-label',title);
@@ -82,10 +84,12 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  };
  function navigation(s){
   if(s.role==='host'){
-   const nav=hostWorkflowNavV254(stage,i=>{if(busy||i===stage||!discard())return;dirty=false;say('');stage=i;render();});
-   nav.classList.add('gcc258-bottom-nav');
+   const nav=hostWorkflowNavV254(stage,i=>{if(busy||i===stage||!discard())return;dirty=false;selectedClass='';say('');stage=i;render();});
+   nav.classList.add('gcc265-top-nav');
    for(const [i,b] of [...nav.children].entries()){
-    const icon=el('span','gcc258-nav-icon',['✉','👥','▦','↗'][i]);icon.setAttribute('aria-hidden','true');b.prepend(icon);
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.7');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.classList.add('gcc265-nav-icon');
+    const paths=['M3 5h18v14H3z M3 6l9 7 9-7','M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M19 8a3 3 0 0 1 0 6 M21 21v-2a4 4 0 0 0-3-4 M9.5 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M14 4h6v6 M20 4l-9 9 M11 5H4v15h15v-7'];
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[i]);icon.append(path);b.prepend(icon);
    }
    return nav;
   }
@@ -98,7 +102,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  }
  function subnav(items,current,onChoose){
   const nav=el('nav','gcc255-subnav');nav.setAttribute('aria-label','Section views');
-  for(const [key,name] of items){const b=el('button','gcc255-subtab',name);b.type='button';b.setAttribute('aria-pressed',String(key===current));b.onclick=()=>{if(busy||key===current||!discard())return;dirty=false;say('');onChoose(key);render();};nav.append(b);}return nav;
+  for(const [key,name] of items){const b=el('button','gcc255-subtab',name);b.type='button';b.setAttribute('aria-pressed',String(key===current));b.onclick=()=>{if(busy||key===current||!discard())return;dirty=false;selectedClass='';say('');onChoose(key);render();};nav.append(b);}return nav;
  }
  function threads(s,host){
   const p=panel('Private teacher messages');
@@ -161,32 +165,36 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    const viewRooms=button('View room chart',()=>{if(!discard())return;dirty=false;stage=2;roomsPane='chart';render();});
    const tools=el('div','gcc262-tools');
    const filter=select([['all','All registrations'],['attention','Needs attention ('+placement.attention+')'],['names','Names to enter ('+placement.namesPending+')'],['roles','Check contact role / room ('+rolesToReview+')']],registrationFilter);
-   filter.setAttribute('aria-label','Filter registrations');filter.onchange=()=>{if(!discard()){filter.value=registrationFilter;return;}registrationFilter=filter.value;schoolPage=0;dirty=false;say('');render();};
-   tools.append(filter,auto,viewRooms);p.append(overview,tools);
+   filter.setAttribute('aria-label','Filter registrations');filter.onchange=()=>{if(!discard()){filter.value=registrationFilter;return;}registrationFilter=filter.value;selectedClass='';dirty=false;say('');render();};
+   const rooms=number(s.room_count||1,1,100);rooms.setAttribute('aria-label','Number of breakout rooms');
+   const resizeRooms=button('Rearrange rooms',async()=>{const count=integer(rooms);if(!discard()||!confirm('Rearrange the current roster into '+count+' breakout rooms? Fixed pairs and valid existing facilitator placements are preserved.'))return;await mutate('arrange_and_place',{room_count:count},'Room assignments updated.');});
+   const roomTools=el('div','gcc265-room-tools');roomTools.append(label('Breakout rooms',rooms),resizeRooms);
+   tools.append(filter,auto,viewRooms,roomTools);p.append(overview,tools);
   }else p.append(el('p','','Save now, even with no students. Return anytime to add, edit or remove names before the session ends.'));
   if(host&&members.length){
    const visibleMembers=members.filter(m=>{const v=placement.byMember.get(m.teacher_id);return registrationFilter==='all'||(registrationFilter==='attention'&&v.attention)||(registrationFilter==='names'&&v.namesPending)||(registrationFilter==='roles'&&roleReviewV263(m,v));});
-   const schoolPageSize=innerWidth<=650?Math.max(1,visibleMembers.length):innerWidth<=820?(innerHeight>=900?6:4):innerWidth>=1720?(innerHeight>=900?15:12):(innerHeight>=900?12:8);
-   const schoolPages=Math.max(1,Math.ceil(visibleMembers.length/schoolPageSize));
-   schoolPage=Math.max(0,Math.min(schoolPage,schoolPages-1));
-   const displayedMembers=visibleMembers.slice(schoolPage*schoolPageSize,(schoolPage+1)*schoolPageSize);
-   if(!displayedMembers.some(m=>m.teacher_id===selectedClass))selectedClass=displayedMembers.find(m=>m.is_host)?.teacher_id||displayedMembers[0]?.teacher_id||'';
-   const mobilePicker=select(visibleMembers.map(m=>{const v=placement.byMember.get(m.teacher_id);return [m.teacher_id,m.school+' · '+m.teacher+' · '+registrationNameSummaryV263(v).text+(v.attention?' · Needs attention':'')];}),selectedClass);
-   mobilePicker.onchange=()=>{if(!discard()){mobilePicker.value=selectedClass;return;}selectedClass=mobilePicker.value;dirty=false;render();};
-   const mobileSelect=label('Choose school / registration',mobilePicker);mobileSelect.className='gcc258-school-picker';desk.append(mobileSelect);
+   if(!visibleMembers.some(m=>m.teacher_id===selectedClass))selectedClass='';
    const list=el('div','gcc253-school-list gcc262-school-list');
    const summary=el('div','gcc253-school-summary');summary.append(el('strong','','Schools / contacts ('+members.length+')'));
-   summary.append(el('span','','Select a school to edit'));list.append(summary);
+   summary.append(el('span','',visibleMembers.length+' shown · Select a school to edit'));list.append(summary);
    if(!visibleMembers.length)list.append(el('p','gcc248-meta','All registrations are up to date.'));
-   for(const m of displayedMembers){
+   for(const m of visibleMembers){
     const v=placement.byMember.get(m.teacher_id);
-    const b=button('',()=>{if(m.teacher_id===selectedClass||!discard())return;selectedClass=m.teacher_id;dirty=false;render();});
-    b.className='gcc253-school-choice gcc262-school-card'+(v.attention?' attention':' complete');b.setAttribute('aria-pressed',String(m.teacher_id===selectedClass));
+    const b=button('',()=>{if(!discard())return;selectedTrigger=m.teacher_id;selectedClass=m.teacher_id;dirty=false;render();});
+    b.className='gcc253-school-choice gcc262-school-card'+(v.attention?' attention':' complete');b.setAttribute('aria-haspopup','dialog');b.dataset.schoolId=m.teacher_id;b.setAttribute('aria-pressed',String(m.teacher_id===selectedClass));
     const identity=el('span','gcc253-school-identity');
     const review=roleReviewV263(m,v),nameStatus=registrationNameSummaryV263(v);
     identity.append(flagged('strong',m.school,m.country),el('small','',m.teacher+(m.guest?' · Guest':'')));
     const roleText=v.roleUnconfirmed?'Role not selected':(facilitatorRoleV262(v.role)?'Facilitator':contactRoleLabelV262(v.role))+(v.contactRoom?' · Room '+v.contactRoom:facilitatorRoleV262(v.role)||v.role==='student'?' · No room yet':'');
     identity.append(el('small','gcc262-contact-label',roleText));
+    const counts=el('span','gcc265-school-counts');
+    for(const [type,count,labelText] of [['facilitator',v.facCount,'Facilitators'],['student',v.studentCount,'Students']]){
+     const group=el('span','gcc265-role-count '+type),copy=el('span','gcc265-count-copy'),icons=el('span','gcc265-avatar-stack');
+     copy.append(el('strong','',String(count)),el('small','',labelText));
+     // One icon per registered person. Large schools wrap instead of hiding people.
+     for(let i=0;i<count;i++){const icon=el('img');icon.src=avatars[type];icon.alt='';icon.width=18;icon.height=18;icons.append(icon);}
+     group.setAttribute('aria-label',count+' '+labelText.toLowerCase());group.append(copy,icons);counts.append(group);
+    }
     const names=el('span','gcc263-name-status');names.append(el('span','',nameStatus.text));
     if(nameStatus.detail)names.append(el('strong','gcc263-warning',nameStatus.detail));
     const badges=el('span','gcc262-card-badges');
@@ -195,13 +203,11 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     if(v.facCount>1)badges.append(el('span','gcc263-placement'+(v.facPlaced<v.facCount?' gcc263-warning':''),v.facPlaced+' of '+v.facCount+' facilitators in rooms'));
     if(review)badges.append(el('span','gcc263-warning','Check role / room'));
     if(v.duplicateContact)badges.append(el('span','gcc263-warning','Check duplicate facilitator'));
-    b.append(identity,names);if(badges.children.length)b.append(badges);list.append(b);
+    if(m.students.some(st=>splitRegistrationNamesV265(st).length>1))badges.append(el('span','gcc263-warning','Review multiple names in one row'));
+    b.append(identity,counts,names);if(badges.children.length)b.append(badges);list.append(b);
    }
-   if(schoolPages>1){const pager=el('div','gcc262-school-pager');const go=delta=>{if(!discard())return;dirty=false;schoolPage+=delta;render();};
-    const prev=button('‹',()=>go(-1)),next=button('›',()=>go(1));prev.setAttribute('aria-label','Previous schools');next.setAttribute('aria-label','Next schools');prev.disabled=schoolPage===0;next.disabled=schoolPage===schoolPages-1;
-    pager.append(prev,el('span','gcc248-meta',(schoolPage*schoolPageSize+1)+'–'+Math.min(visibleMembers.length,(schoolPage+1)*schoolPageSize)+' of '+visibleMembers.length),next);list.append(pager);}
    desk.append(list);
-   if(!visibleMembers.length)cards.append(el('p','gcc248-meta','No registration needs attention.'));
+
   }
   for(const m of (host?members.filter(m=>m.teacher_id===selectedClass):members)){
    const section=el('article','gcc248-roster');
@@ -210,7 +216,10 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    let hostSaveSlot=null;
    if(host){
     const editorHeader=el('div','gcc263-editor-header');hostSaveSlot=el('div','gcc263-save-slot');
-    editorHeader.append(flagged('h4',m.school,m.country),hostSaveSlot);section.append(editorHeader);
+    const schoolTitle=flagged('h4',m.school,m.country);schoolTitle.id='gcc265-editor-title';
+    const close=button('Close ×',()=>closeEditor());close.classList.add('gcc265-editor-close');close.setAttribute('aria-label','Close registration editor');
+    editorHeader.append(schoolTitle,hostSaveSlot,close);section.append(editorHeader);
+    const feedback=el('p','gcc265-editor-status');feedback.setAttribute('role','status');section.append(feedback);
    }else section.append(flagged('h4',m.school,m.country),el('p','gcc248-meta',m.teacher+' · '+m.students.length+' registered · '+(m.finalized?'Saved · editable':m.students.length?'Draft · editable':'Awaiting student list')),
     el('p','gcc248-meta','Reserved: '+m.expected+' · Session seats available: '+extra+' · Class limit: '+limit));
    let role=contactRoleV262(m),mode=host?registrationModeV262(role):m.is_host?'with_students':initialModeV256(m);
@@ -245,10 +254,10 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
      if(chosen==='student'&&!rowMatches.length){
       if(rows.children.length>=limit){deny('No more student places for this class.');return;}
       if([...rows.children].some(row=>row.querySelector('input').value.trim())&&!confirm('Add '+m.teacher+' as a student? This name is not in the current student list. Check the list first if the person is already registered under another name.')){contactPicker.value=roleConfirmed?oldRole:'';return;}
-      addRow({name:m.teacher});studentPage=Math.floor((rows.children.length-1)/studentPageSize);
+      addRow({name:m.teacher});
      }
      if(chosen==='student'&&rowMatches.length>1){deny('Check duplicate contact names before selecting Student.');return;}
-     role=chosen;roleConfirmed=true;mode=registrationModeV262(role);studentEditor.hidden=!hasStudentsV259(mode);adultEditor.hidden=mode==='students_only';roomField.hidden=!facilitatorRoleV262(role);dirty=true;paintStudentPage();say('');
+     role=chosen;roleConfirmed=true;mode=registrationModeV262(role);studentEditor.hidden=!hasStudentsV259(mode);adultEditor.hidden=mode==='students_only';roomField.hidden=!facilitatorRoleV262(role);dirty=true;repaintNames();say('');
     };
    }else if(!m.is_host){
     const picker=rolePicker(mode,(key,box)=>{
@@ -273,15 +282,12 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     const name=el('input');name.value=st.name||'';name.maxLength=100;name.placeholder='Student name';name.setAttribute('aria-label','Student name');
     const grade=el('input');grade.value=st.grade||'';grade.maxLength=30;grade.placeholder='Grade';grade.setAttribute('aria-label','Grade');
     name.oninput=grade.oninput=()=>{dirty=true;updateNamesStatus();};
-    const remove=button('×',()=>{row.remove();dirty=true;paintStudentPage();});remove.setAttribute('aria-label','Remove student row');
+    const remove=button('×',()=>{row.remove();dirty=true;repaintNames();});remove.setAttribute('aria-label','Remove student row');
     row.append(name,grade);if(host){row.classList.add('gcc262-student-row');row.append(roomLabel(st.id,'student'));}row.append(remove);rows.append(row);
    };
    const updateNamesStatus=()=>{if(!host)return;const entered=[...rows.children].filter(row=>row.querySelector('input').value.trim()).length,missing=Math.max(0,Number(m.expected||0)-entered),info=registrationNameSummaryV263({studentCount:entered,missing,namesPending:missing>0||(!entered&&['with_students','contact_only','student'].includes(role)&&!m.expected)});studentNamesStatus.className=info.warning?'gcc263-warning':'gcc248-meta';studentNamesStatus.textContent=info.text+(info.detail?' · '+info.detail:'');};
-   let studentPage=0;const studentNav=el('div','gcc262-student-nav'),studentPageLabel=el('span','gcc248-meta');
-   const studentPageSize=innerHeight>=930?8:5;
-   const paintStudentPage=()=>{if(!host)return;const all=[...rows.children],pages=Math.max(1,Math.ceil(all.length/studentPageSize));studentPage=Math.max(0,Math.min(studentPage,pages-1));all.forEach((row,i)=>row.hidden=Math.floor(i/studentPageSize)!==studentPage);studentPageLabel.textContent=all.length?(studentPage*studentPageSize+1)+'–'+Math.min(all.length,(studentPage+1)*studentPageSize)+' of '+all.length+' students':'No student names';studentNav.hidden=pages===1;updateNamesStatus();};
-   const prevStudentPage=button('‹',()=>{studentPage--;paintStudentPage();}),nextStudentPage=button('›',()=>{studentPage++;paintStudentPage();});prevStudentPage.setAttribute('aria-label','Previous student page');nextStudentPage.setAttribute('aria-label','Next student page');studentNav.append(prevStudentPage,studentPageLabel,nextStudentPage);
-   for(const st of m.students)addRow(st);paintStudentPage();
+   const repaintNames=()=>{updateNamesStatus();};
+   for(const st of m.students)addRow(st);repaintNames();
 
    if(!m.guest&&m.teacher_id===s.teacher_id){
     studentEditor.append(button('Import previous student list',async()=>{
@@ -291,12 +297,21 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
      if(rows.children.length+names.length>limit)throw Error('Not enough remaining student places.');
      if(!names.length){say('All previous names are already listed.');return;}
      if(!confirm('Add '+names.length+' students from '+previous.title+'? Review and save the names for this session.'))return;
-     for(const st of names)addRow({name:st.name,grade:st.grade});paintStudentPage();dirty=true;say('Previous names imported. Review and save.');
+     for(const st of names)addRow({name:st.name,grade:st.grade});repaintNames();dirty=true;say('Previous names imported. Review and save.');
     }));
    }
-   studentEditor.append(rows);if(host)studentEditor.append(studentNav);studentEditor.append(button('+ Add student',()=>{if(rows.children.length>=limit)throw Error('No more places for this class. Refresh to check the latest session capacity.');addRow();studentPage=Math.floor((rows.children.length-1)/studentPageSize);paintStudentPage();rows.lastElementChild.querySelector('input').focus();dirty=true;}));
+   studentEditor.append(rows);const studentActions=el('div','gcc265-student-actions');
+   studentActions.append(button('+ Add student',()=>{if(rows.children.length>=limit)throw Error('No more places for this class. Refresh to check the latest session capacity.');addRow();repaintNames();rows.lastElementChild.querySelector('input').focus();dirty=true;}));
+   if(host)studentActions.append(button('Split multiple names',()=>{
+    const before=collect(),after=before.flatMap(splitRegistrationNamesV265);
+    if(after.length===before.length){say('No comma-separated names found.');return;}
+    if(after.length>limit)throw Error('Not enough remaining student places for '+after.length+' names.');
+    if(!confirm('Split '+before.length+' entries into '+after.length+' separate students? Repeated names will be kept. Unmatched multiple grades will be left blank. Review names and grades before saving.'))return;
+    rows.replaceChildren();for(const st of after)addRow(st);repaintNames();dirty=true;say('Names split. Review the individual records, then Save registration to update room placements.');
+   }));
+   studentEditor.append(studentActions);
    const bulk=el('details');bulk.append(el('summary','','Paste a class list'));const paste=el('textarea');paste.rows=3;paste.placeholder='One name per line; optional tab-separated grade';paste.oninput=()=>{dirty=true;};
-   bulk.append(paste,button('Append names',()=>{const newStudents=parseRosterV248(paste.value,limit);const blank=[...rows.children].filter(row=>!row.dataset.studentId&&!row.querySelector('input').value.trim());if(rows.children.length-blank.length+newStudents.length>limit)throw Error('Not enough remaining session seats.');blank.forEach(row=>row.remove());for(const st of newStudents)addRow(st);paintStudentPage();paste.value='';dirty=true;}));studentEditor.append(bulk);section.append(studentEditor);
+   bulk.append(paste,button('Append names',()=>{const newStudents=parseRosterV248(paste.value,limit);const blank=[...rows.children].filter(row=>!row.dataset.studentId&&!row.querySelector('input').value.trim());if(rows.children.length-blank.length+newStudents.length>limit)throw Error('Not enough remaining session seats.');blank.forEach(row=>row.remove());for(const st of newStudents)addRow(st);repaintNames();paste.value='';dirty=true;}));studentEditor.append(bulk);section.append(studentEditor);
    const collect=()=>[...rows.children].map(row=>{const inputs=row.querySelectorAll('input');const name=inputs[0].value.trim(),grade=inputs[1].value.trim();if(!name&&grade)throw Error('Student name is required.');return {id:row.dataset.studentId||undefined,name,grade};}).filter(x=>x.name);
    const helpers=el('div','gcc249-student-rows');
    const addHelper=(person={})=>{const row=el('div','gcc249-helper-row');if(person.id)row.dataset.helperId=person.id;
@@ -326,7 +341,22 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     for(const [scope,value,caption] of [['teacher',m.teacher_id,'Remove this class'],['school',m.school_id,'Remove all classes from this school'],['country',m.country,'Remove all guest classes from '+m.country]])if(value)removal.append(button(caption,async()=>{if(!discard()||!confirm(caption+'? This will remove the selected guest registration(s), release their places and update any current room chart.'))return;await mutate('withdraw',{scope,value},'Withdrawal saved. Any current room chart has been updated.');}));
     section.append(removal);
    }cards.append(section);
-  }desk.append(cards);p.append(desk);
+  }
+  function closeEditor(){
+   if(!discard())return;
+   dirty=false;selectedClass='';say('');render();
+   const trigger=[...body.querySelectorAll('[data-school-id]')].find(n=>n.dataset.schoolId===selectedTrigger);trigger?.focus({preventScroll:true});
+  }
+  if(host&&selectedClass&&cards.children.length){
+   const editor=el('dialog','gcc265-editor-dialog');
+   editor.setAttribute('aria-labelledby','gcc265-editor-title');
+   editor.append(cards);editor.addEventListener('cancel',event=>{event.preventDefault();if(!busy)closeEditor();});
+   desk.append(editor);
+   // The session workspace may itself be a dialog. A native nested dialog
+   // supplies focus trapping and Escape handling without covering its close control.
+   queueMicrotask(()=>{if(editor.isConnected&&!editor.open)editor.showModal();});
+  }else if(!host)desk.append(cards);
+  p.append(desk);
   if(host){const registrationTools=el('div','gcc260-registration-tools');registrationTools.append(reveal('Registration link',share('Registration form · same link for all approved teachers','register')));const w=el('details','gcc253-withdrawal');w.append(el('summary','','Registration withdrawal options'));
    const choices=(s.requests||[]).filter(r=>r.status==='approved'&&!r.guest).map(r=>[r.teacher_id,r.school+' · '+r.teacher]);if(choices.length){const picker=select(choices,choices[0][0]);w.append(label('Approved class (including unconfirmed schedule)',picker),button('Withdraw selected class',async()=>{if(!discard()||!confirm('Withdraw the selected approved class?'))return;await mutate('withdraw',{scope:'teacher',value:picker.value},'Class withdrawn.');}));}else w.append(el('p','','No guest classes to withdraw.'));registrationTools.append(w);p.append(registrationTools);}
   return p;
@@ -450,12 +480,21 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   return p;
  }
  function render(){
-  body.replaceChildren();const s=state,host=s.role==='host';
+  const priorContent=body.querySelector('.gcc255-stage-content'),priorScroll=priorContent?.scrollTop||0,priorStage=body.dataset.stage;
+  body.replaceChildren();const s=state,host=s.role==='host';body.dataset.stage=String(stage);
   body.classList.toggle('gcc258-host',host);root.classList.toggle('gcc258-host-root',host);
   const header=el('header','gcc249-header');header.append(el('span','gcc249-kicker',host?(s.admin_only?'ADMIN WORKSPACE':'HOST WORKSPACE'):'TEACHER MODE'),el('h2','gcc248-title',s.title||'International exchange'));
   const date=el('p','gcc248-meta');try{date.textContent=new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:s.timezone}).format(new Date(s.starts_at))+' · '+s.timezone;}catch{date.textContent='Check session date and time';}
   const refresh=button('Refresh',async()=>{if(!discard())return;dirty=false;await load();});
-  refresh.classList.add('gcc258-refresh');header.append(date,refresh);body.append(header);
+  refresh.classList.add('gcc258-refresh');header.append(date);
+  if(host){
+   const totals=registrationTotalsV265(placementStatusV262(s),s),metrics=el('div','gcc265-header-totals');
+   for(const [value,caption,style] of [[totals.total,'Total registered','total'],[totals.facilitators,'Facilitators','facilitator'],[totals.students,'Students','student'],[totals.missing,'Names missing','missing'],[totals.pending,'Pending requests','missing']]){
+    const item=el('div','gcc265-header-metric '+style);item.append(el('strong','',String(value)),el('small','',caption));metrics.append(item);
+   }
+   header.append(metrics);
+  }
+  header.append(refresh);body.append(header);
   if(s.role==='applicant'){
    const p=panel('Request participation');
    p.append(el('p','',s.request_status==='none'?'Choose your participation type. Once approved, reopen this same link to update your registration.':'Request status: '+s.request_status+(s.participation_mode?' · '+modeLabelV256(s.participation_mode):'')+'. Return after acceptance and schedule confirmation.'));
@@ -474,7 +513,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    }return;
   }
   const mainNav=navigation(s);
-  if(!host)body.append(mainNav);
+  body.append(mainNav);
   if(host){
    const stats=el('div','gcc249-stats');
    for(const [v,t] of [[(s.requests||[]).filter(r=>r.status==='pending').length,'Pending requests'],[(s.facilitator_pool||(s.members||[]).filter(m=>m.is_host||m.participation_mode!=='students_only')).length,'Facilitators'],[(s.members||[]).reduce((n,m)=>n+m.students.length,0),'Registered students'],[s.room_count||0,'Rooms']]){
@@ -505,8 +544,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     content.append(sharePane==='chart'?chart(s,false):publication(s,true));
    }
    body.append(content);
-   const bottom=el('div','gcc260-bottom');bottom.append(mainNav);
-   const footer=el('footer','gcc249-footer');if(stage>0)footer.append(button('← Back',()=>{if(!discard())return;dirty=false;stage--;render();}));if(stage<stages.length-1)footer.append(button('Next →',()=>{if(!discard())return;dirty=false;stage++;render();},true));bottom.append(footer);body.append(bottom);
+   if(priorStage===String(stage))content.scrollTop=priorScroll;
   }else if(participantStage==='roster')body.append(rosters(s,false));
   else if(participantStage==='messages')body.append(threads(s,false));
   else {

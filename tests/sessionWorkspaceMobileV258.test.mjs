@@ -21,10 +21,10 @@ test('reject invalid rooms or missing students; stale pair IDs do not enter the 
  assert.equal(moveRoomDraftV258(draft,pairs,'a',2,15),true);
  assert.deepEqual(roomPlanV258(draft),[{student_id:'a',room:2}]);
 });
-test('host mobile layout provides single scroll area, bottom tabs, compact roster selector and immediate room repaint',()=>{
+test('host mobile layout provides single scroll area, top tabs, scrolling directory and immediate room repaint',()=>{
  const page=read('src/pages/teacher/TeacherOperationsV248.js'),css=read('src/styles/sessionWorkspaceMobileV258.css');
- assert.match(page,/gcc258-bottom-nav/);
- assert.match(page,/gcc258-school-picker/);
+ assert.match(page,/gcc265-top-nav/);
+ assert.match(page,/gcc265-editor-dialog/);
  assert.match(page,/personBadge\('facilitator'/);
  assert.match(page,/personBadge\('student'/);
  assert.match(page,/plan:roomPlanV258\(draft\)/);
