@@ -55,9 +55,9 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   const registrationBox=el('details','gcc264-registration'),registrationSummary=el('summary','','Registration & updates'),overview=el('section','gcc264-chart');
   registrationBox.append(registrationSummary);
   overview.tabIndex=-1;
-  room.append(el('h3','','Breakout rooms'),roomState,button('View room chart ↓',()=>jump(overview),true));
+  room.append(el('h3','','Breakout rooms'),roomState,button('Find my room ↓',()=>{const name=overview.querySelector('.gcc261-lookup input,.gcc266-chart-search input');jump(name||overview);},true));
   register.append(el('h3','','Registration'),registerState,button('Register / manage ↓',()=>{registrationBox.open=true;jump(registrationSummary);}));
-  quick.append(meeting,room,register);section.append(quick);
+  room.classList.add('gcc266-room-entry');quick.append(room,meeting,register);section.append(quick);
   const tools=actions(btn('Refresh information',showWelcome),btn('Copy session link',()=>copy(sessionLink())));tools.classList.add('gcc264-utilities');section.append(tools);
   const statusLine=el('p','gcc264-access-status');statusLine.hidden=true;statusLine.setAttribute('role','status');section.append(statusLine);
   const options=el('div','gcc257-options'),option=(title,desc,...controls)=>{const card=el('article','gcc257-option');card.append(el('h3','',title),el('p','',desc),...controls);return card;};
@@ -74,7 +74,7 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   if(!activeToken)options.children[1].append(el('p','gcc257-note','Already registered as a guest? Reopen your private registration link or use the device where you registered.'));
   registrationBox.append(options);
   const publicNote=el('p','gcc264-action-note','Students: find your room below without an account. Ask your teacher for the meeting link.');
-  section.append(registrationBox,publicNote,overview);
+  section.append(publicNote,overview,registrationBox);
   const flyer=safeHttps(session.flyer_url);
   if(flyer){const details=el('details','gcc257-bulk'),img=el('img','gcc257-flyer');details.append(el('summary','','Session flyer'),img);img.src=flyer;img.alt='Session flyer';img.referrerPolicy='no-referrer';img.loading='lazy';img.onerror=()=>details.remove();section.append(details);}
   overview.append(el('p','gcc257-note','Loading breakout room chart…'));place(section);

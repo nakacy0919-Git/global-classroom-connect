@@ -19,6 +19,8 @@ import {roomDraftV258,roomPairMapV258,moveRoomDraftV258,roomPlanV258} from '../.
 import {contactRoleV262,facilitatorRoleV262,registrationModeV262,contactRoleLabelV262,placementStatusV262,registrationNameSummaryV263,roleReviewV263,studentPlacementSummaryV263} from '../../lib/registrationPlacementV262.js';
 import '../../styles/registrationPlacementV262.css';
 import '../../styles/registrationWorkspaceV265.css';
+import '../../styles/roomBoardV266.css';
+import {facilitatorBoardV266,moveFacilitatorV266,facilitatorPlanV266} from '../../lib/roomBoardV266.js';
 import {splitRegistrationNamesV265,registrationTotalsV265} from '../../lib/registrationWorkspaceV265.js';
 import {prepareSuccessChime,showSuccessCelebration} from '../../lib/successCelebrationV142.js';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
@@ -408,70 +410,148 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   updateProgress();const tools=el('div','gcc258-save-tools');tools.append(progress,button('Save placements',async()=>{if(!confirm('Save facilitator assignments?'))return;await mutate('save_facilitators',{facilitators:items.filter(x=>x.picker.value).map(x=>({teacher_id:x.id,room:Number(x.picker.value)}))},'Facilitators saved.');},true));p.append(tools,placement);return p;
  }
  function chart(s,edit){
-  const p=panel(edit?'Review room assignments':'Breakout room chart');p.classList.add('gcc260-chart');
-  if(s.role==='host'&&edit){const status=placementStatusV262(s);p.append(el('p','gcc262-placement-status',status.facPlaced+'/'+status.facCount+' facilitators placed · '+status.studentPlaced+'/'+status.studentCount+' students placed · '+status.covered+'/'+status.roomCount+' rooms covered'));
-   if(status.unassignedFacilitators.length)p.append(reveal('Unplaced facilitators ('+status.unassignedFacilitators.length+')',el('p','gcc248-meta',status.unassignedFacilitators.map(f=>f.name||f.teacher).join(' · ')),button('Auto-assign unplaced',async()=>{if(!discard()||!confirm('Assign all unplaced facilitators? Existing placements are kept.'))return;await mutate('auto_place',{},'Unplaced facilitators assigned.');},true)));
-  }
-  p.append(el('p','gcc248-meta gcc260-chart-state',s.published?'Published · same permanent URL':s.chart?'Working room chart · host only':'No current room chart.'));
-  if(!s.chart&&!edit)return p;
-  const assignments=s.chart||[],count=s.room_count||0;
+  const p=panel(edit?'Arrange breakout rooms':'Breakout room chart');p.classList.add('gcc260-chart','gcc266-board');
+  const status=placementStatusV262(s),assignments=s.chart||[],count=s.room_count||0;
+  const stateLine=el('p','gcc248-meta gcc260-chart-state',s.published?'Published · saved room changes appear on the same participant link':s.chart?'Working room chart · host only':'No current room chart.');
+  if(!s.chart){p.append(stateLine);if(edit)p.append(button('Set up breakout rooms',()=>{roomsPane='setup';render();},true));return p;}
   const draft=roomDraftV258(assignments),pairMap=roomPairMapV258(s.pairs||[]);
+  const board=facilitatorBoardV266(s.facilitator_pool,s.facilitators,count);
   const grid=el('div','gcc248-room-grid gcc258-room-grid');grid.classList.toggle('gcc260-editing',edit);
   const warning=el('p','gcc248-warning');warning.hidden=true;
   const legend=el('div','gcc258-chart-legend');legend.append(el('span','','🟢 Facilitator'),el('span','','🔵 Student'),el('span','','🔗 Fixed pair'));
-  const controls=el('div','gcc258-chart-controls');
+  const controls=el('div','gcc258-chart-controls'),progress=el('p','gcc262-placement-status');
   const choices=Array.from({length:count},(_,i)=>[i+1,'Room '+(i+1)]);
   const pageSize=innerWidth<=650?1:innerWidth<1050?(innerHeight>=900?6:4):innerHeight<740?5:10;
   const ranges=[];for(let start=1;start<=count;start+=pageSize){const end=Math.min(count,start+pageSize-1);ranges.push(['range:'+start+':'+end,'Rooms '+start+'–'+end]);}
   const filter=select([['all','All rooms'],...(ranges.length>1&&pageSize>1?ranges:[]),...choices],roomFilter);
-  if(!filter.value){roomFilter=count>pageSize?(pageSize===1?'1':ranges[0][0]):'all';filter.value=roomFilter;}
+  if(!filter.value){roomFilter=edit?'all':count>pageSize?(pageSize===1?'1':ranges[0][0]):'all';filter.value=roomFilter;}
   controls.append(label('View room',filter));
-  if(edit&&s.chart)controls.append(button('Save rooms',async()=>{
-   if(!confirm('Save room assignments? Fixed pairs will remain together.'))return;
-   await mutate('save_plan',{plan:roomPlanV258(draft)},'Room assignments saved.');
-  },true));
+  let selected=null,dragged=null;
   const changeNote=el('p','gcc258-change-note');changeNote.setAttribute('aria-live','polite');
-  function paintRooms(){
+  const moveNote=el('div','gcc266-move-note');moveNote.hidden=true;
+  const moveLabel=el('strong'),cancelSelection=button('Cancel move',()=>{selected=null;paintSelection();});
+  moveNote.append(moveLabel,cancelSelection);
+  const tray=el('div','gcc266-unassigned');
+  const move=(person,to)=>{
+   if(!edit||busy||!person)return false;
+   const from=person.role==='student'?draft.get(person.id):board.rooms.get(person.id);
+   if(from===to)return false;
+   const moved=person.role==='student'?moveRoomDraftV258(draft,pairMap,person.id,to,count):moveFacilitatorV266(board,person.id,to,count);
+   if(!moved)return false;
+   selected=null;dragged=null;dirty=true;
+   changeNote.textContent=person.name+(person.role==='student'&&draft.has(pairMap.get(person.id))?' and fixed partner':'')+' → Room '+to+' · Unsaved';
+   paintRooms();return true;
+  };
+  const clearDrop=()=>{for(const box of grid.querySelectorAll('.gcc266-drop-over'))box.classList.remove('gcc266-drop-over');};
+  const paintSelection=()=>{
+   moveNote.hidden=!selected;moveLabel.textContent=selected?'Move '+selected.name+' — tap any room header or use the room menu.':'';
+   for(const badge of p.querySelectorAll('[data-move-id]'))badge.classList.toggle('gcc266-selected',!!selected&&badge.dataset.moveId===selected.id&&badge.dataset.moveRole===selected.role);
+   grid.classList.toggle('gcc266-choosing',!!selected);
+  };
+  const selectPerson=person=>{if(busy)return;selected=selected?.role===person.role&&selected?.id===person.id?null:person;paintSelection();};
+  const bindDrag=(badge,person)=>{
+   badge.draggable=true;badge.tabIndex=0;badge.setAttribute('role','button');badge.setAttribute('aria-label','Move '+person.name);badge.dataset.moveId=person.id;badge.dataset.moveRole=person.role;badge.classList.add('gcc266-draggable');
+   badge.onclick=()=>selectPerson(person);
+   badge.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPerson(person);}};
+   const grip=el('span','gcc266-grip','⠿');grip.onclick=event=>{if(event.pointerType&&event.pointerType!=='mouse')event.stopPropagation();};grip.title='Drag to another room';grip.setAttribute('aria-hidden','true');badge.prepend(grip);
+   // Native desktop drag carries no student names or external data.
+   badge.ondragstart=event=>{if(busy){event.preventDefault();return;}dragged=person;selected=null;paintSelection();event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain','gcc-room-person');badge.classList.add('gcc266-dragging');};
+   badge.ondragend=()=>{dragged=null;clearDrop();badge.classList.remove('gcc266-dragging');};
+   // Touch/stylus drag uses the grip only, so the room list still scrolls normally.
+   grip.onpointerdown=event=>{
+    if(event.pointerType==='mouse'||busy)return;
+    event.preventDefault();event.stopPropagation();grip.setPointerCapture(event.pointerId);
+    const pointer=event.pointerId,startX=event.clientX,startY=event.clientY;let moved=false,lastX=startX,lastY=startY,frame=0,target=null;
+    const scroller=p.closest('.gcc255-stage-content')||document.scrollingElement;
+    const locate=()=>{
+     clearDrop();target=document.elementFromPoint(lastX,lastY)?.closest('.gcc266-room-target');
+     if(target&&grid.contains(target)&&!target.hidden)target.classList.add('gcc266-drop-over');else target=null;
+    };
+    const tick=()=>{if(!moved)return;const rect=scroller===document.scrollingElement?{top:0,bottom:innerHeight}:scroller.getBoundingClientRect();const edge=52;if(lastY>rect.bottom-edge)scroller.scrollTop+=12;else if(lastY<rect.top+edge)scroller.scrollTop-=12;locate();frame=requestAnimationFrame(tick);};
+    const cleanup=()=>{cancelAnimationFrame(frame);clearDrop();badge.classList.remove('gcc266-dragging');grip.onpointermove=grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=null;};
+    grip.onpointermove=e=>{if(e.pointerId!==pointer)return;lastX=e.clientX;lastY=e.clientY;if(!moved&&Math.hypot(lastX-startX,lastY-startY)>7){moved=true;badge.classList.add('gcc266-dragging');frame=requestAnimationFrame(tick);}if(moved)locate();};
+    grip.onpointerup=e=>{if(e.pointerId!==pointer)return;lastX=e.clientX;lastY=e.clientY;if(moved)locate();const to=target?Number(target.dataset.room):0;cleanup();if(moved&&to)move(person,to);else if(!moved)selectPerson(person);};
+    grip.onpointercancel=grip.onlostpointercapture=cleanup;
+   };
+   return badge;
+  };
+  const personRow=(role,person,from)=>{
+   const name=person.name||person.teacher||'',id=role==='student'?person.student_id:person.teacher_id||person.id;
+   const row=el('div','gcc248-person gcc266-person-row '+(role==='student'?'gcc258-student-row ':'')+role);
+   const badge=personBadge(role,name+(role==='student'&&person.grade?' · '+person.grade:''),person.school,person.country);
+   const data={role,id,name};
+   if(edit)bindDrag(badge,data);
+   row.append(badge);
+   if(role==='student'&&pairMap.has(id))row.append(el('span','gcc249-state gcc266-fixed-pair','🔗 Fixed pair'));
+   if(edit){
+    const picker=select([...(from?[]:[['','Room']]),...choices.map(([n])=>[n,String(n)])],from||'');
+    picker.setAttribute('aria-label','Room for '+name);picker.dataset.movePicker=id;picker.dataset.moveRole=role;picker.title='Move '+name+' to another room';
+    picker.onchange=()=>{const to=Number(picker.value);if(!to||!move(data,to))return;const next=[...p.querySelectorAll('[data-move-picker]')].find(n=>n.dataset.movePicker===id&&n.dataset.moveRole===role&&!n.closest('[hidden]'));(next||filter).focus({preventScroll:true});};
+    row.append(picker);
+   }
+   return row;
+  };
+  const paintRooms=()=>{
    grid.replaceChildren();grid.classList.toggle('gcc260-room-focused',/^\d+$/.test(roomFilter));
    const sizes=Array.from({length:count},(_,i)=>assignments.filter(st=>Number(draft.get(st.student_id))===i+1).length);
    warning.hidden=!sizes.length||Math.max(...sizes)-Math.min(...sizes)<=1;
    warning.textContent='Uneven room sizes. Check fixed pairs and room balance.';
+   const covered=new Set(board.rooms.values());
+   progress.textContent=board.rooms.size+'/'+board.people.size+' facilitators placed · '+draft.size+'/'+status.studentCount+' students placed · '+covered.size+'/'+count+' rooms covered';
+   tray.replaceChildren();
+   const unplaced=[...board.people].filter(([id])=>!board.rooms.has(id));
+   if(edit&&unplaced.length){tray.append(el('strong','','Unassigned facilitators ('+unplaced.length+')'));const people=el('div','gcc266-tray-grid');for(const [,person] of unplaced)people.append(personRow('facilitator',person,0));tray.append(people);}
+   tray.hidden=!edit||!unplaced.length;
    for(let room=1;room<=count;room++){
-    const students=assignments.filter(st=>Number(draft.get(st.student_id))===room),fac=(s.facilitators||[]).filter(f=>Number(f.room)===room);
-    const box=el('section','gcc248-room gcc258-room');
-    const head=el('header','gcc258-room-head');head.append(el('h4','','Room '+room),el('span','gcc258-room-count',fac.length+' F · '+students.length+' S'));box.append(head);
-    for(const f of fac)box.append(personBadge('facilitator',f.teacher||f.name,f.school,f.country));
+    const students=assignments.filter(st=>Number(draft.get(st.student_id))===room),fac=[...board.people].filter(([id])=>board.rooms.get(id)===room).map(([,person])=>person);
+    const box=el('section','gcc248-room gcc258-room gcc266-room-target');box.dataset.room=String(room);
+    const head=el('header','gcc258-room-head');
+    if(edit){const target=el('button','gcc266-room-title','Room '+room);target.type='button';target.title='Move selected person to Room '+room;target.onclick=()=>{if(selected)move(selected,room);};head.append(target);
+     box.ondragover=event=>{if(!dragged||busy)return;event.preventDefault();event.dataTransfer.dropEffect='move';clearDrop();box.classList.add('gcc266-drop-over');};
+     box.ondragleave=event=>{if(!box.contains(event.relatedTarget))box.classList.remove('gcc266-drop-over');};
+     box.ondrop=event=>{if(!dragged)return;event.preventDefault();const person=dragged;dragged=null;clearDrop();move(person,room);};
+    }else head.append(el('h4','','Room '+room));
+    head.append(el('span','gcc258-room-count',fac.length+' F · '+students.length+' S'));box.append(head);
+    for(const f of fac)box.append(personRow('facilitator',f,room));
     if(!fac.length)box.append(el('span','gcc258-no-facilitator','No facilitator'));
-    for(const st of students){
-     const row=el('div','gcc248-person gcc258-student-row');
-     row.append(personBadge('student',st.name+(st.grade?' · '+st.grade:''),st.school,st.country));
-     if(pairMap.has(st.student_id))row.append(el('span','gcc249-state','🔗 Fixed pair'));
-     if(edit){
-      const picker=select(choices.map(([n])=>[n,String(n)]),draft.get(st.student_id));
-      picker.setAttribute('aria-label','Room for '+st.name);picker.dataset.studentId=st.student_id;picker.title='Move '+st.name+' to another room';
-      picker.onchange=()=>{
-       const to=Number(picker.value);if(!to||to===draft.get(st.student_id))return;
-       if(!moveRoomDraftV258(draft,pairMap,st.student_id,to,count))return;const paired=pairMap.get(st.student_id);
-       dirty=true;changeNote.textContent=st.name+(draft.has(paired)?' and fixed partner':'')+' → Room '+to+' · Unsaved';
-       paintRooms();
-       const next=[...grid.querySelectorAll('select')].find(n=>n.dataset.studentId===st.student_id&&!n.closest('[hidden]'));
-       if(next)next.focus({preventScroll:true});else filter.focus({preventScroll:true});
-      };row.append(picker);
-     }box.append(row);
-    }
+    for(const st of students)box.append(personRow('student',st,room));
     if(!students.length)box.append(el('p','gcc248-meta','No students'));
     const range=roomFilter.split(':');box.hidden=roomFilter!=='all'&&(range[0]==='range'?(room<Number(range[1])||room>Number(range[2])):roomFilter!==String(room));grid.append(box);
    }
-  }
+   paintSelection();
+  };
+  if(edit)controls.append(button('Save rooms',async()=>{
+   if(!confirm('Save student and facilitator assignments? Fixed pairs will remain together.'+(s.published?' The published chart will update.':'')))return;
+   await mutate('save_room_board',{plan:roomPlanV258(draft),facilitators:facilitatorPlanV266(board)},'Student and facilitator assignments saved.');
+  },true));
   filter.onchange=()=>{roomFilter=filter.value;paintRooms();};
-  const toolbar=el('div','gcc260-chart-toolbar');toolbar.append(controls,legend);paintRooms();p.append(toolbar,changeNote,warning,grid);return p;
+  if(edit)p.ondragover=event=>{if(!dragged)return;const scroller=p.closest('.gcc255-stage-content');if(!scroller)return;const rect=scroller.getBoundingClientRect();if(event.clientY>rect.bottom-44)scroller.scrollTop+=12;else if(event.clientY<rect.top+44)scroller.scrollTop-=12;};
+  const toolbar=el('div','gcc260-chart-toolbar gcc266-board-toolbar');toolbar.append(controls,legend);
+  if(edit)toolbar.append(el('p','gcc266-board-hint','Drag a card or its grip to another room. You can also select a card and tap a room, or use its room menu.'),moveNote,changeNote);
+  p.append(toolbar,stateLine);if(edit)p.append(progress,warning,tray);p.append(grid);paintRooms();return p;
  }
  function publication(s,host){
   const p=panel(host?'Share final plan':'Meeting link');p.classList.add('gcc260-publication');
   if(host){
-   const zoom=el('input');zoom.type='url';zoom.maxLength=2000;zoom.value=s.zoom_url||'';zoom.placeholder='https://zoom.us/j/...';zoom.oninput=()=>{dirty=true;};
-   const zoomRow=el('div','gcc248-share');zoomRow.append(label('Zoom meeting link',zoom),button('Save Zoom link',async()=>{if(!zoom.value.trim())throw Error('Enter a Zoom meeting link.');await mutate('save_zoom',{zoom_url:zoom.value.trim()},'Zoom link saved.');},true));p.append(zoomRow,
-    share('One session link · registration & participant overview','chart'),el('p','gcc248-meta','Share this same link before and after registration. Everyone with the link can view the schedule, counts and published room overview without an account. Full student lists and Zoom remain for approved registrations.'),button('Publish room chart',async()=>{if(dirty)throw Error('Save your changes first.');if(!confirm(s.ready?'Publish the room overview to anyone with the session link and the full roster and Zoom link to approved participants?':'Some classes have not finished registration. Publish the current room chart now and include later registrations automatically?'))return;await mutate('publish',{allow_partial:!s.ready},'Published. The existing share link is unchanged.');},true));
+   const placement=placementStatusV262(s),layout=el('div','gcc266-share-layout'),linkCard=el('section','gcc266-share-card gcc266-share-link'),statusCard=el('section','gcc266-share-card gcc266-share-status');
+   const badge=el('span','gcc266-share-pill '+(s.published?'live':'draft'),s.published?'✓ Published':'Draft · not published');
+   linkCard.append(el('h3','','One link for everyone'),el('p','','Share this link before and after registration. Students can find their room; teachers can register or manage their class.'),share('Session link · registration & participant overview','chart'));
+   const preview=el('div','gcc266-share-steps');
+   for(const [symbol,title,desc] of [['↗','Open session','Same permanent link'],['⌕','Find my room','Search by registered name'],['◉','Join Zoom','Approved registrations']]){const item=el('div');item.append(el('span','gcc266-share-icon',symbol),el('strong','',title),el('small','',desc));preview.append(item);}linkCard.append(preview);
+   statusCard.append(badge,el('h3','','Room chart publication'));
+   const metrics=el('div','gcc266-share-metrics');
+   for(const [value,caption] of [[placement.studentPlaced+'/'+placement.studentCount,'Students placed'],[placement.covered+'/'+placement.roomCount,'Rooms covered']]){const item=el('div');item.append(el('strong','',value),el('small','',caption));metrics.append(item);}statusCard.append(metrics);
+   if(!s.chart)statusCard.append(el('p','','Arrange the room chart before publishing.'));
+   else if(s.published)statusCard.append(el('p','','Saved room changes appear on the same shared link automatically.'));
+   else statusCard.append(el('p','',s.ready?'Publish the room chart to make it available to participants.':'Some registrations are incomplete. You can publish the current chart and include later registrations automatically.'));
+   const publish=button('Publish room chart',async()=>{if(dirty)throw Error('Save your changes first.');if(!confirm(s.ready?'Publish the grouped room overview and name lookup to anyone with the session link? Full rosters and Zoom remain limited to approved registrations.':'Some classes have not finished registration. Publish the current room chart now and include later registrations automatically?'))return;await mutate('publish',{allow_partial:!s.ready},'Published. The existing share link is unchanged.');},true);
+   publish.disabled=!s.chart||!s.zoom_url;
+   if(!s.published)statusCard.append(publish);
+   if(!s.chart||!s.zoom_url)statusCard.append(el('small','gcc248-meta',!s.chart?'Create a room chart in Rooms first.':'Save the Zoom link before publishing.'));
+   const zoomCard=el('section','gcc266-share-card gcc266-share-zoom'),zoom=el('input');zoom.type='url';zoom.maxLength=2000;zoom.value=s.zoom_url||'';zoom.placeholder='https://zoom.us/j/...';zoom.oninput=()=>{dirty=true;};
+   const zoomRow=el('div','gcc248-share');zoomRow.append(label('Zoom meeting link',zoom),button('Save Zoom link',async()=>{if(!zoom.value.trim())throw Error('Enter a Zoom meeting link.');await mutate('save_zoom',{zoom_url:zoom.value.trim()},'Zoom link saved.');},true));
+   zoomCard.append(el('h3','','Zoom meeting'),el('p','','Only approved registrations can access Zoom from the published session page.'),zoomRow);
+   layout.append(linkCard,statusCard,zoomCard);p.append(layout);
   }
   if(!host){const ticket=el('article','gcc257-ticket');const member=(s.members||[])[0];ticket.append(el('span','gcc257-ticket-status approved','✓ Approved'),el('h3','',s.title),el('p','gcc248-meta',localDateV257(s.starts_at)+' · Your local time'));if(member)ticket.append(el('p','',member.teacher+' · '+modeLabelV256(member.participation_mode)+' · '+member.students.length+' students'));ticket.append(button('Print ticket',()=>window.print()));p.append(ticket);}
   if(s.zoom_url&&s.published){
@@ -519,7 +599,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    for(const [v,t] of [[(s.requests||[]).filter(r=>r.status==='pending').length,'Pending requests'],[(s.facilitator_pool||(s.members||[]).filter(m=>m.is_host||m.participation_mode!=='students_only')).length,'Facilitators'],[(s.members||[]).reduce((n,m)=>n+m.students.length,0),'Registered students'],[s.room_count||0,'Rooms']]){
     const card=el('div','gcc249-stat');card.append(el('strong','',String(v)),el('span','',t));stats.append(card);}
    const rosterActive=stage===1&&(registrationPane==='roster'||(registrationPane==='auto'&&!(s.requests||[]).some(r=>r.status==='pending'))||(s.admin_only&&registrationPane==='messages'));
-   if(!rosterActive)body.append(stats);body.append(el('div','gcc249-stage-heading','STEP '+(stage+1)+' OF '+stages.length+' · '+stages[stage][0]));
+   if(!rosterActive&&stage<2)body.append(stats);body.append(el('div','gcc249-stage-heading','STEP '+(stage+1)+' OF '+stages.length+' · '+stages[stage][0]));
    const content=el('div','gcc255-stage-content');
    if(stage===0){const p=panel('Invite teachers');p.append(el('p','','Share this registration link. Share this short link with all teachers. They may use their GCC account or register as a guest. No account is required to view the session overview; GCC teachers can reuse previous student lists.'),share('Registration form','register'));content.append(p);}
    if(stage===1){
