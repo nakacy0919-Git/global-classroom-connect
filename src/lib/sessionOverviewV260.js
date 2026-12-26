@@ -2,12 +2,14 @@ import {hostFlagV255} from './hostFlagV255.js';
 import {timeRangeV112,viewerZoneV112} from './sessionTimeV112.js';
 import '../styles/sessionWorkspaceV260.css';
 import '../styles/roomBoardV266.css';
+import {facilitatorAvatarV267,setFacilitatorPhotoV267} from './roomPhotosV267.js';
+import {signedRoomPhotosV267} from '../services/roomPhotosV267.js';
 import {validLookupRoomsV266} from './roomBoardV266.js';
 const el=(tag,cls='',txt='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n;};
 import {sessionZonesV260,overviewRoomsV260} from './sessionOverviewDataV260.js';
 const safeZoom=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='zoom.us'||u.hostname.endsWith('.zoom.us'))?u.href:null}catch{return null}};
 const time=(data,zone)=>{try{return timeRangeV112(data.starts_at,data.ends_at,zone)}catch{return 'Time unavailable'}};
-export function renderSessionOverviewV260(root,data,{findRoom=null,priority=false,getCountries=async()=>{const r=await fetch('/country-master.json');if(!r.ok)throw Error('Country list unavailable');return (await r.json()).countries;}}={}){
+export function renderSessionOverviewV260(root,data,{findRoom=null,priority=false,signPhotos=signedRoomPhotosV267,getCountries=async()=>{const r=await fetch('/country-master.json');if(!r.ok)throw Error('Country list unavailable');return (await r.json()).countries;}}={}){
  root.replaceChildren();root.classList.add('gcc260-overview');
  const publicView=data.public_view===true,approved=data.approved!==false;
  if(!priority)root.append(el('h2','','Session overview'),el('p','gcc260-muted',data.title||''));
@@ -86,19 +88,21 @@ export function renderSessionOverviewV260(root,data,{findRoom=null,priority=fals
  const heading=el('h3','','Breakout rooms'),tools=el('div','gcc260-tools gcc266-chart-search'),search=el('input');
  if(zoom){const join=el('a','gcc260-join','Join Zoom meeting ↗');join.href=zoom;join.target='_blank';join.rel='noopener noreferrer';tools.append(join);}search.type='search';search.placeholder=publicView?'Filter chart by school, facilitator or room':'Search your name, school or room';search.setAttribute('aria-label',search.placeholder);
  const own=el('button','gcc257-secondary','My school only');own.type='button';own.setAttribute('aria-pressed','false');tools.append(search);if(!publicView&&[...(data.chart||[]),...(data.facilitators||[])].some(p=>p.own))tools.append(own);
- if(!priority)root.append(heading);else root.append(el('h3','','Breakout room chart'));
+ if(!priority)root.append(heading);
  root.append(tools,el('p','gcc260-muted',publicView?'Green: facilitators · Blue: students by school. Ask your teacher for the meeting link.':'Green: facilitators · Blue: students · Outlined: your registration'));
  if(priority&&!publicView){const ownRooms=root.querySelector('.gcc264-my-rooms');if(ownRooms)root.insertBefore(tools,ownRooms);}
  const grid=el('div','gcc260-room-grid'),rooms=overviewRoomsV260(data),feedback=el('p','gcc260-muted');feedback.hidden=true;root.append(feedback,grid);
  let ownOnly=false;
+ const photoNodes=[];
  for(const room of rooms){
   const card=el('section','gcc260-room'),header=el('h4','','Room '+room.room);header.append(el('small','',room.facilitators.length+' F · '+(publicView?room.students.reduce((n,p)=>n+Number(p.count||0),0):room.students.length)+' S'));card.append(header);card.dataset.room=String(room.room);card.tabIndex=-1;
   for(const [role,people] of [['facilitator',room.facilitators],['student',room.students]])for(const person of people){
-   const p=el('div','gcc260-person '+role+(person.own?' own':''));p.title=[person.name||person.teacher,person.school].filter(Boolean).join(' · ');p.append(el('strong','',publicView&&role==='student'?person.count+' student'+(person.count===1?'':'s'):person.name||person.teacher||''));const school=el('small');if(person.country)school.append(hostFlagV255(person.country));school.append(el('span','',person.school||''));p.append(school);card.append(p);
+   const p=el('div','gcc260-person '+role+(person.own?' own':''));p.title=[person.name||person.teacher,person.school].filter(Boolean).join(' · ');p.append(el('strong','',publicView&&role==='student'?person.count+' student'+(person.count===1?'':'s'):person.name||person.teacher||''));const school=el('small');if(person.country)school.append(hostFlagV255(person.country));school.append(el('span','',person.school||''));p.append(school);if(role==='facilitator'){const img=facilitatorAvatarV267('gcc267-overview-avatar');p.prepend(img);if(!publicView&&person.photo_path)photoNodes.push([img,person.photo_path]);}card.append(p);
   }
   if(!room.students.length&&!room.facilitators.length)card.append(el('p','gcc260-muted','No assignments'));
   card.dataset.own=String([...room.students,...room.facilitators].some(p=>p.own));grid.append(card);
  }
+ if(photoNodes.length)Promise.resolve().then(()=>signPhotos(photoNodes.map(([,path])=>path))).then(urls=>{for(const [img,path] of photoNodes)if(img.isConnected)setFacilitatorPhotoV267(img,urls.get(path));}).catch(()=>{});
  const filter=()=>{
   const q=search.value.trim().toLocaleLowerCase();let visible=0;
   for(const c of grid.children){

@@ -45,18 +45,20 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
  function showPublicOverview(){showWelcome();}
  function showWelcome(){
   const section=el('section','gcc257-screen gcc264-home');
-  section.append(header('Session access'),el('h2','gcc257-session-title',session.title),dateInfo());
+  section.append(header('Registration & Overview'),el('h2','gcc257-session-title',session.title),dateInfo());
   const quick=el('div','gcc264-quick');
   const meeting=el('article','gcc264-action gcc264-meeting'),room=el('article','gcc264-action'),register=el('article','gcc264-action');
   const meetingState=el('p','gcc264-action-note','Checking meeting access…'),meetingActions=el('div','gcc264-action-buttons');
   meetingActions.append(button('Already registered? Sign in',accountSignIn,true));
-  meeting.append(el('h3','','Zoom meeting'),meetingState,meetingActions);
+  meeting.append(el('h3','','Zoom meeting link'),meetingState,meetingActions);
   const roomState=el('p','gcc264-action-note','Checking room assignments…'),registerState=el('p','gcc264-action-note',session.can_apply?'New registration or edit your registration.':'Registration is closed. Existing registrations can still be viewed.');
   const registrationBox=el('details','gcc264-registration'),registrationSummary=el('summary','','Registration & updates'),overview=el('section','gcc264-chart');
   registrationBox.append(registrationSummary);
   overview.tabIndex=-1;
-  room.append(el('h3','','Breakout rooms'),roomState,button('Find my room ↓',()=>{const name=overview.querySelector('.gcc261-lookup input,.gcc266-chart-search input');jump(name||overview);},true));
-  register.append(el('h3','','Registration'),registerState,button('Register / manage ↓',()=>{registrationBox.open=true;jump(registrationSummary);}));
+  const roomActions=el('div','gcc264-action-buttons');
+  roomActions.append(button('View breakout room chart ↓',()=>jump(overview),true),button('Find my room ↓',()=>{const name=overview.querySelector('.gcc261-lookup input,.gcc266-chart-search input');jump(name||overview);}));
+  room.append(el('h3','','Breakout room chart'),roomState,roomActions);
+  register.classList.add('gcc267-registration-entry');register.append(el('h3','','Registration'),registerState,button('Register / manage ↓',()=>{registrationBox.open=true;jump(registrationSummary);}));
   room.classList.add('gcc266-room-entry');quick.append(room,meeting,register);section.append(quick);
   const tools=actions(btn('Refresh information',showWelcome),btn('Copy session link',()=>copy(sessionLink())));tools.classList.add('gcc264-utilities');section.append(tools);
   const statusLine=el('p','gcc264-access-status');statusLine.hidden=true;statusLine.setAttribute('role','status');section.append(statusLine);
@@ -81,14 +83,14 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   function renderAccess(data,privileged=false){
    if(!section.isConnected)return;
    const published=data?.published===true,approved=privileged&&data.approved===true;
-   roomState.textContent=published?'Published · search for your school or name.':'The host has not published the room chart yet.';
+   roomState.textContent=published?'Published · find your school or registered name.':'The host has not published the room chart yet.';
    meetingActions.replaceChildren();
    const zoom=approved&&published?safeHttps(data.zoom_url):null;
    if(zoom&&/(^|\.)zoom\.us$/.test(new URL(zoom).hostname)){
     meetingState.textContent='Ready to join';const join=el('a','gcc257-primary gcc264-join','Join Zoom meeting ↗');join.href=zoom;join.target='_blank';join.rel='noopener noreferrer';meetingActions.append(join);
    }else{
     meetingState.textContent=approved?(published?'The host has not added a Zoom link yet.':'Available when the host publishes the room chart.'):privileged?'Awaiting host approval.':'For approved registrations. Sign in or use your guest registration.';
-    if(!privileged){meetingActions.append(button('Already registered? Sign in',accountSignIn,true));if(activeToken)meetingActions.append(button('Open saved guest registration',async()=>{token=activeToken;guest=await registration(params.code,token,'read',{});showTicket();}));}
+    if(!privileged){meetingActions.append(button('Sign in to open Zoom',accountSignIn,true));if(activeToken)meetingActions.append(button('Open saved guest registration',async()=>{token=activeToken;guest=await registration(params.code,token,'read',{});showTicket();}));}
     else meetingActions.append(button('Refresh access',showWelcome));
    }
    if(privileged){

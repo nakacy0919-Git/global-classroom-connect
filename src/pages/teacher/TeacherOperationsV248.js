@@ -20,6 +20,8 @@ import {contactRoleV262,facilitatorRoleV262,registrationModeV262,contactRoleLabe
 import '../../styles/registrationPlacementV262.css';
 import '../../styles/registrationWorkspaceV265.css';
 import '../../styles/roomBoardV266.css';
+import {roomBoardPhotosV267} from '../../services/roomPhotosV267.js';
+import {facilitatorAvatarV267,setFacilitatorPhotoV267} from '../../lib/roomPhotosV267.js';
 import {facilitatorBoardV266,moveFacilitatorV266,facilitatorPlanV266} from '../../lib/roomBoardV266.js';
 import {splitRegistrationNamesV265,registrationTotalsV265} from '../../lib/registrationWorkspaceV265.js';
 import {prepareSuccessChime,showSuccessCelebration} from '../../lib/successCelebrationV142.js';
@@ -48,11 +50,11 @@ const avatars={
 };
 function personBadge(role,name,school='',country=''){
  const wrap=el('div','gcc258-person-badge gcc258-'+role);
- const avatar=el('img','gcc258-avatar');avatar.src=avatars[role];avatar.alt='';avatar.width=36;avatar.height=36;
+ const avatar=role==='facilitator'?facilitatorAvatarV267('gcc258-avatar'):el('img','gcc258-avatar');if(role==='student')avatar.src=avatars[role];avatar.alt='';avatar.width=36;avatar.height=36;
  const identity=el('div','gcc258-identity');wrap.title=[name,school].filter(Boolean).join(' · ');identity.append(el('strong','',name||role),flagged('small',school,country));wrap.append(avatar,identity);return wrap;
 }
 const reveal=(title,...children)=>{const d=el('details','gcc258-disclosure');d.append(el('summary','',title),...children);return d;};
-export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperationsV248,apply=teacherApply,requestCountries={}}={}){
+export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperationsV248,apply=teacherApply,requestCountries={},loadRoomPhotos=rpc===teacherOperationsV248?roomBoardPhotosV267:async()=>new Map()}={}){
  if(!root)return;
  root.replaceChildren();const status=el('p','gcc248-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const body=el('div','gcc248-body gcc255-operation-body');root.append(status,body);
@@ -66,9 +68,11 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
  };return b;};
  const discard=()=>!dirty||confirm('Discard unsaved changes on this screen?');
  const adminData=params.admin?{admin_mode:true}:{};
+ let photoRequest=null,photoRequestedAt=0;
+ const photoURLs=()=>{if(!photoRequest||Date.now()-photoRequestedAt>540000){photoRequestedAt=Date.now();photoRequest=Promise.resolve().then(()=>loadRoomPhotos(params.id,!!params.admin)).catch(()=>{photoRequest=null;return new Map();});}return photoRequest;};
  const countriesByTeacher={...requestCountries};
  const load=async()=>{
-  state=await rpc(params.id,'read',adminData);
+  state=await rpc(params.id,'read',adminData);photoRequest=null;
   // Owner-scoped request records contain verified school countries. Do not infer
   // country from names, or request another teacher's private data.
   if(rpc===teacherOperationsV248&&state.role==='host'&&!state.admin_only){
@@ -479,6 +483,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    const name=person.name||person.teacher||'',id=role==='student'?person.student_id:person.teacher_id||person.id;
    const row=el('div','gcc248-person gcc266-person-row '+(role==='student'?'gcc258-student-row ':'')+role);
    const badge=personBadge(role,name+(role==='student'&&person.grade?' · '+person.grade:''),person.school,person.country);
+   if(role==='facilitator')photoURLs().then(urls=>{if(badge.isConnected)setFacilitatorPhotoV267(badge.querySelector('.gcc258-avatar'),urls.get(id));});
    const data={role,id,name};
    if(edit)bindDrag(badge,data);
    row.append(badge);
@@ -535,7 +540,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   if(host){
    const placement=placementStatusV262(s),layout=el('div','gcc266-share-layout'),linkCard=el('section','gcc266-share-card gcc266-share-link'),statusCard=el('section','gcc266-share-card gcc266-share-status');
    const badge=el('span','gcc266-share-pill '+(s.published?'live':'draft'),s.published?'✓ Published':'Draft · not published');
-   linkCard.append(el('h3','','One link for everyone'),el('p','','Share this link before and after registration. Students can find their room; teachers can register or manage their class.'),share('Session link · registration & participant overview','chart'));
+   linkCard.append(el('h3','','One link for everyone'),el('p','','Share this link before and after registration. Students can find their room; teachers can register or manage their class.'),share('Registration & Overview link','chart'));
    const preview=el('div','gcc266-share-steps');
    for(const [symbol,title,desc] of [['↗','Open session','Same permanent link'],['⌕','Find my room','Search by registered name'],['◉','Join Zoom','Approved registrations']]){const item=el('div');item.append(el('span','gcc266-share-icon',symbol),el('strong','',title),el('small','',desc));preview.append(item);}linkCard.append(preview);
    statusCard.append(badge,el('h3','','Room chart publication'));
