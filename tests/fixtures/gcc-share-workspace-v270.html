@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>GCC — Share workspace preview</title></head><body><div class="gcc-v8-host"><dialog class="gcc-v167-dialog gcc255-teacher-dialog"><header class="gcc-v167-dialog-top"><h2 class="gcc-v167-dialog-heading">Session workspace</h2><button class="gcc-v167-close">× Close</button></header><main id="workspace" class="gct-portal gcc255-teacher-content"></main></dialog></div><script type="module">
+import '/src/styles/global.css';import '/src/styles/sessionDialogV167.css';import '/src/styles/teacherSelfService.css';import {mountTeacherOperationsV248} from '/src/pages/teacher/TeacherOperationsV248.js';
+const root=document.querySelector('#workspace'),dialog=document.querySelector('dialog'),id='30000000-0000-0000-0000-000000000001';
+const assert=(ok,msg)=>{if(!ok)throw Error(msg)},pause=()=>new Promise(r=>setTimeout(r,45));
+const members=Array.from({length:25},(_,i)=>({teacher_id:'teacher-'+i,teacher:'Facilitator '+(i+1),school:'Demo School '+(i+1),country:['JP','PH','IN','VN'][i%4],is_host:i===0,participation_mode:i<17?'with_students':'facilitator_only',students:Array.from({length:i<17?5:0},(_,j)=>({id:'student-'+i+'-'+j,name:'Student '+(i*5+j+1),grade:'10'})),helpers:[],expected:i<17?5+(i<14?1:0):0,finalized:true}));
+const chart=members.flatMap((m,i)=>m.students.map((s,j)=>({...s,student_id:s.id,teacher_id:m.teacher_id,school:m.school,country:m.country,room:(i*5+j)%18+1})));
+const facilitators=members.map((m,i)=>({teacher_id:m.teacher_id,teacher:m.teacher,school:m.school,country:m.country,room:i%18+1}));
+let state={offer_id:id,role:'host',title:'Vol.150 Global Classroom Official Session',starts_at:'2026-12-26T12:00:00Z',ends_at:'2026-12-26T13:00:00Z',timezone:'Asia/Tokyo',teacher_id:'teacher-0',revision:5,room_count:18,members,requests:[],pairs:[],chart,facilitators,facilitator_pool:facilitators.map(f=>({...f,id:f.teacher_id,name:f.teacher})),published:true,ready:false,zoom_url:'https://zoom.us/j/123456789'};
+let writes=0;
+const rpc=async(offer,action,data)=>{assert(offer===id,'wrong session');if(action!=='read'){assert(data.revision===state.revision,'revision must match');writes++;state.revision++;if(action==='publish'){assert(data.allow_partial===true,'partial publication confirmed');state.published=true;}if(action==='save_zoom')state.zoom_url=data.zoom_url;}return structuredClone(state);};
+const tap=async sel=>{const b=root.querySelector(sel);assert(b,'missing '+sel);b.click();await pause();};
+const mount=async()=>{await mountTeacherOperationsV248(root,{id,tab:'chart',admin:true},{rpc});await pause();};
+const layout=()=>{const frame=dialog.getBoundingClientRect(),pane=root.querySelector('.gcc270-stage'),cards=[...root.querySelectorAll('.gcc270-card')],r=cards.map(x=>x.getBoundingClientRect());assert(cards.length===3,'3 cards');
+ for(const e of root.querySelectorAll('.gcc270-card,.gcc270-control,.gcc270-share input,.gcc270-heading')){const b=e.getBoundingClientRect();if(b.width)assert(b.left>=frame.left-1&&b.right<=frame.right+1,'overflow '+e.className);}
+ assert(innerWidth>820?Math.abs(r[0].top-r[1].top)<2:r[1].top>=r[0].bottom-1,'responsive cards');assert(r[2].top>=r[1].bottom-1,'Zoom below');
+ for(const el of root.querySelectorAll('.gcc270-control'))assert(el.getBoundingClientRect().width<290,'compact '+el.textContent);
+ if(innerWidth>=1000&&innerHeight>=768)assert(pane.scrollHeight<=pane.clientHeight+3,'desktop share fits: '+pane.scrollHeight+' / '+pane.clientHeight);
+};
+try{
+ window.confirm=()=>true;dialog.showModal();await mount();
+ assert(root.querySelector('.gcc270-metrics').textContent.includes('85 / 85')&&root.querySelector('.gcc270-metrics').textContent.includes('18 / 18'),'correct placement counts');assert(root.querySelector('.gcc270-room-head').textContent.includes('Published'),'published status');
+ assert(root.querySelectorAll('.gcc270-share input[readonly]').length===1,'one participant link');
+ layout();
+ if(new URLSearchParams(location.search).get('test')==='1'){
+  const url=root.querySelector('.gcc270-link-field input').value;
+  await tap('.gcc270-heading button');assert(root.querySelectorAll('.gcc248-room:not([hidden])').length===18,'preview shows all rooms');assert(!root.querySelector('[data-move-picker]'),'read-only preview');assert(!writes,'preview no write');
+  const filter=root.querySelector('.gcc258-chart-controls select');filter.value='18';filter.dispatchEvent(new Event('change'));assert(root.querySelectorAll('.gcc248-room:not([hidden])').length===1,'preview filter');await tap('.gcc270-preview-back');layout();assert(root.querySelector('.gcc270-link-field input').value===url,'same URL');
+  state.published=false;state.zoom_url='';await mount();assert(root.querySelector('.gcc270-room-card button').disabled,'publish disabled without Zoom');assert(!root.querySelector('.gcc270-zoom-actions a'),'draft has no join link');root.querySelector('input[type=url]').value='https://zoom.us/j/123456789';await tap('.gcc270-zoom-actions button');assert(!root.querySelector('.gcc270-room-card button').disabled,'publish enabled');await tap('.gcc270-room-card button');assert(state.published&&writes===2,'save and publish only');assert(root.querySelector('.gcc270-link-field input').value===url,'permanent link');
+  state.chart=null;state.published=false;await mount();assert(root.querySelector('.gcc270-heading button').disabled&&root.querySelector('.gcc270-room-card button').disabled,'missing chart actions disabled');
+ }else if(new URLSearchParams(location.search).get('preview')==='1')await tap('.gcc270-heading button');
+ document.body.dataset.result='pass';
+}catch(e){document.body.dataset.result='fail';const p=document.createElement('pre');p.id='fixture-error';p.textContent=e.stack||e.message;document.body.append(p)}
+</script></body></html>

@@ -21,6 +21,8 @@ import '../../styles/registrationPlacementV262.css';
 import '../../styles/registrationWorkspaceV265.css';
 import '../../styles/roomBoardV266.css';
 import '../../styles/roomBoardV268.css';
+import '../../styles/shareWorkspaceV270.css';
+import {renderShareWorkspaceV270,shareIconV270,validZoomLinkV270} from '../../lib/shareWorkspaceV270.js';
 import {roomCountsV268,roomDropSelectorV268} from '../../lib/roomBoardV268.js';
 import {roomBoardPhotosV267} from '../../services/roomPhotosV267.js';
 import {facilitatorAvatarV267,setFacilitatorPhotoV267} from '../../lib/roomPhotosV267.js';
@@ -439,8 +441,9 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   const choices=Array.from({length:count},(_,i)=>[i+1,'Room '+(i+1)]);
   const pageSize=innerWidth<=650?1:innerWidth<1050?(innerHeight>=900?6:4):innerHeight<740?5:10;
   const ranges=[];for(let start=1;start<=count;start+=pageSize){const end=Math.min(count,start+pageSize-1);ranges.push(['range:'+start+':'+end,'Rooms '+start+'–'+end]);}
-  const filter=select([['all','All rooms'],...(ranges.length>1&&pageSize>1?ranges:[]),...choices],roomFilter);
-  if(!filter.value){roomFilter=edit?'all':count>pageSize?(pageSize===1?'1':ranges[0][0]):'all';filter.value=roomFilter;}
+  let viewFilter=edit?roomFilter:'all';
+  const filter=select([['all','All rooms'],...(ranges.length>1&&pageSize>1?ranges:[]),...choices],viewFilter);
+  if(!filter.value){viewFilter=edit?'all':count>pageSize?(pageSize===1?'1':ranges[0][0]):'all';filter.value=viewFilter;}
   controls.append(label('View room',filter));
   let selected=null,dragged=null;
   const changeNote=el('p','gcc258-change-note');changeNote.setAttribute('aria-live','polite');
@@ -466,7 +469,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   };
   const jumpToRoom=room=>{
    let target=grid.querySelector('[data-room="'+room+'"]');
-   if(!target||target.hidden){roomFilter='all';filter.value='all';paintRooms();target=grid.querySelector('[data-room="'+room+'"]');}
+   if(!target||target.hidden){viewFilter='all';if(edit)roomFilter=viewFilter;filter.value='all';paintRooms();target=grid.querySelector('[data-room="'+room+'"]');}
    if(target){target.scrollIntoView({block:'start',behavior:'auto'});target.querySelector('.gcc266-room-title')?.focus({preventScroll:true});}
   };
   for(let room=1;room<=count;room++){
@@ -525,7 +528,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    return row;
   };
   const paintRooms=()=>{
-   grid.replaceChildren();grid.classList.toggle('gcc260-room-focused',/^\d+$/.test(roomFilter));
+   grid.replaceChildren();grid.classList.toggle('gcc260-room-focused',/^\d+$/.test(viewFilter));
    const roomCounts=roomCountsV268(count,draft,board.rooms),sizes=roomCounts.map(r=>r.students);
    const uncovered=roomCounts.filter(r=>!r.facilitators).length;
    dockInfo.textContent=uncovered?uncovered+' without facilitator':'All rooms covered';dockInfo.classList.toggle('needs-facilitator',!!uncovered);
@@ -550,7 +553,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     if(!fac.length){box.classList.add('gcc268-no-teacher');box.append(el('span','gcc258-no-facilitator','No facilitator'));}
     for(const st of students)box.append(personRow('student',st,room));
     if(!students.length)box.append(el('p','gcc248-meta gcc268-no-students','No students'));
-    const range=roomFilter.split(':');box.hidden=roomFilter!=='all'&&(range[0]==='range'?(room<Number(range[1])||room>Number(range[2])):roomFilter!==String(room));grid.append(box);
+    const range=viewFilter.split(':');box.hidden=viewFilter!=='all'&&(range[0]==='range'?(room<Number(range[1])||room>Number(range[2])):viewFilter!==String(room));grid.append(box);
    }
    paintSelection();
   };
@@ -558,7 +561,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
    if(!confirm('Save student and facilitator assignments? Fixed pairs will remain together.'+(s.published?' The published chart will update.':'')))return;
    await mutate('save_room_board',{plan:roomPlanV258(draft),facilitators:facilitatorPlanV266(board)},'Student and facilitator assignments saved.');
   },true));
-  filter.onchange=()=>{roomFilter=filter.value;paintRooms();};
+  filter.onchange=()=>{viewFilter=filter.value;if(edit)roomFilter=viewFilter;paintRooms();};
   if(edit)p.ondragover=event=>{if(!dragged||event.target.closest?.('.gcc268-room-dock'))return;const scroller=currentScroller();if(!scroller)return;const rect=scroller===document.scrollingElement?{top:0,bottom:innerHeight}:scroller.getBoundingClientRect();if(event.clientY>=rect.top&&event.clientY<=rect.bottom){if(event.clientY>rect.bottom-44)scroller.scrollTop+=12;else if(event.clientY<rect.top+44)scroller.scrollTop-=12;}};
   const toolbar=el('div','gcc260-chart-toolbar gcc266-board-toolbar');toolbar.append(controls,legend);
   if(!edit){p.append(toolbar,stateLine,grid);paintRooms();return p;}
@@ -579,7 +582,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   const enterFull=(restoring=false)=>{
    if(fullscreen.open||!wrapper.isConnected)return;
    boardExpanded=true;
-   if(!restoring){boardCompact=true;roomFilter='all';filter.value='all';paintRooms();}
+   if(!restoring){boardCompact=true;viewFilter='all';if(edit)roomFilter=viewFilter;filter.value='all';paintRooms();}
    fullscreen.append(p);fullscreen.showModal();applyView();
    canvas.scrollTop=restoring?boardScroll:0;modeButton.focus({preventScroll:true});
   };
@@ -598,34 +601,28 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
   if(boardExpanded)queueMicrotask(()=>enterFull(true));
   return wrapper;
  }
+ function chooseSharePane(key){
+  if(key===sharePane||!discard())return;
+  dirty=false;sharePane=key;say('');render();
+  const content=body.querySelector('.gcc255-stage-content');if(content)content.scrollTop=0;
+  body.querySelector('.gcc270-preview-back,.gcc270-heading button')?.focus({preventScroll:true});
+ }
  function publication(s,host){
-  const p=panel(host?'Share final plan':'Meeting link');p.classList.add('gcc260-publication');
-  if(host){
-   const placement=placementStatusV262(s),layout=el('div','gcc266-share-layout'),linkCard=el('section','gcc266-share-card gcc266-share-link'),statusCard=el('section','gcc266-share-card gcc266-share-status');
-   const badge=el('span','gcc266-share-pill '+(s.published?'live':'draft'),s.published?'✓ Published':'Draft · not published');
-   linkCard.append(el('h3','','One link for everyone'),el('p','','Share this link before and after registration. Students can find their room; teachers can register or manage their class.'),share('Registration & Overview link','chart'));
-   const preview=el('div','gcc266-share-steps');
-   for(const [symbol,title,desc] of [['↗','Open session','Same permanent link'],['⌕','Find my room','Search by registered name'],['◉','Join Zoom','Approved registrations']]){const item=el('div');item.append(el('span','gcc266-share-icon',symbol),el('strong','',title),el('small','',desc));preview.append(item);}linkCard.append(preview);
-   statusCard.append(badge,el('h3','','Room chart publication'));
-   const metrics=el('div','gcc266-share-metrics');
-   for(const [value,caption] of [[placement.studentPlaced+'/'+placement.studentCount,'Students placed'],[placement.covered+'/'+placement.roomCount,'Rooms covered']]){const item=el('div');item.append(el('strong','',value),el('small','',caption));metrics.append(item);}statusCard.append(metrics);
-   if(!s.chart)statusCard.append(el('p','','Arrange the room chart before publishing.'));
-   else if(s.published)statusCard.append(el('p','','Saved room changes appear on the same shared link automatically.'));
-   else statusCard.append(el('p','',s.ready?'Publish the room chart to make it available to participants.':'Some registrations are incomplete. You can publish the current chart and include later registrations automatically.'));
-   const publish=button('Publish room chart',async()=>{if(dirty)throw Error('Save your changes first.');if(!confirm(s.ready?'Publish the grouped room overview and name lookup to anyone with the session link? Full rosters and Zoom remain limited to approved registrations.':'Some classes have not finished registration. Publish the current room chart now and include later registrations automatically?'))return;await mutate('publish',{allow_partial:!s.ready},'Published. The existing share link is unchanged.');},true);
-   publish.disabled=!s.chart||!s.zoom_url;
-   if(!s.published)statusCard.append(publish);
-   if(!s.chart||!s.zoom_url)statusCard.append(el('small','gcc248-meta',!s.chart?'Create a room chart in Rooms first.':'Save the Zoom link before publishing.'));
-   const zoomCard=el('section','gcc266-share-card gcc266-share-zoom'),zoom=el('input');zoom.type='url';zoom.maxLength=2000;zoom.value=s.zoom_url||'';zoom.placeholder='https://zoom.us/j/...';zoom.oninput=()=>{dirty=true;};
-   const zoomRow=el('div','gcc248-share');zoomRow.append(label('Zoom meeting link',zoom),button('Save Zoom link',async()=>{if(!zoom.value.trim())throw Error('Enter a Zoom meeting link.');await mutate('save_zoom',{zoom_url:zoom.value.trim()},'Zoom link saved.');},true));
-   zoomCard.append(el('h3','','Zoom meeting'),el('p','','Only approved registrations can access Zoom from the published session page.'),zoomRow);
-   layout.append(linkCard,statusCard,zoomCard);p.append(layout);
-  }
-  if(!host){const ticket=el('article','gcc257-ticket');const member=(s.members||[])[0];ticket.append(el('span','gcc257-ticket-status approved','✓ Approved'),el('h3','',s.title),el('p','gcc248-meta',localDateV257(s.starts_at)+' · Your local time'));if(member)ticket.append(el('p','',member.teacher+' · '+modeLabelV256(member.participation_mode)+' · '+member.students.length+' students'));ticket.append(button('Print ticket',()=>window.print()));p.append(ticket);}
-  if(s.zoom_url&&s.published){
-   try{const u=new URL(s.zoom_url);if(u.protocol==='https:'&&(u.hostname==='zoom.us'||u.hostname.endsWith('.zoom.us'))){const a=el('a','gct-primary','Join Zoom meeting');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);}}catch{}
-  }else if(!host)p.append(el('p','','The host has not published the meeting link yet.'));
+  if(host)return renderShareWorkspaceV270({state:s,placement:placementStatusV262(s),link:linkFor(),button,
+   onPreview:()=>chooseSharePane('chart'),
+   onPublish:async()=>{if(dirty)throw Error('Save your changes first.');if(!confirm(s.ready?'Publish the grouped room overview and name lookup to anyone with the session link? Full rosters and Zoom remain limited to approved registrations.':'Some classes have not finished registration. Publish the current room chart now and include later registrations automatically?'))return;await mutate('publish',{allow_partial:!s.ready},'Published. The existing share link is unchanged.');},
+   onSaveZoom:zoom_url=>mutate('save_zoom',{zoom_url},'Zoom link saved.'),onDirty:value=>{dirty=value;}});
+  const p=panel('Meeting link');p.classList.add('gcc260-publication');
+  const ticket=el('article','gcc257-ticket');const member=(s.members||[])[0];ticket.append(el('span','gcc257-ticket-status approved','✓ Approved'),el('h3','',s.title),el('p','gcc248-meta',localDateV257(s.starts_at)+' · Your local time'));if(member)ticket.append(el('p','',member.teacher+' · '+modeLabelV256(member.participation_mode)+' · '+member.students.length+' students'));ticket.append(button('Print ticket',()=>window.print()));p.append(ticket);
+  const url=s.published&&validZoomLinkV270(s.zoom_url);
+  if(url){const a=el('a','gct-primary','Join Zoom meeting');a.href=url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);}
+  else p.append(el('p','','The host has not published the meeting link yet.'));
   return p;
+ }
+ function shareChartPreview(s){
+  const wrap=el('section','gcc270-share-preview'),head=el('header','gcc270-preview-head'),back=button('Back to share',()=>chooseSharePane('publish'));back.className='gcc270-control outline gcc270-preview-back';back.prepend(shareIconV270('back'));
+  const title=el('div');title.append(el('h2','','Room chart preview'),el('p','',s.published?'Published plan · read-only preview':'Draft plan · only visible to the host'));
+  head.append(back,title);const board=chart(s,false);board.querySelector('h3')?.remove();board.querySelector('.gcc260-chart-state')?.remove();wrap.append(head,board);return wrap;
  }
  function render(){
   const priorContent=body.querySelector('.gcc255-stage-content'),priorScroll=priorContent?.scrollTop||0,priorStage=body.dataset.stage;
@@ -690,8 +687,7 @@ export async function mountTeacherOperationsV248(root,params,{rpc=teacherOperati
     else content.append(chart(s,true));
    }
    if(stage===3){
-    body.append(subnav([['publish','Publish'],['chart','Preview chart']],sharePane,key=>sharePane=key));
-    content.append(sharePane==='chart'?chart(s,false):publication(s,true));
+    content.classList.add('gcc270-stage');content.append(sharePane==='chart'?shareChartPreview(s):publication(s,true));
    }
    body.append(content);
    if(priorStage===String(stage))content.scrollTop=priorScroll;

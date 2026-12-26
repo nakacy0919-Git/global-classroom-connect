@@ -28,7 +28,7 @@ test('host mobile layout provides single scroll area, top tabs, scrolling direct
  assert.match(page,/personBadge\('facilitator'/);
  assert.match(page,/personBadge\('student'/);
  assert.match(page,/plan:roomPlanV258\(draft\)/);
- assert.match(page,/filter.onchange=\(\)=>\{roomFilter=filter.value;paintRooms\(\)/);
+ assert.match(page,/filter.onchange=\(\)=>\{viewFilter=filter.value;if\(edit\)roomFilter=viewFilter;paintRooms\(\)/);
  assert.match(page,/revision:state.revision/);
  assert.match(css,/height:100dvh/);
  assert.match(css,/gcc255-stage-content\{flex:1 1 auto;min-height:0;overflow-y:auto/);
