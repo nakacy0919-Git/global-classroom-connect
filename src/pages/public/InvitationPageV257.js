@@ -1,5 +1,5 @@
 import {invitationParamsV257,guestTokenV257,guestPayloadV257,localDateV257,privateGuestHashV257} from '../../lib/invitationV257.js';
-import {publicInvitationV257,guestRegistrationV257,participantOverviewV260,publicOverviewV261} from '../../services/invitationV257.js';
+import {publicInvitationV257,guestRegistrationV257,participantOverviewV260,publicOverviewV261,joinZoomV273} from '../../services/invitationV257.js';
 import {operationsHashV248,parseRosterV248} from '../../lib/teacherOperationsV248.js';
 import {PARTICIPATION_V256,modeLabelV256,hasStudentsV259} from '../../lib/participationV256.js';
 import {deviceRequirementMarkupV158,bindDeviceRequirementV158} from '../../lib/registrationDeviceGateV158.js';
@@ -16,7 +16,7 @@ const button=(text,fn,primary=false)=>{const b=el('button',primary?'gcc257-prima
 const field=(type,value='',placeholder='',max=160)=>{const x=el('input');x.type=type;x.value=value;x.placeholder=placeholder;x.maxLength=max;return x;};
 const flag=code=>/^[A-Z]{2}$/.test(code||'')?[...code].map(c=>String.fromCodePoint(c.charCodeAt(0)+127397)).join(''):'';
 export function InvitationPageV257(){return '<section class="gcc257 gcc269" id="gcc257-invitation" aria-label="Session registration"><header class="gcc269-topbar"><img src="'+logo+'" alt="Global Classroom Connect"><strong>Registration &amp; Overview</strong><div class="gcc269-language"><select data-lang-select aria-label="Select interface language"><option value="en">English</option><option value="ja">日本語</option></select></div></header><div class="gcc257-shell"><p role="status" class="gcc257-status">Loading session…</p><div class="gcc257-view"></div></div></section>';}
-export async function bindInvitationPageV257(root=document.querySelector('#gcc257-invitation'),{metadata=publicInvitationV257,registration=guestRegistrationV257,publicOverview=publicOverviewV261,participantOverview=participantOverviewV260,hasAccount=async()=>!!(await supabase?.auth.getSession())?.data?.session,params=invitationParamsV257(location.hash),getCountries=async()=>{const r=await fetch('/country-master.json');if(!r.ok)throw Error('Country list unavailable');return (await r.json()).countries;}}={}){
+export async function bindInvitationPageV257(root=document.querySelector('#gcc257-invitation'),{metadata=publicInvitationV257,registration=guestRegistrationV257,publicOverview=publicOverviewV261,participantOverview=participantOverviewV260,joinZoom=joinZoomV273,navigateZoom=url=>location.assign(url),hasAccount=async()=>!!(await supabase?.auth.getSession())?.data?.session,params=invitationParamsV257(location.hash),getCountries=async()=>{const r=await fetch('/country-master.json');if(!r.ok)throw Error('Country list unavailable');return (await r.json()).countries;}}={}){
  if(!root)return;
  const view=root.querySelector('.gcc257-view'),status=root.querySelector('.gcc257-status');
  let session=null,token=params?.token||null,guest=null,countries=null,draft=null,busy=false,access=null;
@@ -63,7 +63,7 @@ export async function bindInvitationPageV257(root=document.querySelector('#gcc25
   try{guest=await registration(params.code,token,'read',{});showTicket();}catch(e){say(e.message||'Registration could not be opened.',true);}
  }
  function showWelcome(){
-  access=createSessionAccessV269({session,place,loadSnapshot:getSnapshot,lookupPublic:(school,name)=>publicOverview(params.code,school,name),onRegister:showRegistration,onSignIn:accountSignIn,onGuestManage:openSavedGuest,getCountries,copySession:()=>copy(sessionLink())});
+  access=createSessionAccessV269({session,place,loadSnapshot:getSnapshot,lookupPublic:(school,name)=>publicOverview(params.code,school,name),onRegister:showRegistration,loadJoinZoom:()=>joinZoom(params.code),navigateZoom,getCountries,copySession:()=>copy(sessionLink())});
   access.showHome();
  }
  function showRegistration(snapshot=access?.getSnapshot()){

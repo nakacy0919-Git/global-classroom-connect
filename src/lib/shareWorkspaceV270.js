@@ -1,7 +1,6 @@
-// Final hand-off surface: user-facing link, publication status, and private host Zoom tools.
-export function validZoomLinkV270(value){
- try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='zoom.us'||u.hostname.endsWith('.zoom.us'))?u.href:null;}catch{return null;}
-}
+// Final hand-off surface: user-facing link, publication status, and host Zoom controls.
+import {safeZoomJoinUrlV273} from './zoomJoinV273.js';
+export function validZoomLinkV270(value){return safeZoomJoinUrlV273(value);}
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 const paths={
  link:'M10 13a4 4 0 0 0 6 .4l4-4a4 4 0 0 0-5.7-5.7l-2.3 2.3 M14 11a4 4 0 0 0-6-.4l-4 4a4 4 0 0 0 5.7 5.7l2.3-2.3',
@@ -52,7 +51,7 @@ export function renderShareWorkspaceV270({state:s,placement,link,button,onPrevie
  roomCard.append(note);
  if(!published){const publish=control(button,'Publish room chart',onPublish,'primary','check');publish.disabled=!chartReady||!zoomSaved;roomCard.append(publish);}
  const zoomCard=el('section','gcc270-card gcc270-zoom-card'),zoomHead=el('header','gcc270-zoom-head'),zoomIcon=el('span','gcc270-zoom-icon');
- zoomIcon.append(shareIconV270('video'));zoomHead.append(zoomIcon,el('h3','','Zoom meeting'),pill('Approved participants only',true));zoomCard.append(zoomHead);
+ zoomIcon.append(shareIconV270('video'));zoomHead.append(zoomIcon,el('h3','','Zoom meeting'),pill('No GCC sign-in',true));zoomCard.append(zoomHead);
  const zoomRow=el('div','gcc270-zoom-row'),zoom=el('input');zoom.type='url';zoom.maxLength=2000;zoom.value=s.zoom_url||'';zoom.placeholder='https://zoom.us/j/…';zoom.setAttribute('aria-label','Zoom meeting link');
  const save=control(button,'Save',async()=>{const value=zoom.value.trim();if(!validZoomLinkV270(value))throw Error('Enter a valid HTTPS Zoom meeting link.');await onSaveZoom(value);},'outline');save.setAttribute('aria-label','Save Zoom link');
  const zoomActions=el('div','gcc270-actions gcc270-zoom-actions');zoomActions.append(save);

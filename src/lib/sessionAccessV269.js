@@ -1,10 +1,11 @@
-// Focused participant screens: no roster / Zoom credentials on the public home.
+// Focused participant screens: public grouped rooms and explicit participant-only Zoom join action.
 import {overviewRoomsV260,sessionZonesV260} from './sessionOverviewDataV260.js';
 import {hostFlagV255} from './hostFlagV255.js';
 import {facilitatorAvatarV267,setFacilitatorPhotoV267} from './roomPhotosV267.js';
 import {signedRoomPhotosV267} from '../services/roomPhotosV267.js';
 import {validLookupRoomsV266} from './roomBoardV266.js';
-import {safeZoomV269,visibleOverviewV269,lookupSchoolsV269,exactLocalRoomsV269,roomStudentCountV269} from './sessionAccessDataV269.js';
+import {visibleOverviewV269,lookupSchoolsV269,exactLocalRoomsV269,roomStudentCountV269} from './sessionAccessDataV269.js';
+import {safePublicZoomV273} from './zoomJoinV273.js';
 import '../styles/sessionAccessV269.css';
 
 const el=(tag,cls='',str='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=str;return n;};
@@ -61,7 +62,7 @@ function signPhotos(nodes,signer){
 
 // All subviews share one snapshot. A return to the entry page does not re-fetch
 // every chart; refresh is deliberate, and a new registration creates a new snapshot.
-export function createSessionAccessV269({session,place,loadSnapshot,lookupPublic,onRegister,onSignIn,onGuestManage,getCountries,copySession,signer=signedRoomPhotosV267}){
+export function createSessionAccessV269({session,place,loadSnapshot,lookupPublic,onRegister,loadJoinZoom,navigateZoom=url=>location.assign(url),getCountries,copySession,signer=signedRoomPhotosV267}){
  let snapshot=null,promise=null,lastLookup=null,listQuery='',loadGeneration=0;
  const ensure=()=>{
   if(!promise){
@@ -92,7 +93,7 @@ export function createSessionAccessV269({session,place,loadSnapshot,lookupPublic
   intro.append(title,el('p','gcc269-date',date(session.starts_at)+' · Your local time'));
   const tiles=el('div','gcc269-actions');
   const find=tile('Find my room','Check your breakout room','room','gcc269-room-action',showFind);
-  const zoom=tile('Join Zoom','Already know your room?','video','gcc269-zoom-action',()=>openZoom(section));
+  const zoom=tile('Join Zoom','No GCC account needed','video','gcc269-zoom-action',()=>openZoom(section));
   const reg=tile('Registration',session.can_apply?'Register or manage your details':'View your registration','register','gcc269-register-action',()=>onRegister(snapshot));
   tiles.append(find.button,zoom.button,reg.button);section.append(intro,tiles,btn('Session details',showDetails,'gcc269-text-link'));
   mount(section,false);
@@ -228,36 +229,23 @@ export function createSessionAccessV269({session,place,loadSnapshot,lookupPublic
   if(flyer){const details=el('details','gcc257-bulk'),img=el('img','gcc257-flyer');details.append(el('summary','','Session flyer'),img);img.loading='lazy';img.alt='Session flyer';img.src=flyer;img.referrerPolicy='no-referrer';img.onerror=()=>details.remove();body.append(details);}
   body.append(btn('Copy session link',copySession),btn('Refresh information',()=>{refresh();showDetails();}));
  }
- // No Zoom href exists until authenticated publication is verified and the
- // participant explicitly checks the room-confirmation checkbox.
- function openZoom(section){
-  if(!section.isConnected||section.querySelector('.gcc269-zoom-dialog[open]'))return;
-  const dialog=el('dialog','gcc269-zoom-dialog');dialog.setAttribute('aria-label','Before joining Zoom');
-  const inner=el('div','gcc269-zoom-modal'),close=btn('×',()=>dialog.close(),'gcc269-close');close.setAttribute('aria-label','Close');
-  const body=el('div','gcc269-modal-body');inner.append(close,icon('video'),el('h2','','Have you checked your breakout room?'),el('p','','Please confirm your room before joining Zoom.'),body);dialog.append(inner);section.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
-  const find=btn('Find my room',()=>{dialog.close();showFind();});
-  body.append(el('p','gcc269-notice','Checking meeting access…'),find);
-  ensure().then(s=>{
-   if(!dialog.isConnected||!dialog.open)return;body.replaceChildren();
-   const zoom=safeZoomV269(s.privateData);
-   if(zoom){
-    const check=el('input');check.type='checkbox';check.checked=false;const ack=el('label','gcc269-zoom-ack');ack.append(check,el('span','','I know my room number'));
-    const join=el('a','gcc257-primary gcc269-zoom-button gcc269-verified-join','Join Zoom');join.target='_blank';join.rel='noopener noreferrer';join.tabIndex=-1;join.setAttribute('aria-disabled','true');
-    check.onchange=()=>{if(check.checked){join.href=zoom;join.tabIndex=0;join.setAttribute('aria-disabled','false');}else{join.removeAttribute('href');join.tabIndex=-1;join.setAttribute('aria-disabled','true');}};
-    join.onclick=event=>{if(!check.checked){event.preventDefault();check.focus();return;}setTimeout(()=>{if(dialog.open)dialog.close();},150);};
-    body.append(ack,join,find);
-   }else{
-    const privateData=s.privateData;
-    if(privateData?.approved===true)body.append(el('p','gcc269-notice',privateData.published?'The host has not saved a Zoom link yet.':'Zoom will be available when the room chart is published.'),btn('Refresh access',()=>{dialog.close();refresh();openZoom(section);}));
-    else if(privateData?.approved===false)body.append(el('p','gcc269-notice','Awaiting host approval'),btn('Refresh access',()=>{dialog.close();refresh();openZoom(section);}));
-    else{
-     body.append(el('p','gcc269-notice','Zoom is available to approved registrations.'),btn('Sign in to open Zoom',()=>{dialog.close();onSignIn();},'gcc257-primary gcc269-zoom-button'));
-     if(s.hasTicket)body.append(btn('Open saved guest registration',()=>{dialog.close();onGuestManage();}));
-     body.append(el('p','gcc257-note','Students can ask their teacher for the meeting link.'));
-    }body.append(find);
-   }
-  });
+ // Fetch fresh participant-only access on click. A normal HTTPS navigation
+ // requires neither a GCC account nor a guest ticket, and avoids popup blocking.
+ async function openZoom(section){
+  if(!section.isConnected||section.dataset.zoomPending==='1')return;
+  section.dataset.zoomPending='1';
+  const button=section.querySelector('[data-action="video"],.gcc269-zoom-button');
+  if(button)button.disabled=true;
+  let notice=section.querySelector('[data-zoom-status]');
+  if(!notice){notice=el('p','gcc269-notice');notice.dataset.zoomStatus='';notice.setAttribute('role','status');section.append(notice);}
+  notice.textContent='Checking meeting access…';
+  try{
+   const zoom=safePublicZoomV273(await loadJoinZoom());
+   if(!section.isConnected)return;
+   if(zoom){notice.remove();navigateZoom(zoom);}
+   else notice.textContent='The host has not published the Zoom link yet.';
+  }catch{if(section.isConnected)notice.textContent='Could not open Zoom. Please try again.';}
+  finally{delete section.dataset.zoomPending;if(button)button.disabled=false;}
  }
  return {showHome,showFind,showChart,showRoom,showDetails,openZoom,refresh,getSnapshot:()=>snapshot};
 }
