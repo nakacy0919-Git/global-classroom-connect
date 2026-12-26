@@ -69,7 +69,7 @@ test('language toggles preserve original English text and ARIA attributes on eve
  assert.doesNotMatch(module,/innerHTML\s*=\s*translateUiText/);
 });
 test('public pages get a visible switcher and landing top nav retains login links',()=>{
- assert.match(module,/isPublic&&!root\.querySelector\('\.gcc117-welcome'\)/);
+ assert.match(module,/isPublic&&!root\.querySelector\('\.gcc117-welcome,\.gcc269-language'\)/);
  assert.match(module,/gcc157-public-lang/);
  assert.match(welcome,/href="#\/signup"/);
  assert.match(welcome,/href="#\/teacher-access"/);

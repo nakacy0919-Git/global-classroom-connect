@@ -1,3 +1,4 @@
+import {SESSION_ACCESS_TRANSLATIONS_V269} from './sessionAccessTranslationsV269.js';
 // GCC V15.7 — Japanese / English interface. Source strings are English UI copy.
 // Never translate free-form user content, stored form values, IDs, dates or URLs.
 import {EXTRA_LANGUAGE_OPTIONS_V204,SESSION_TRANSLATIONS_V204,JA_SESSION_UI_V204} from './sessionTranslationsV204.js';
@@ -651,7 +652,7 @@ export function translateUiText(text,locale='ja'){
  if(safeLocale(locale)==='en'||typeof text!=='string')return text;
  const trimmed=text.trim();
  if(!trimmed)return text;
- let translated=locale==='ja'?(JA_UI[trimmed]||JA_SESSION_UI_V204[trimmed]):SESSION_TRANSLATIONS_V204[locale]?.[trimmed];
+ let translated=SESSION_ACCESS_TRANSLATIONS_V269[locale]?.[trimmed]||(locale==='ja'?(JA_UI[trimmed]||JA_SESSION_UI_V204[trimmed]):SESSION_TRANSLATIONS_V204[locale]?.[trimmed]);
  if(!translated){
   let match=trimmed.match(/^(\d+)\s+rooms?\s*[·•]\s*(\d+)\s+students?$/i);
   if(locale==='ja'&&match)translated=`${match[1]}室 · ${match[2]}人の生徒`;
@@ -735,7 +736,7 @@ export function bindGccLanguage(root=document.getElementById('app'),isPublic=fal
  observer?.disconnect();controller?.abort();
  controller=new AbortController();
  const signal=controller.signal;
- if(isPublic&&!root.querySelector('.gcc117-welcome')){
+ if(isPublic&&!root.querySelector('.gcc117-welcome,.gcc269-language')){
   const bar=document.createElement('div');
   bar.className='gcc157-public-lang';
   bar.innerHTML='<select data-lang-select aria-label="Select interface language"><option value="en">English</option><option value="ja">日本語</option></select>';

@@ -12,5 +12,5 @@ test('batch signed URLs and default fallback are used; participant top actions a
  assert.match(service,/from\('teacher-photos'\)\.createSignedUrls\(unique,600\)/);
  assert.match(read('src/lib/roomPhotosV267.js'),/addEventListener\('error'/);
  const page=read('src/pages/public/InvitationPageV257.js');
- assert.ok(page.includes('View breakout room chart ↓'));assert.ok(page.includes('Zoom meeting link'));
+ assert.ok(page.includes('createSessionAccessV269'));const access=read('src/lib/sessionAccessV269.js');assert.ok(access.includes('View all breakout rooms'));assert.ok(access.includes('Join Zoom'));
 });
