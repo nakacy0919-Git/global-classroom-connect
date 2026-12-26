@@ -4,6 +4,7 @@ import {volunteerGalleryMarkupV122,mountVolunteerGalleryV122} from '/src/pages/t
 const root=document.querySelector('#app');root.innerHTML=volunteerGalleryMarkupV122();
 const people=[
  {name:'Alex Rivera',country:'Japan',country_code:'JP',school:'Demo School A',founder:true},
+ {name:'Co-Founder Example',country:'Taiwan',country_code:'TW',school:'Demo School E',cofounder:true},
  {name:'Alexandria Montgomery-Wellington',country:'Philippines',country_code:'PH',school:'Demo School B',founder:false,facilitator:false,gc_host:false},
  {name:'Jordan Lee',country:'Japan',country_code:'JP',school:'Demo School C',facilitator:true},
  {name:'Sam Taylor',country:'Philippines',country_code:'PH',school:'Demo School D',gc_host:true}
@@ -14,14 +15,19 @@ const change=async(selector,value)=>{const field=root.querySelector(selector);fi
 let tab=null;
 try{
  const refresh=mountVolunteerGalleryV122(root,v=>tab=v,{loadPeople:async()=>people,loadPhoto:async()=>null});await refresh();await wait();
- const cards=()=>[...root.querySelectorAll('.gcc122-person')];assert(cards().length===4,'all teachers shown');
+ const cards=()=>[...root.querySelectorAll('.gcc122-person')];assert(cards().length===5,'all teachers shown');
  assert(root.querySelector('.gcc122-role-teacher').textContent==='GCC Teacher','ordinary teacher role');
+ assert(cards()[0].querySelector('.gcc122-role-founder').textContent==='Founder · Global Classroom','founder title');
+ assert(cards()[1].querySelector('.gcc122-role-founder').textContent==='Co-Founder · Global Classroom','co-founder title and server order');
+ assert(!cards()[1].querySelector('.gcc122-role-teacher'),'no duplicate generic badge');
+ cards()[1].querySelector('button').click();assert(root.querySelector('#gcc133-profile-content .gcc122-role-founder').textContent==='Co-Founder · Global Classroom','co-founder detail');
+ root.querySelector('.gcc133-profile-close').click();
  for(const card of cards()){
    const name=card.querySelector('.gcc122-person-name'),photo=card.querySelector('.gcc122-person-photo'),r=card.getBoundingClientRect(),n=name.getBoundingClientRect(),p=photo.getBoundingClientRect();
    assert(parseFloat(getComputedStyle(name).fontSize)>=18,'name larger');assert(n.left>=r.left-1&&n.right<=r.right+1&&name.scrollWidth<=name.clientWidth+1,'name fits');
    assert(Math.abs(p.width-p.height)<2,'square portrait');assert(r.right<=innerWidth+1,'card fits viewport');
  }
- cards()[1].querySelector('button').click();assert(!root.querySelector('#gcc133-profile-modal').hidden,'incomplete teacher profile opens');assert(root.querySelector('#gcc133-profile-title').textContent===people[1].name,'name in detail');
+ cards()[2].querySelector('button').click();assert(!root.querySelector('#gcc133-profile-modal').hidden,'incomplete teacher profile opens');assert(root.querySelector('#gcc133-profile-title').textContent===people[2].name,'name in detail');
  root.querySelector('.gcc133-profile-close').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert(root.querySelector('#gcc133-profile-modal').hidden,'Escape closes');
  await change('#gcc122-role','teacher');assert(cards().length===1,'regular teacher filter');
  await change('#gcc122-role','');await change('#gcc122-country','JP');assert(cards().length===2,'country filter');

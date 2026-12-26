@@ -48,9 +48,10 @@ export function mountVolunteerGalleryV122(root,openTab,{loadPeople=()=>volunteer
  const roleBadges=(person)=>{
   const badges=el('div','gcc122-person-roles');
   if(person.founder)badges.append(el('span','gcc122-role-founder','Founder · Global Classroom'));
+  else if(person.cofounder)badges.append(el('span','gcc122-role-founder','Co-Founder · Global Classroom'));
   if(person.facilitator)badges.append(el('span','gcc122-role-facilitator','Facilitator'));
   if(person.gc_host)badges.append(el('span','gcc122-role-host','GC Session Host'));
-  if(!person.founder&&!person.facilitator&&!person.gc_host)badges.append(el('span','gcc122-role-teacher','GCC Teacher'));
+  if(!person.founder&&!person.cofounder&&!person.facilitator&&!person.gc_host)badges.append(el('span','gcc122-role-teacher','GCC Teacher'));
   return badges;
  };
  const closeProfile=()=>{
@@ -110,7 +111,7 @@ export function mountVolunteerGalleryV122(root,openTab,{loadPeople=()=>volunteer
   const id=++generation;
   const term=query.value.trim().toLocaleLowerCase();
   const visible=people.filter(p=>(!country.value||p.country_code===country.value)&&
-   (!role.value||(role.value==='host'?p.gc_host:role.value==='facilitator'?p.facilitator:!p.founder&&!p.facilitator&&!p.gc_host))&&
+   (!role.value||(role.value==='host'?p.gc_host:role.value==='facilitator'?p.facilitator:!p.founder&&!p.cofounder&&!p.facilitator&&!p.gc_host))&&
    (!term||[p.name,p.school,p.country,p.city,p.title].join(' ').toLocaleLowerCase().includes(term)));
   summary.textContent=`${visible.length} educator${visible.length===1?'':'s'} · ${new Set(visible.map(p=>p.country_code).filter(Boolean)).size} countr${new Set(visible.map(p=>p.country_code).filter(Boolean)).size===1?'y':'ies'}`;
   if(!people.length){empty('Your name could be here!','Share your teacher profile to appear in the Global Team gallery. Photos and introductions are optional.',true);return;}

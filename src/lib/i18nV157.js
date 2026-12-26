@@ -383,6 +383,7 @@ Loading our team… | チームを読み込み中…
 Teacher profile | 先生のプロフィール
 Close teacher profile | 先生のプロフィールを閉じる
 Founder · Global Classroom | Global Classroom 創設者
+Co-Founder · Global Classroom | Global Classroom 共同創設者
 Facilitator | ファシリテーター
 GC Session Host | GCセッションホスト
 About this educator | 先生の紹介
