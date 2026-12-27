@@ -1,7 +1,6 @@
-// Public media already published on the original Global Classroom Wix website.
+// Archived, locally hosted copies of media from the former official Global Classroom site.
 // No private teacher-directory or student-registration data is read by this page.
-const wix = (id) => 'https://static.wixstatic.com/media/064e38_' + id;
-export const sourceSite = 'https://globalclassroomweb.wixsite.com/global-classroom';
+const wix = (id) => '/gc-archive/media/064e38_' + id.replace(/\.[^.]+$/, '.webp');
 export const instagram = 'https://www.instagram.com/global_classroom_official/';
 export const youtube = 'https://www.youtube.com/@AnimationEnglish7';
 export const facebook = 'https://www.facebook.com/groups/onlineglobalclassroom';
@@ -12,8 +11,8 @@ export const media = {
   sriLanka: wix('4dd4d6a84da1450f9bc315f94f48a545~mv2.png'),
   poster: wix('f7ff03af5ecc407ba47d7350d7c7ad7e~mv2.png'),
   award: wix('1f8053f881c94aec82ccd9c353ffb421~mv2.png'),
-  instagramIcon: 'https://static.wixstatic.com/media/11062b_9b5a3b3607694630a7253c5fc4ff6476~mv2.png',
-  facebookIcon: 'https://static.wixstatic.com/media/e316f544f9094143b9eac01f1f19e697.png',
+  instagramIcon: '/gc-archive/media/11062b_9b5a3b3607694630a7253c5fc4ff6476~mv2.webp',
+  facebookIcon: '/gc-archive/media/e316f544f9094143b9eac01f1f19e697.webp',
 };
 const person = (name, country, role, photo, bio = '', link = '') => ({
   name, country, role, image: wix(photo), bio, link
@@ -52,7 +51,7 @@ export const members = [
   person('Hien Thu Nguyen','VN','facilitator','db4a96cceb7a45008e5868263b711faa~mv2.png'),
   person('Laura Stanciu','RO','facilitator','3c63acc98a9240449dd4bca5de34e893~mv2.png'),
 ];
-// Summary keys are localized, not invented quotations. Original testimonials remain linked.
+// Summary keys are localized. The full original stories are stored in OfficialLegacyContent.js.
 export const students = [
   {name:'Chiharu Nanba', school:'Waseda University', photo:wix('41dce3e32c1148feb5c7580bc349e0ab~mv2.png'), summary:'voice1'},
   {name:'Nayuta Goka', school:'The University of Nagano', photo:wix('2098340837db40c683184bcf77101154~mv2.png'), summary:'voice2'},
