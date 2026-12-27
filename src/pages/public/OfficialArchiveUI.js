@@ -71,7 +71,7 @@ function content(id,locale,lang){
    available=[['en','English'],['ja','日本語']];body='<h3>'+a(locale,'aboutTitle')+'</h3>'+(locale!=='en'&&locale!=='ja'&&selected==='en'?'<p class="gc-dialog-qualification" lang="'+e(locale)+'">'+e(t(locale,'mission'))+'</p>':'')+paras(mission[selected]);
  } else if(kind==='sessions'){
    title=t(locale,'realSession');photo=media.session;
-   body='<div class="gc-session-viewer">'+archivePhotos.filter(p=>['session','sri-lanka','collage'].includes(p.id)).map(p=>'<figure>'+img(p.image,locale==='ja'?p.ja:p.en)+'<figcaption>'+e(locale==='ja'?p.ja:p.en)+'</figcaption></figure>').join('')+'</div>';
+   body='<div class="gc-session-viewer"><figure>'+img('/gc-archive/activities/session-150.webp','Vol. 150 · 2026-12-26')+'<figcaption>Vol. 150 · 2026-12-26</figcaption></figure>'+archivePhotos.filter(p=>['session','sri-lanka','collage'].includes(p.id)).map(p=>'<figure>'+img(p.image,locale==='ja'?p.ja:p.en)+'<figcaption>'+e(locale==='ja'?p.ja:p.en)+'</figcaption></figure>').join('')+'</div>';
    photo='';
  } else if(kind==='photo'){
    const p=archivePhotos.find(x=>x.id===key);if(!p)return;title=locale==='ja'?p.ja:p.en;photo=p.image;

@@ -9,6 +9,7 @@ import {getGccLanguage,setGccLanguage} from '../../lib/i18nV157.js';
 import {instagram,youtube,facebook,media,founders,members,students,videos,instagramReels} from './OfficialHomeData.js';
 import {locales,t,countryName,languageFlag,getOfficialLanguage,setOfficialLanguage} from './OfficialHomeLocales.js';
 import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialStudentVoices.js';
+import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
 import {a,aboutButton,archiveGallery,teacherGallery,archiveSections,detailDialog,bindArchiveDialogs} from './OfficialArchiveUI.js';
 const esc=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,7 +37,7 @@ const actions=[
  {key:'facilitate',href:'#/teacher-portal?view=volunteer',art:facilitatorArt,color:'purple'},
  {key:'practice',href:'#/practice',art:practiceArt,color:'amber'},
 ];
-const sectionNav=[['home','gc-home'],['about','gc-about'],['latest','gc-latest'],['students','gc-students'],['team','gc-team'],['journey','gc-journey'],['media','gc-media']];
+const sectionNav=[['home','gc-home'],['about','gc-about'],['latest','gc-latest'],['students','gc-students'],['team','gc-team'],['media','gc-media']];
 const state={filter:'all',query:'',expandedVideos:false,expandedTeam:true};
 const tr=(locale,k)=>e(t(locale,k));
 const motionLabels={
@@ -72,7 +73,7 @@ function floatingFaces(locale){
 }
 function markup(locale){
  const labels=motionLabels[locale]||motionLabels.en;
- const nav=sectionNav.map(([k,id])=>k==='about'?'<button type="button" data-gc-detail="about" aria-haspopup="dialog">'+tr(locale,k)+'</button>':scrollButton(locale,k,id)).join('');
+ const nav=sectionNav.map(([k,id])=>k==='about'?'<button type="button" data-gc-detail="about" aria-haspopup="dialog">'+tr(locale,k)+'</button>':scrollButton(locale,k,id)).join('')+activityNav(locale);
  const options=locales.map(([code,label])=>'<option value="'+code+'" '+(code===locale?'selected':'')+'>'+e(languageFlag(code)+' '+label)+'</option>').join('');
  return `<div class="gc-official" data-i18n-skip data-gc-locale="${e(locale)}" style="--gc-ocean:url('${e(ocean)}')">
  <header class="gc-header">
@@ -118,7 +119,7 @@ function markup(locale){
       <h3 class="gc-news-title">${tr(locale,'newsTitle')}</h3><p class="gc-impact-mission">${tr(locale,'newsBody')}</p><p class="gc-news-topic">${tr(locale,'newsTopic')}</p>
       <div class="gc-about-links">${scrollButton(locale,'explore','gc-journey','gc-button gc-outline')}${aboutButton(locale)}</div>
     </div>
-    <figure class="gc-world-map"><img src="/theme-song/earth-blue-marble.webp" alt="" decoding="async"><canvas data-gc-map aria-hidden="true"></canvas></figure>
+    ${milestoneMedia(locale)}
   </div></section>
   <section class="gc-wrap gc-upcoming" aria-labelledby="gc-upcoming-title">
     <div class="gc-calendar-icon">${icon('calendar')}</div><div class="gc-upcoming-copy"><h2 id="gc-upcoming-title">${tr(locale,'upcoming')}</h2><p>${tr(locale,'upcomingText')}</p></div><div class="gc-upcoming-actions">${link('#/teacher-portal?view=find',tr(locale,'schedule'),'gc-button gc-outline')}${link('#/signup',tr(locale,'register')+' '+icon('arrow'),'gc-button gc-primary')}</div>
@@ -142,6 +143,7 @@ function markup(locale){
     
     ${teacherGallery(locale)}
   </section>
+  ${activitySections(locale)}
     <section class="gc-wrap gc-section gc-journey" id="gc-journey">
     <div class="gc-section-head"><div><span class="gc-eyebrow">2020 — ${new Date().getFullYear()}</span><h2>${tr(locale,'journey')}</h2><p>${tr(locale,'archiveLead')}</p></div>${external(youtube+'/videos',tr(locale,'allVideos')+' '+icon('arrow'),'gc-text-link')}</div>
     <div class="gc-filters"><div class="gc-filter-tabs" role="group" aria-label="${tr(locale,'all')}">${[['all','all'],['sessions','sessions'],['awards','awards'],['media','mediaFilter']].map(([value,k])=>'<button type="button" data-gc-filter="'+value+'" aria-pressed="'+(state.filter===value)+'">'+tr(locale,k)+'</button>').join('')}</div><input data-gc-search type="search" aria-label="${tr(locale,'search')}" placeholder="${tr(locale,'search')}" value="${e(state.query)}"></div>
@@ -175,6 +177,7 @@ export function bindOfficialHome(){
  const stopNetwork=mountOfficialNetwork(root);
  bindArchiveDialogs(root,locale);
  bindStudentVoices(root,locale);
+ bindActivities(root,locale);
  const updateVideoGrid=()=>{
    root.querySelector('[data-gc-video-grid]').innerHTML=videoList(locale);
    const more=root.querySelector('[data-gc-more-videos]');
