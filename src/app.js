@@ -17,6 +17,7 @@ import {TeacherSidebar} from './pages/teacher/TeacherSidebar.js';
 import {bindMobileNavigationV152} from './lib/mobileNavigationV152.js';
 import {bindGccLanguage} from './lib/i18nV157.js';
 import {WelcomeV117,bindWelcomeArtV173} from './pages/public/WelcomeV117.js';
+import {OfficialHome,bindOfficialHome} from './pages/public/OfficialHome.js';
 import {bindWelcomeAccountNavV184} from './lib/welcomeAccountV184.js';
 import {PracticePageV170,bindPracticePageV170} from './pages/public/PracticePageV170.js';
 import {HostVolunteersPageV117,bindHostVolunteersV117} from './pages/host/HostVolunteersV117.js';
@@ -113,7 +114,8 @@ import {
 
 
 const routes = {
-  welcome: WelcomeV117,
+  welcome: OfficialHome,
+  connect: WelcomeV117,
   practice: PracticePageV170,
   dashboard: DashboardPage,
   sessions: SimpleSessionsPage,
@@ -151,6 +153,7 @@ const publicRoutes =
   new Set([
     'login',
     'welcome',
+    'connect',
     'practice',
     'registration',
     'teacher-access',
@@ -3477,6 +3480,7 @@ export async function renderApp() {
 
   if (
     route === 'welcome' ||
+    route === 'connect' ||
     route === 'practice' ||
     route === 'login' ||
     route === 'registration' ||
@@ -3545,7 +3549,8 @@ export async function renderApp() {
 
   // Translate once and observe late-loaded session cards / validation messages.
   bindGccLanguage(app,isPublicRoute);
-  if(route==='welcome'){bindWelcomeArtV173();bindWelcomeAccountNavV184();}
+  if(route==='welcome'){bindOfficialHome();window.scrollTo(0,0);}
+  if(route==='connect'){bindWelcomeArtV173();bindWelcomeAccountNavV184();window.scrollTo(0,0);}
 
   // Re-bind after each full route render; drawer only appears at mobile widths.
   bindMobileNavigationV152();

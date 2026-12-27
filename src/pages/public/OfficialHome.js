@@ -1,0 +1,164 @@
+import '../../styles/officialHome.css';
+import ocean from '../../assets/landing-v118/ocean-islands.webp';
+import hostArt from '../../assets/landing-v118/host-session.webp';
+import findArt from '../../assets/landing-v118/find-session.webp';
+import facilitatorArt from '../../assets/landing-v118/facilitator-host.webp';
+import practiceArt from '../../assets/landing-v118/practice-english.avif';
+import {getGccLanguage,setGccLanguage} from '../../lib/i18nV157.js';
+import {sourceSite,instagram,youtube,facebook,media,founders,members,students,videos,instagramReels} from './OfficialHomeData.js';
+import {locales,t,countryName} from './OfficialHomeLocales.js';
+const esc=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const e=esc;
+const flags=code=>String.fromCodePoint(...code.split('').map(c=>127397+c.charCodeAt(0)));
+const icons={
+  arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-6 6-6 12 0 18M12 3c6 6 6 12 0 18"/>',
+  music:'<path d="M9 18V5l11-2v13M9 7l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>',
+  play:'<path d="m9 5 12 7-12 7z" fill="currentColor" stroke="none"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h3m3 0h3"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+  youtube:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+};
+const icon=n=>'<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[n]+'</svg>';
+const link=(href,label,cls='',extra='')=>'<a class="'+cls+'" href="'+e(href)+'" '+extra+'>'+label+'</a>';
+const external=(href,label,cls='')=>link(href,label,cls,'target="_blank" rel="noopener noreferrer"');
+const image=(src,alt='',cls='',lazy=true)=>'<img class="'+cls+'" src="'+e(src)+'" alt="'+e(alt)+'" decoding="async" '+(lazy?'loading="lazy"':'fetchpriority="high"')+'>';
+const actions=[
+ {key:'host',href:'#/teacher-portal?view=create',art:hostArt,color:'blue'},
+ {key:'find',href:'#/teacher-portal?view=find',art:findArt,color:'green'},
+ {key:'facilitate',href:'#/teacher-portal?view=volunteer',art:facilitatorArt,color:'purple'},
+ {key:'practice',href:'#/practice',art:practiceArt,color:'amber'},
+];
+const sectionNav=[['home','gc-home'],['about','gc-about'],['journey','gc-journey'],['students','gc-students'],['team','gc-team'],['media','gc-media']];
+const state={filter:'all',query:'',expandedVideos:false,expandedTeam:false};
+const tr=(locale,k)=>e(t(locale,k));
+const scrollButton=(locale,k,id,cls='')=>'<button type="button" class="'+cls+'" data-gc-scroll="'+id+'">'+tr(locale,k)+'</button>';
+function videoCard(v,locale){
+  const title=e(v.title);
+  return '<article class="gc-video"><div class="gc-video-thumb" data-video-slot="'+v.id+'"><button type="button" class="gc-play" data-video="'+v.id+'" aria-label="'+tr(locale,'play')+': '+title+'">'+image('https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',v.title)+'<span class="gc-play-icon">'+icon('play')+'</span></button></div><div class="gc-video-body"><span class="gc-media-type">'+tr(locale,v.category==='media'?'mediaFilter':v.category)+(v.year?' · '+v.year:'')+'</span><h3>'+title+'</h3>'+external('https://www.youtube.com/watch?v='+v.id,tr(locale,'watchYoutube')+' '+icon('arrow'),'gc-text-link')+'</div></article>';
+}
+function filteredVideos(){
+  const q=state.query.trim().toLowerCase();
+  return videos.filter(v=>(state.filter==='all'||v.category===state.filter)&&(!q||[v.title,v.volume,v.year].join(' ').toLowerCase().includes(q)));
+}
+function videoList(locale){
+ const list=filteredVideos(), shown=state.expandedVideos?list:list.slice(0,6);
+ return shown.length?shown.map(v=>videoCard(v,locale)).join(''):'<p class="gc-empty">'+tr(locale,'noResults')+'</p>';
+}
+function personCard(p,locale,founder=false){
+ const role=tr(locale,p.role),country=e(countryName(locale,p.country));
+ return '<article class="gc-person '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+image(p.image,p.name,'gc-portrait-image')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3>'+e(p.name)+'</h3><p class="gc-country">'+flags(p.country)+' '+country+'</p>'+(p.bio?'<details class="gc-bio"><summary>'+tr(locale,'profile')+'</summary><p lang="en">'+e(p.bio)+'</p>'+(p.link?external(p.link,tr(locale,'profile')+' '+icon('arrow'),'gc-text-link'):'')+'</details>':'')+'</div></article>';
+}
+function studentCard(s,locale){
+ return '<article class="gc-student"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-school">'+e(s.school)+'</p><p>'+tr(locale,s.summary)+'</p></div></article>';
+}
+function markup(locale){
+ const nav=sectionNav.map(([k,id])=>scrollButton(locale,k,id)).join('');
+ const options=locales.map(([code,label])=>'<option value="'+code+'" '+(code===locale?'selected':'')+'>'+e(label)+'</option>').join('');
+ return `<div class="gc-official" data-i18n-skip data-gc-locale="${e(locale)}" style="--gc-ocean:url('${e(ocean)}')">
+ <header class="gc-header">
+  <div class="gc-header-inner">
+    <button class="gc-brand" data-gc-scroll="gc-home" type="button">${image(media.logo,'Global Classroom','gc-logo',false)}<span>GLOBAL<br>CLASSROOM</span></button>
+    <nav class="gc-main-nav" aria-label="${tr(locale,'home')}">${nav}</nav>
+    <div class="gc-header-tools">
+      <label class="gc-lang gcc269-language">${icon('globe')}<select data-gc-language aria-label="Language">${options}</select></label>
+      ${link('#/teacher-access',icon('user')+'<span>'+tr(locale,'teacher')+'</span>','gc-button gc-outline gc-teacher-button')}
+      ${link('#/signup',tr(locale,'join')+' '+icon('arrow'),'gc-button gc-primary gc-join-button')}
+      <button class="gc-menu-button" type="button" aria-label="Menu" aria-expanded="false" data-gc-menu>${icon('menu')}</button>
+    </div>
+  </div>
+  <nav class="gc-mobile-nav" aria-label="${tr(locale,'home')}" hidden>${nav}${link('#/teacher-access',tr(locale,'teacher'))}${link('#/login',tr(locale,'admin'))}</nav>
+ </header>
+ <div class="gc-content" id="gc-home">
+  <section class="gc-hero" aria-labelledby="gc-hero-title">
+    <div class="gc-hero-inner gc-wrap">
+      <div class="gc-hero-copy">
+        <h1 id="gc-hero-title">${tr(locale,'hero1')}<br><span>${tr(locale,'hero2')}</span></h1>
+        <p>${tr(locale,'lead')}</p>
+        <div class="gc-hero-actions">${scrollButton(locale,'explore','gc-journey','gc-button gc-white')}${link('#/signup',tr(locale,'join')+' '+icon('arrow'),'gc-button gc-primary')}</div>
+        ${link('./theme-song/index.html',icon('music')+'<span><small>'+tr(locale,'theme')+'</small><strong>Unity Will Shine</strong></span>','gc-song')}
+      </div>
+      <figure class="gc-hero-picture">
+        ${image(media.classroom,tr(locale,'realSession'),'gc-hero-main',false)}
+        <div class="gc-hero-inset">${image(media.session,tr(locale,'realSession'),'gc-hero-mini',false)}</div>
+        <figcaption><span class="gc-live-dot"></span>${tr(locale,'realSession')}</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="gc-action-panel gc-wrap" aria-label="Connect">
+    <div class="gc-action-grid">${actions.map(a=>link(a.href,image(a.art,'','gc-action-art',false)+'<span class="gc-action-label">'+tr(locale,a.key)+'</span>'+icon('arrow'),'gc-action gc-'+a.color)).join('')}</div>
+    ${link('#/connect',tr(locale,'connect')+' '+icon('arrow'),'gc-text-link gc-connect-link')}
+  </section>
+  <section class="gc-wrap gc-about gc-section" id="gc-about">
+    <div class="gc-impact"><div class="gc-impact-number">150<span>+</span></div><h2>${tr(locale,'milestone')}</h2><p>${tr(locale,'since')}</p></div>
+    <div class="gc-about-copy"><span class="gc-eyebrow">${tr(locale,'about')}</span><h2>Global Classroom</h2><p>${tr(locale,'mission')}</p><div class="gc-about-links">${scrollButton(locale,'team','gc-team','gc-button gc-outline')}${external(sourceSite,tr(locale,'legacy')+' '+icon('arrow'),'gc-text-link')}</div></div>
+    <figure class="gc-session-photo">${image(media.sriLanka,tr(locale,'realSession'))}<figcaption>${tr(locale,'realSession')}</figcaption></figure>
+  </section>
+  <section class="gc-wrap gc-upcoming" aria-labelledby="gc-upcoming-title">
+    <div class="gc-calendar-icon">${icon('calendar')}</div><div class="gc-upcoming-copy"><h2 id="gc-upcoming-title">${tr(locale,'upcoming')}</h2><p>${tr(locale,'upcomingText')}</p></div><div class="gc-upcoming-actions">${link('#/teacher-portal?view=find',tr(locale,'schedule'),'gc-button gc-outline')}${link('#/signup',tr(locale,'register')+' '+icon('arrow'),'gc-button gc-primary')}</div>
+  </section>
+  <section class="gc-wrap gc-section gc-journey" id="gc-journey">
+    <div class="gc-section-head"><div><span class="gc-eyebrow">2020 — ${new Date().getFullYear()}</span><h2>${tr(locale,'journey')}</h2><p>${tr(locale,'archiveLead')}</p></div>${external(youtube+'/videos',tr(locale,'allVideos')+' '+icon('arrow'),'gc-text-link')}</div>
+    <div class="gc-filters"><div class="gc-filter-tabs" role="group" aria-label="${tr(locale,'all')}">${[['all','all'],['sessions','sessions'],['awards','awards'],['media','mediaFilter']].map(([value,k])=>'<button type="button" data-gc-filter="'+value+'" aria-pressed="'+(state.filter===value)+'">'+tr(locale,k)+'</button>').join('')}</div><input data-gc-search type="search" aria-label="${tr(locale,'search')}" placeholder="${tr(locale,'search')}" value="${e(state.query)}"></div>
+    <div class="gc-video-grid" data-gc-video-grid>${videoList(locale)}</div>
+    <div class="gc-more"><button type="button" class="gc-button gc-outline" data-gc-more-videos ${filteredVideos().length<=6?'hidden':''}>${tr(locale,state.expandedVideos?'less':'more')}</button></div>
+  </section>
+  <section class="gc-student-section" id="gc-students">
+    <div class="gc-wrap gc-section">
+      <div class="gc-section-head"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p></div>${external(sourceSite+'/about-5',tr(locale,'readOriginal')+' '+icon('arrow'),'gc-text-link')}</div>
+      <div class="gc-student-grid">${students.map(s=>studentCard(s,locale)).join('')}</div>
+      <div class="gc-award">${image(media.award,tr(locale,'awardTitle'))}<div><h3>${tr(locale,'awardTitle')}</h3><p>${tr(locale,'awardText')}</p></div><button class="gc-button gc-outline" type="button" data-gc-awards>${tr(locale,'awards')} ${icon('arrow')}</button></div>
+    </div>
+  </section>
+  <section class="gc-wrap gc-section gc-team" id="gc-team">
+    <div class="gc-section-head"><div><h2>${tr(locale,'team')}</h2><p>${tr(locale,'teamLead')}</p></div></div>
+    <h3 class="gc-group-title">${tr(locale,'founderHeading')}</h3><div class="gc-founder-grid">${founders.map(p=>personCard(p,locale,true)).join('')}</div>
+    <h3 class="gc-group-title">${tr(locale,'memberHeading')}</h3><div class="gc-member-grid" data-gc-member-grid>${(state.expandedTeam?members:members.slice(0,8)).map(p=>personCard(p,locale)).join('')}</div>
+    <div class="gc-more"><button type="button" class="gc-button gc-outline" data-gc-more-team>${tr(locale,state.expandedTeam?'less':'more')} (${members.length})</button></div>
+  </section>
+  <section class="gc-social-section" id="gc-media"><div class="gc-wrap gc-section">
+    <div class="gc-section-head"><div><h2>${tr(locale,'media')}</h2><p>${tr(locale,'socialText')}</p></div></div>
+    <div class="gc-social-grid">
+      <article class="gc-social-card gc-instagram"><div class="gc-social-identity">${image(media.instagramIcon,'Instagram')}<div><strong>Instagram</strong><span>@global_classroom_official</span></div></div><div class="gc-social-collage">${image(media.session,tr(locale,'realSession'))}${image(media.sriLanka,tr(locale,'realSession'))}</div><div class="gc-social-controls">${external(instagram,tr(locale,'instagram'),'gc-button gc-ig-button')}${external(instagram+'reels/',tr(locale,'reels')+' '+icon('arrow'),'gc-text-link')}</div></article>
+      <article class="gc-social-card gc-youtube"><div class="gc-social-identity"><span class="gc-youtube-icon">${icon('youtube')}</span><div><strong>YouTube</strong><span>Animation English</span></div></div><div class="gc-social-collage gc-youtube-thumbs">${videos.slice(0,2).map(v=>external('https://www.youtube.com/watch?v='+v.id,image('https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',v.title)+ '<span class="gc-social-play">'+icon('play')+'</span>')).join('')}</div><div class="gc-social-controls">${external(youtube+'/videos',tr(locale,'allVideos')+' '+icon('arrow'),'gc-button gc-yt-button')}</div></article>
+    </div>
+  </div></section>
+ </div>
+ <footer class="gc-footer"><div class="gc-wrap gc-footer-inner">
+  <button class="gc-brand gc-footer-brand" type="button" data-gc-scroll="gc-home">${image(media.logo,'Global Classroom')}<span>GLOBAL<br>CLASSROOM</span></button>
+  <div class="gc-footer-links">${external(sourceSite+'/groups',tr(locale,'discussion'))}${external(sourceSite,tr(locale,'resources'))}${external(sourceSite+'/blog',tr(locale,'blog'))}${external(sourceSite+'/contact-7',tr(locale,'contact'))}${link('#/login',tr(locale,'admin'))}</div>
+  <div class="gc-footer-social">${external(instagram,image(media.instagramIcon,'Instagram'))}${external(youtube,icon('youtube'))}${external(facebook,image(media.facebookIcon,'Facebook'))}</div>
+  <p>${tr(locale,'publishedOnly')} · <a href="${sourceSite}" target="_blank" rel="noopener noreferrer">${tr(locale,'legacy')}</a></p>
+ </div></footer>
+ </div>`;
+}
+export function OfficialHome(){return markup(getGccLanguage());}
+export function bindOfficialHome(){
+ const root=document.querySelector('.gc-official'); if(!root||root.dataset.bound)return;
+ root.dataset.bound='1'; let locale=getGccLanguage();
+ const updateVideoGrid=()=>{
+   root.querySelector('[data-gc-video-grid]').innerHTML=videoList(locale);
+   const more=root.querySelector('[data-gc-more-videos]');
+   more.hidden=filteredVideos().length<=6;more.textContent=t(locale,state.expandedVideos?'less':'more');
+   root.querySelectorAll('[data-gc-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gcFilter===state.filter)));
+ };
+ const scrollTo=(id)=>{const section=root.querySelector('#'+id); if(section){section.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}};
+ root.addEventListener('error',(ev)=>{ if(ev.target instanceof HTMLImageElement) ev.target.classList.add('gc-image-error');},true);
+ root.addEventListener('click',ev=>{
+   const item=ev.target.closest('button'); if(!item)return;
+   if(item.hasAttribute('data-gc-scroll')){scrollTo(item.dataset.gcScroll);const nav=root.querySelector('.gc-mobile-nav');nav.hidden=true;root.querySelector('[data-gc-menu]').setAttribute('aria-expanded','false');}
+   if(item.hasAttribute('data-gc-menu')){const nav=root.querySelector('.gc-mobile-nav');nav.hidden=!nav.hidden;item.setAttribute('aria-expanded',String(!nav.hidden));}
+   if(item.hasAttribute('data-gc-filter')){state.filter=item.dataset.gcFilter;state.expandedVideos=false;updateVideoGrid();}
+   if(item.hasAttribute('data-gc-more-videos')){state.expandedVideos=!state.expandedVideos;updateVideoGrid();if(!state.expandedVideos)scrollTo('gc-journey');}
+   if(item.hasAttribute('data-gc-awards')){state.filter='awards';state.query='';state.expandedVideos=false;root.querySelector('[data-gc-search]').value='';updateVideoGrid();scrollTo('gc-journey');}
+   if(item.hasAttribute('data-gc-more-team')){state.expandedTeam=!state.expandedTeam;root.querySelector('[data-gc-member-grid]').innerHTML=(state.expandedTeam?members:members.slice(0,8)).map(p=>personCard(p,locale)).join('');item.textContent=t(locale,state.expandedTeam?'less':'more')+' ('+members.length+')';if(!state.expandedTeam)scrollTo('gc-team');}
+   if(item.hasAttribute('data-video')){const v=videos.find(v=>v.id===item.dataset.video);if(!v)return;const slot=item.parentElement;const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/'+v.id+'?autoplay=1&playsinline=1';iframe.title=v.title;iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';slot.replaceChildren(iframe);}
+ });
+ root.querySelector('[data-gc-search]').addEventListener('input',ev=>{state.query=ev.target.value;state.expandedVideos=false;updateVideoGrid();});
+ root.querySelector('[data-gc-language]').addEventListener('change',ev=>{
+   const y=window.scrollY;locale=setGccLanguage(ev.target.value);root.outerHTML=markup(locale);bindOfficialHome();window.scrollTo(0,y);document.querySelector('[data-gc-language]')?.focus({preventScroll:true});
+ });
+}
