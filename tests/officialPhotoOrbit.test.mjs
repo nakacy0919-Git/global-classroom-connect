@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {photoOrbitBands,photoOrbitPosition,photoQuadMatrix,GLOBE_PERIOD,GLOBE_RADIUS,GLOBE_SIZE,PHOTO_WIDTH,PHOTO_HEIGHT,orbitSlots} from '../src/pages/public/OfficialPhotoOrbit.js';
-import {founders,members,students,media} from '../src/pages/public/OfficialHomeData.js';
+import {photoOrbitBands,photoOrbitPosition,photoQuadMatrix,GLOBE_PERIOD,GLOBE_RADIUS,GLOBE_SIZE,PHOTO_SHELL_RADIUS,PHOTO_WIDTH,PHOTO_HEIGHT,orbitSlots} from '../src/pages/public/OfficialPhotoOrbit.js';
+import {officialOrbitPhotos} from '../src/pages/public/OfficialOrbitPhotos.js';
 import {voiceAuthor,voiceHeading} from '../src/pages/public/OfficialVoiceProfile.js';
-test('all 40 published photos fit the five orbit rows',()=>{
- const photos=[...founders,...members].filter(p=>p.image?.startsWith('/gc-archive/')).map(p=>p.image).concat(students.map(p=>p.photo),[media.sriLanka,media.session,media.classroom,'/gc-archive/activities/session-150.webp']);
- assert.equal(photos.length,40);
- assert.equal(new Set(photos).size,40);
- for(const path of photos)assert.ok(fs.existsSync('public'+path),path);
- assert.equal(orbitSlots(photos.map(src=>({src}))).length,40);
+test('64 distinct published portraits and activity photos fill the seven orbit rows',()=>{
+ const photos=officialOrbitPhotos();
+ assert.equal(photos.length,64);
+ assert.equal(new Set(photos.map(p=>p.src)).size,64);
+ assert.equal(photos.filter(p=>p.activity).length,21);
+ for(const p of photos){assert.ok(fs.existsSync('public'+p.src),p.src);assert.ok(p.id);}
+ assert.equal(orbitSlots(photos).length,64);
 });
 // Convex quad intersection using the separating-axis theorem.
 function overlaps(a,b){
@@ -23,15 +24,19 @@ function overlaps(a,b){
 function projectedPoint(m,x,y){
  const w=m[3]*x+m[7]*y+m[15];return [(m[0]*x+m[4]*y+m[12])/w,(m[1]*x+m[5]*y+m[13])/w];
 }
-test('spherical tiles stay on the globe, do not overlap and perspective maps every corner at responsive sizes',()=>{
+test('floating cards stay outside the globe shell, never overlap, and project correctly across viewports',()=>{
+ let outside=0;
  for(let t=0;t<GLOBE_PERIOD;t+=.12){
    const visible=photoOrbitBands.flatMap((b,row)=>Array.from({length:b.count},(_,i)=>photoOrbitPosition(row,i,t))).filter(p=>p.visible);
-   assert.ok(visible.length>=12&&visible.length<=16);
+   assert.ok(visible.length>=27&&visible.length<=32);
    for(let i=0;i<visible.length;i++){
      const a=visible[i];
+     assert.ok(PHOTO_SHELL_RADIUS>GLOBE_RADIUS);
+     assert.ok(Math.abs(Math.hypot(a.center.x-.5,a.center.y-.5,a.center.depth*PHOTO_SHELL_RADIUS/GLOBE_SIZE)-PHOTO_SHELL_RADIUS/GLOBE_SIZE)<1e-9);
      for(const p of a.corners){
        assert.ok(p.depth>0);
-       assert.ok(Math.hypot(p.x-.5,p.y-.5)<=GLOBE_RADIUS/GLOBE_SIZE+1e-9);
+       assert.ok(Math.hypot(p.x-.5,p.y-.5)<.505);
+       if(Math.hypot(p.x-.5,p.y-.5)>GLOBE_RADIUS/GLOBE_SIZE)outside++;
      }
      for(const size of [310,520,670]){
        const m=photoQuadMatrix(a.corners,size);assert.ok(m);
@@ -44,6 +49,7 @@ test('spherical tiles stay on the globe, do not overlap and perspective maps eve
      for(const b of visible.slice(i+1))assert.ok(!overlaps(a.corners,b.corners),'overlap at '+t);
    }
  }
+ assert.ok(outside>1000);
  const a=photoOrbitPosition(2,1,0),b=photoOrbitPosition(2,1,GLOBE_PERIOD);
  assert.ok(a.corners.every((p,i)=>Math.hypot(p.x-b.corners[i].x,p.y-b.corners[i].y)<1e-9));
 });
@@ -53,7 +59,8 @@ test('a tile foreshortens at the limb and fully hides on the rear hemisphere',()
  const width=p=>Math.max(...p.corners.map(c=>c.x))-Math.min(...p.corners.map(c=>c.x));
  assert.ok(Math.min(...visible.map(width))<Math.max(...visible.map(width))*.55);
  assert.ok(positions.some(p=>!p.visible&&p.depth<0));
- assert.ok(visible.some(p=>Math.abs(p.corners[0].y-p.corners[1].y)>.02),'tilted top edges');
+ assert.ok(visible.some(p=>Math.abs(p.corners[0].y-p.corners[1].y)>0.0001),'subtle perspective');
+ assert.ok(visible.every(p=>Math.abs(p.corners[0].y-p.corners[1].y)<.01),'no severe trapezoid tilt');
 });
 test('the globe and photos share one animation clock, without hover, dialog or restored-focus pauses',()=>{
  const runtime=fs.readFileSync('src/pages/public/OfficialNetwork.js','utf8');

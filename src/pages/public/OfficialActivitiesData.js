@@ -94,3 +94,6 @@ const covers={
  Bg81hqpMnN8Lvni98:'AP1GczMcGfUa6_NIPobpHS27p5uwRpZH4IFvTklK9a4kqocVj__L2H93FImiA2tvFwtfQeoPXhkii2YIxiqaeLCO7kx8UOvb71O9vPh2Bh7Xr7cNJ8DwrA7Z'
 };
 export const cover=id=>covers[id]?'https://lh3.googleusercontent.com/pw/'+covers[id]+'=w600-h315-p-k':'';
+
+// Local, metadata-stripped copies of the existing public album thumbnails.
+export const localAlbumCover=id=>albums.some(a=>a[0]===id)?'/gc-archive/albums/'+id+'.webp':'';

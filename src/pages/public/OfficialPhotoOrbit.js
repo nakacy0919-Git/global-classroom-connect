@@ -1,19 +1,20 @@
-// A geographical photo mosaic. Each panel has four fixed longitude/latitude
-// corners on the same globe used by the satellite texture and network lines.
-// The apparent tilt, width, height and trapezoid shape come from the projection,
-// instead of translating always-front-facing rectangles across the stage.
+// A floating photo shell around the network globe. Photos keep an independent
+// altitude and a softly tilted, readable face rather than being surface decals.
 export const GLOBE_SIZE=660,GLOBE_RADIUS=270,GLOBE_LATITUDE=16*Math.PI/180;
 export const GLOBE_ROTATION_SPEED=5.4;
 export const GLOBE_PERIOD=360/GLOBE_ROTATION_SPEED;
-export const PHOTO_WIDTH=160,PHOTO_HEIGHT=132;
+export const PHOTO_WIDTH=144,PHOTO_HEIGHT=120;
+export const PHOTO_SHELL_RADIUS=1.14*GLOBE_RADIUS;
 const D=Math.PI/180;
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 export const photoOrbitBands=[
- {latitude:56,count:6,phase:0},
- {latitude:28,count:8,phase:22.5},
- {latitude:0,count:12,phase:5},
- {latitude:-28,count:8,phase:22.5},
- {latitude:-56,count:6,phase:0},
+ {latitude:62,count:6,phase:0},
+ {latitude:42,count:9,phase:20},
+ {latitude:21,count:11,phase:0},
+ {latitude:0,count:12,phase:15},
+ {latitude:-21,count:11,phase:0},
+ {latitude:-42,count:9,phase:20},
+ {latitude:-62,count:6,phase:0},
 ];
 export function globeLongitude(time){return (103+time*GLOBE_ROTATION_SPEED)*D;}
 export function globeProject(lon,lat,viewLongitude,viewLatitude=GLOBE_LATITUDE){
@@ -26,25 +27,30 @@ export function photoOrbitPosition(row,index,time){
  const band=photoOrbitBands[row];
  if(!band)return {visible:false,opacity:0,depth:0,corners:[]};
  const longitude=index*360/band.count+band.phase;
- // The margins leave deliberate breaks of exposed satellite imagery between
- // adjacent panels. Longitudinal width varies with the row's circumference.
- const halfLon=360/band.count*.405,halfLat=11.6;
- const view=globeLongitude(time);
- const corners=[
-  globeProject(longitude-halfLon,band.latitude+halfLat,view),
-  globeProject(longitude+halfLon,band.latitude+halfLat,view),
-  globeProject(longitude+halfLon,band.latitude-halfLat,view),
-  globeProject(longitude-halfLon,band.latitude-halfLat,view),
- ];
- const center=globeProject(longitude,band.latitude,view);
- const near=Math.min(...corners.map(p=>p.depth));
- // Never draw the back side through the globe. Fade only as the last visible
- // edge approaches the limb, where the picture is already foreshortened.
- const opacity=clamp(near/.14);
- return {corners,center,visible:opacity>.025,opacity,depth:center.depth,brightness:.78+.24*clamp(center.depth)};
+ const p=globeProject(longitude,band.latitude,globeLongitude(time));
+ const radius=GLOBE_RADIUS/GLOBE_SIZE, shell=PHOTO_SHELL_RADIUS/GLOBE_SIZE;
+ const nx=(p.x-.5)/radius,ny=(p.y-.5)/radius,z=p.depth;
+ const center={x:.5+shell*nx,y:.5+shell*ny,depth:z};
+ // Edge cards gently narrow and tilt, but never flatten into the globe.
+ // Small, consistently sized frames allow the Earth's texture to breathe.
+ const yaw=Math.atan2(nx,Math.max(0,z))*.77;
+ const pitch=Math.asin(clamp(ny,-1,1))*.65;
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+ const front=clamp(z);
+ const scale=.73+.27*front;
+ const hw=.046*scale,hh=.0383*scale;
+ const right=[cy,0,-sy],down=[sy*sp,cp,cy*sp];
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
+   const dx=u*hw*right[0]+v*hh*down[0],dy=u*hw*right[1]+v*hh*down[1],dz=u*hw*right[2]+v*hh*down[2];
+   // Subtle perspective within each card, not a curved surface warp.
+   const perspective=1/(1-dz*.55);
+   return {x:center.x+dx*perspective,y:center.y+dy*perspective,depth:z+dz/shell};
+ });
+ const opacity=clamp((z-.09)/.19);
+ return {corners,center,visible:opacity>.025,opacity,depth:z,brightness:.82+.18*front};
 }
 // A four-point homography maps the native rectangular HTML button, including
-// its image and border, to the projected spherical patch. CSS matrix3d uses
+// its image and border, to the floating panel. CSS matrix3d uses
 // column-major order and the homogeneous divide for genuine perspective.
 export function photoQuadMatrix(corners,stageSize,width=PHOTO_WIDTH,height=PHOTO_HEIGHT){
  if(corners.length!==4||!stageSize)return null;

@@ -1,4 +1,4 @@
-import {activities,asset,categories,specialDetails,rooms,albums,galleryVideos,winnieSource,cover} from './OfficialActivitiesData.js';
+import {activities,asset,categories,specialDetails,rooms,albums,galleryVideos,winnieSource,localAlbumCover} from './OfficialActivitiesData.js';
 import {act} from './OfficialActivitiesLocales.js';
 import {t} from './OfficialHomeLocales.js';
 import {community} from './OfficialCommunityLocales.js';
@@ -18,7 +18,7 @@ function posterCard(l,r){
 }
 function albumCard(l,a){
  const name=a[2+lang(l)];
- return button('album|'+a[0],'<div class="gc-library-thumb gc-album-cover"><span class="gc-album-placeholder" aria-hidden="true">▧</span>'+img(cover(a[0]),name)+'</div><div class="gc-library-card-copy"><span class="gc-library-meta">'+e(date(l,a[1]))+'</span><h3>'+e(name)+'</h3><span class="gc-text-link">'+e(community(l,4))+'</span></div>','gc-library-card gc-library-album');
+ return button('album|'+a[0],'<div class="gc-library-thumb gc-album-cover"><span class="gc-album-placeholder" aria-hidden="true">▧</span>'+img(localAlbumCover(a[0]),name)+'</div><div class="gc-library-card-copy"><span class="gc-library-meta">'+e(date(l,a[1]))+'</span><h3>'+e(name)+'</h3><span class="gc-text-link">'+e(community(l,4))+'</span></div>','gc-library-card gc-library-album');
 }
 function videoCard(l,v){
  const name=v[2+lang(l)];
@@ -66,7 +66,7 @@ function detail(l,key){
   if(id==='online-mate-150')body+='<p>'+label(l,'mateBody')+'</p><div class="gc-room-lineup">'+rooms.map(r=>'<div><strong>'+e(r[0])+'</strong><span>'+e(r[1+lang(l)])+'</span></div>').join('')+'</div>';
  } else if(kind==='album'){
   const a=albums.find(a=>a[0]===id);if(!a)return '';
-  h=e(a[2+lang(l)]);sub=e(date(l,a[1]));body='<figure class="gc-detail-poster gc-detail-full">'+img(cover(a[0]),h)+'</figure>';
+  h=e(a[2+lang(l)]);sub=e(date(l,a[1]));body='<figure class="gc-detail-poster gc-detail-full">'+img(localAlbumCover(a[0]),h)+'</figure>';
  } else if(kind==='video'){
   const v=galleryVideos.find(v=>v[0]===id);if(!v)return '';
   h=e(v[2+lang(l)]);sub=e(v[1]);
@@ -96,7 +96,7 @@ export function bindActivities(root,l){
   const tab=ev.target.closest('[data-gc-library-tab]');if(tab){filters.tab=tab.dataset.gcLibraryTab;filters.year=filters.cat='all';filters.query='';search.value='';filters.limit=6;update();}
   if(ev.target.closest('[data-gc-library-more]')){filters.limit+=6;update();}
  });
- dialog.addEventListener('close',()=>{frame.replaceChildren();opener?.focus({preventScroll:true});});
+ dialog.addEventListener('close',()=>{frame.replaceChildren();const target=opener?.classList.contains('gc-orbit-card')&&getComputedStyle(opener).visibility!=='visible'?root.querySelector('[data-gc-motion]'):opener;target?.focus({preventScroll:true});});
  year.addEventListener('change',()=>{filters.year=year.value;filters.limit=6;update()});cat.addEventListener('change',()=>{filters.cat=cat.value;filters.limit=6;update()});
  search.addEventListener('input',()=>{filters.query=search.value;filters.limit=6;update()});
  update();

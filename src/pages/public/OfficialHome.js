@@ -12,6 +12,7 @@ import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialS
 import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
 import {orbitSlots} from './OfficialPhotoOrbit.js';
+import {officialOrbitPhotos} from './OfficialOrbitPhotos.js';
 import {a,aboutButton,archiveGallery,teacherGallery,archiveSections,detailDialog,bindArchiveDialogs} from './OfficialArchiveUI.js';
 const esc=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=esc;
@@ -65,19 +66,11 @@ function personCard(p,locale,founder=false){
 function studentCard(s,locale){
  return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-school">'+e(s.school)+'</p><p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
 }
-let heroPeople=null;
 function orbitPhotos(locale){
- if(!heroPeople){
-   // Only the already-published, local GCC photos are used in the hero.
-   const educators=[...founders,...members].filter(p=>p.image?.startsWith('/gc-archive/')).map(p=>({id:'teacher|'+p.name,name:p.name,src:p.image}));
-   const learners=students.map(p=>({id:'student|'+p.name,name:p.name,src:p.photo}));
-   const scenes=[{id:'sessions',src:'/gc-archive/activities/session-150.webp'},{id:'photo|sri-lanka',src:media.sriLanka},{id:'photo|session',src:media.session},{id:'photo|collage',src:media.classroom}];
-   // Distribute the student and activity portraits among the educators.
-   const others=[...learners,...scenes];heroPeople=[];
-   educators.forEach((person,i)=>{heroPeople.push(person);if(i%3===2&&others.length)heroPeople.push(others.shift())});
-   heroPeople.push(...others);
- }
- return '<div class="gc-orbit-layer">'+orbitSlots(heroPeople).map(p=>'<button type="button" aria-haspopup="dialog" aria-label="'+e(p.name||t(locale,'realSession'))+'" data-gc-detail="'+e(p.id)+'" data-gc-orbit-row="'+p.row+'" data-gc-orbit-index="'+p.index+'" class="gc-orbit-card" tabindex="-1" style="visibility:hidden">'+image(p.src,p.name||t(locale,'realSession'))+'</button>').join('')+'</div>';
+ return '<div class="gc-orbit-layer">'+orbitSlots(officialOrbitPhotos()).map(p=>{
+   const label=(locale==='ja'&&p.ja)||p.name||t(locale,'realSession');
+   return '<button type="button" aria-haspopup="dialog" aria-label="'+e(label)+'" '+(p.activity?'data-gc-activity-open':'data-gc-detail')+'="'+e(p.id)+'" data-gc-orbit-row="'+p.row+'" data-gc-orbit-index="'+p.index+'" class="gc-orbit-card'+(p.activity?' gc-orbit-scene':'')+'" tabindex="-1" style="visibility:hidden">'+image(p.src,label)+'</button>';
+ }).join('')+'</div>';
 }
 function celestialLights(){
  // Deterministic positions avoid visual jumps on locale changes.
@@ -185,7 +178,7 @@ function markup(locale){
  ${detailDialog()}
  </div>`;
 }
-export function OfficialHome(){heroPeople=null;return markup(getOfficialLanguage());}
+export function OfficialHome(){return markup(getOfficialLanguage());}
 export function bindOfficialHome(){
  const root=document.querySelector('.gc-official'); if(!root||root.dataset.bound)return;
  root.dataset.bound='1'; let locale=getOfficialLanguage(); document.documentElement.lang=locale;
