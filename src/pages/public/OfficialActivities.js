@@ -1,6 +1,7 @@
 import {activities,asset,categories,specialDetails,rooms,albums,galleryVideos,winnieSource,cover} from './OfficialActivitiesData.js';
 import {act} from './OfficialActivitiesLocales.js';
 import {t} from './OfficialHomeLocales.js';
+import {community} from './OfficialCommunityLocales.js';
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=(l,k)=>e(act(l,k));
 const tr=(l,k)=>e(t(l,k));
@@ -8,20 +9,20 @@ const lang=l=>l==='ja'?1:0;
 const title=(l,r)=>e(l==='ja'?r.ja:r.en);
 const date=(l,d)=>d?new Intl.DateTimeFormat(l==='zh'?'zh-CN':l,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z')):'';
 const img=(src,alt,cls='')=>'<img src="'+e(src)+'" alt="'+e(alt)+'" loading="lazy" decoding="async" class="'+cls+'">';
-const ext=(url,txt,cls='gc-text-link')=>'<a href="'+e(url)+'" class="'+cls+'" target="_blank" rel="noopener noreferrer">'+txt+' ↗</a>';
+const ext=(url,txt,cls='gc-text-link')=>'<a href="'+e(url)+'" class="'+cls+'" target="_blank" rel="noopener noreferrer">'+txt+'</a>';
 const button=(id,contents,cls='gc-library-card')=>'<button type="button" class="'+cls+'" data-gc-activity-open="'+e(id)+'" aria-haspopup="dialog">'+contents+'</button>';
 const filters={tab:'flyers',year:'all',cat:'all',query:'',limit:6};
 const options=(opts,value)=>opts.map(([id,name])=>'<option value="'+e(id)+'" '+(value===id?'selected':'')+'>'+e(name)+'</option>').join('');
 function posterCard(l,r){
- return button('vol|'+r.vol,'<div class="gc-library-thumb">'+img(r.image,r.en)+'<span class="gc-library-tag">Vol. '+r.vol+'</span></div><div class="gc-library-card-copy"><span class="gc-library-meta">'+e(date(l,r.date))+' · '+e(categories[r.cat][lang(l)])+'</span><h3>'+title(l,r)+'</h3><span class="gc-text-link">'+tr(l,'read')+' →</span></div>');
+ return button('vol|'+r.vol,'<div class="gc-library-thumb">'+img(r.image,r.en)+'<span class="gc-library-tag">Vol. '+r.vol+'</span></div><div class="gc-library-card-copy"><span class="gc-library-meta">'+e(date(l,r.date))+' · '+e(categories[r.cat][lang(l)])+'</span><h3>'+title(l,r)+'</h3><span class="gc-text-link">'+tr(l,'read')+'</span></div>');
 }
 function albumCard(l,a){
  const name=a[2+lang(l)];
- return '<a class="gc-library-card gc-library-album" href="https://photos.app.goo.gl/'+a[0]+'" target="_blank" rel="noopener noreferrer"><div class="gc-library-thumb gc-album-cover"><span class="gc-album-placeholder" aria-hidden="true">▧</span>'+img(cover(a[0]),name)+'</div><div class="gc-library-card-copy"><span class="gc-library-meta">'+e(date(l,a[1]))+'</span><h3>'+e(name)+'</h3><span class="gc-text-link">'+label(l,'openAlbum')+' ↗</span></div></a>';
+ return button('album|'+a[0],'<div class="gc-library-thumb gc-album-cover"><span class="gc-album-placeholder" aria-hidden="true">▧</span>'+img(cover(a[0]),name)+'</div><div class="gc-library-card-copy"><span class="gc-library-meta">'+e(date(l,a[1]))+'</span><h3>'+e(name)+'</h3><span class="gc-text-link">'+e(community(l,4))+'</span></div>','gc-library-card gc-library-album');
 }
 function videoCard(l,v){
  const name=v[2+lang(l)];
- return button('video|'+v[0],'<div class="gc-library-thumb">'+img('https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg',name)+'<span class="gc-library-play" aria-hidden="true">▶</span></div><div class="gc-library-card-copy"><span class="gc-library-meta">YouTube'+(v[1]?' · '+v[1]:'')+'</span><h3>'+e(name)+'</h3><span class="gc-text-link">'+tr(l,'play')+' →</span></div>');
+ return button('video|'+v[0],'<div class="gc-library-thumb">'+img('https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg',name)+'<span class="gc-library-play" aria-hidden="true">▶</span></div><div class="gc-library-card-copy"><span class="gc-library-meta">YouTube'+(v[1]?' · '+v[1]:'')+'</span><h3>'+e(name)+'</h3><span class="gc-text-link">'+tr(l,'play')+'</span></div>');
 }
 function list(){
  const q=filters.query.trim().toLocaleLowerCase(), match=(...parts)=>!q||parts.join(' ').toLocaleLowerCase().includes(q);
@@ -35,13 +36,13 @@ function renderCards(l){
 }
 export function activityNav(l){return '<button type="button" data-gc-scroll="gc-library">'+label(l,'library')+'</button>'}
 export function milestoneMedia(l){
- return '<div class="gc-milestone-media"><div class="gc-milestone-poster">'+button('vol|150',img(asset('vol-150'),label(l,'poster')),'gc-milestone-image')+'</div><div class="gc-milestone-small">'+button('image|session-150',img(asset('session-150'),label(l,'snapshot'))+'<span>'+label(l,'snapshot')+' · 2026-12-26 ↗</span>','gc-milestone-image gc-snapshot')+button('image|online-mate-150',img(asset('online-mate-150'),'Online Mate')+'<span>Online Mate ↗</span>','gc-milestone-image gc-snapshot')+'</div></div>';
+ return '<div class="gc-milestone-media"><div class="gc-milestone-poster">'+button('vol|150',img(asset('vol-150'),label(l,'poster')),'gc-milestone-image')+'</div><div class="gc-milestone-small">'+button('image|session-150',img(asset('session-150'),label(l,'snapshot'))+'<span>'+label(l,'snapshot')+' · 2026-12-26</span>','gc-milestone-image gc-snapshot')+button('image|online-mate-150',img(asset('online-mate-150'),'Online Mate')+'<span>Online Mate</span>','gc-milestone-image gc-snapshot')+'</div></div>';
 }
 export function activitySections(l){
  return `<section class="gc-mate-section" id="gc-mate"><div class="gc-wrap gc-section gc-mate-inner">
- <div class="gc-mate-content"><div class="gc-mate-name">Online Mate</div><h2>${label(l,'mateTitle')}</h2><p>${label(l,'mateBody')}</p><button type="button" data-gc-activity-open="image|online-mate-150" class="gc-button gc-outline" aria-haspopup="dialog">${label(l,'lineup')} ↗</button>
+ <div class="gc-mate-content"><div class="gc-mate-name">Online Mate</div><h2>${label(l,'mateTitle')}</h2><p>${label(l,'mateBody')}</p><button type="button" data-gc-activity-open="image|online-mate-150" class="gc-button gc-outline" aria-haspopup="dialog">${label(l,'lineup')}</button>
  <div class="gc-mate-rooms">${rooms.slice(0,6).map(r=>'<span>'+e(r[1+lang(l)])+'</span>').join('')}<span>+9</span></div></div>
- ${button('image|online-mate-150',img(asset('online-mate-150'),'Online Mate — Breakout Lineups')+'<span>'+label(l,'lineup')+' ↗</span>','gc-mate-poster')}
+ ${button('image|online-mate-150',img(asset('online-mate-150'),'Online Mate — Breakout Lineups')+'<span>'+label(l,'lineup')+'</span>','gc-mate-poster')}
  </div></section>
  <section class="gc-wrap gc-section gc-library" id="gc-library"><div class="gc-section-head"><div><h2>${label(l,'recent')}</h2><p>${label(l,'library')} · 2020–2026</p></div></div>
  <div class="gc-library-controls"><div class="gc-library-tabs" role="group" aria-label="${label(l,'library')}">${[['flyers',activities.length],['albums',albums.length+1],['videos',galleryVideos.length]].map(([k,n])=>'<button type="button" data-gc-library-tab="'+k+'" aria-pressed="'+(filters.tab===k)+'">'+label(l,k)+' <span>'+n+'</span></button>').join('')}</div>
@@ -56,13 +57,16 @@ function detail(l,key){
   const r=activities.find(r=>r.vol===Number(id));if(!r)return '';
   h=title(l,r);sub='Vol. '+r.vol+' · '+e(date(l,r.date))+' · 21:00–22:00 JST';
   const qs=l==='ja'?r.questionsJa:r.questions;
-  body='<div class="gc-activity-detail-grid"><div><figure class="gc-detail-poster">'+img(r.image,r.en)+'</figure>'+ext(r.image,label(l,'poster'))+(r.vol===150?'<button type="button" class="gc-subimage" data-gc-activity-open="image|session-150">'+img(asset('session-150'),label(l,'snapshot'))+'<span>'+label(l,'snapshot')+' ↗</span></button>':'')+'</div><div>'+(specialDetails[r.vol]?'<p>'+e(specialDetails[r.vol][lang(l)])+'</p>':'')+(qs.length?'<h3>'+label(l,'questions')+'</h3><ol class="gc-discussion-questions">'+qs.map(q=>'<li>'+e(q)+'</li>').join('')+'</ol>':'')+'<div class="gc-reflection"><h3>'+label(l,'reflection')+'</h3><p>'+e(l==='ja'?r.reflectJa:r.reflect)+'</p></div>'+(r.vol===149||r.vol===150?'<button type="button" class="gc-button gc-outline" data-gc-activity-open="image|online-mate-150">Online Mate · '+label(l,'lineup')+' ↗</button>':'')+'</div></div>';
+  body='<div class="gc-activity-detail-grid"><div><figure class="gc-detail-poster">'+img(r.image,r.en)+'</figure>'+ext(r.image,label(l,'poster'))+(r.vol===150?'<button type="button" class="gc-subimage" data-gc-activity-open="image|session-150">'+img(asset('session-150'),label(l,'snapshot'))+'<span>'+label(l,'snapshot')+'</span></button>':'')+'</div><div>'+(specialDetails[r.vol]?'<p>'+e(specialDetails[r.vol][lang(l)])+'</p>':'')+(qs.length?'<h3>'+label(l,'questions')+'</h3><ol class="gc-discussion-questions">'+qs.map(q=>'<li>'+e(q)+'</li>').join('')+'</ol>':'')+'<div class="gc-reflection"><h3>'+label(l,'reflection')+'</h3><p>'+e(l==='ja'?r.reflectJa:r.reflect)+'</p></div>'+(r.vol===149||r.vol===150?'<button type="button" class="gc-button gc-outline" data-gc-activity-open="image|online-mate-150">Online Mate · '+label(l,'lineup')+'</button>':'')+'</div></div>';
   if(l!=='en'&&l!=='ja')body+='<p class="gc-dialog-note" lang="en">Original session questions and example reflections are provided in English; Japanese is available using the site language selector.</p>';
  } else if(kind==='image'){
   if(!['session-150','online-mate-150','vol-150'].includes(id))return '';
   h=id==='session-150'?label(l,'snapshot'):id==='online-mate-150'?'Online Mate — '+label(l,'lineup'):label(l,'poster');sub='Vol. 150 · 2026-12-26';
   body='<figure class="gc-detail-poster gc-detail-full">'+img(asset(id),h)+'</figure>';
   if(id==='online-mate-150')body+='<p>'+label(l,'mateBody')+'</p><div class="gc-room-lineup">'+rooms.map(r=>'<div><strong>'+e(r[0])+'</strong><span>'+e(r[1+lang(l)])+'</span></div>').join('')+'</div>';
+ } else if(kind==='album'){
+  const a=albums.find(a=>a[0]===id);if(!a)return '';
+  h=e(a[2+lang(l)]);sub=e(date(l,a[1]));body='<figure class="gc-detail-poster gc-detail-full">'+img(cover(a[0]),h)+'</figure>';
  } else if(kind==='video'){
   const v=galleryVideos.find(v=>v[0]===id);if(!v)return '';
   h=e(v[2+lang(l)]);sub=e(v[1]);
@@ -81,9 +85,9 @@ export function bindActivities(root,l){
   cat.hidden=filters.tab!=='flyers';cat.innerHTML=options([['all',act(l,'allTopics')],...Object.entries(categories).map(([k,v])=>[k,v[lang(l)]])],filters.cat);
   section.querySelectorAll('[data-gc-library-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gcLibraryTab===filters.tab)));
   const showSnapshot=filters.tab==='albums'&&(filters.year==='all'||filters.year==='2026')&&(!filters.query||('150 2026 12 26 session snapshot 集合写真 交流'.includes(filters.query.toLowerCase())));
-  grid.innerHTML=(showSnapshot?button('image|session-150','<div class="gc-library-thumb">'+img(asset('session-150'),label(l,'snapshot'))+'</div><div class="gc-library-card-copy"><span class="gc-library-meta">2026-12-26 · Vol. 150</span><h3>'+label(l,'snapshot')+'</h3><span class="gc-text-link">'+tr(l,'read')+' →</span></div>'):'')+(list().length?renderCards(l):showSnapshot?'':renderCards(l));
+  grid.innerHTML=(showSnapshot?button('image|session-150','<div class="gc-library-thumb">'+img(asset('session-150'),label(l,'snapshot'))+'</div><div class="gc-library-card-copy"><span class="gc-library-meta">2026-12-26 · Vol. 150</span><h3>'+label(l,'snapshot')+'</h3><span class="gc-text-link">'+tr(l,'read')+'</span></div>'):'')+(list().length?renderCards(l):showSnapshot?'':renderCards(l));
   more.hidden=list().length<=filters.limit;more.textContent=t(l,'more')+' ('+Math.min(filters.limit,list().length)+' / '+list().length+')';
-  source.hidden=filters.tab==='flyers';source.innerHTML=filters.tab==='albums'?ext(winnieSource+'photo-gallery',label(l,'source')):ext(winnieSource+'videio-gallery',label(l,'source'));
+  source.hidden=filters.tab!=='videos';source.innerHTML=filters.tab==='videos'?ext(winnieSource+'videio-gallery',label(l,'source')):'';
  }
  root.addEventListener('click',ev=>{
   const open=ev.target.closest('[data-gc-activity-open]');

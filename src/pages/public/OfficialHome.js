@@ -47,7 +47,7 @@ const motionLabels={
 const scrollButton=(locale,k,id,cls='')=>'<button type="button" class="'+cls+'" data-gc-scroll="'+id+'">'+tr(locale,k)+'</button>';
 function videoCard(v,locale){
   const title=e(v.title);
-  return '<article class="gc-video"><div class="gc-video-thumb" data-video-slot="'+v.id+'"><button type="button" class="gc-play" data-video="'+v.id+'" aria-label="'+tr(locale,'play')+': '+title+'">'+image('https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',v.title)+'<span class="gc-play-icon">'+icon('play')+'</span></button></div><div class="gc-video-body"><span class="gc-media-type">'+tr(locale,v.category==='media'?'mediaFilter':v.category)+(v.year?' · '+v.year:'')+'</span><h3>'+title+'</h3>'+external('https://www.youtube.com/watch?v='+v.id,tr(locale,'watchYoutube')+' '+icon('arrow'),'gc-text-link')+'</div></article>';
+  return '<article class="gc-video"><div class="gc-video-thumb" data-video-slot="'+v.id+'"><button type="button" class="gc-play" data-video="'+v.id+'" aria-label="'+tr(locale,'play')+': '+title+'">'+image('https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',v.title)+'<span class="gc-play-icon">'+icon('play')+'</span></button></div><div class="gc-video-body"><span class="gc-media-type">'+tr(locale,v.category==='media'?'mediaFilter':v.category)+(v.year?' · '+v.year:'')+'</span><h3>'+title+'</h3>'+external('https://www.youtube.com/watch?v='+v.id,tr(locale,'watchYoutube'),'gc-text-link')+'</div></article>';
 }
 function filteredVideos(){
   const q=state.query.trim().toLowerCase();
@@ -59,17 +59,21 @@ function videoList(locale){
 }
 function personCard(p,locale,founder=false){
  const role=tr(locale,p.role),country=e(countryName(locale,p.country));
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(p.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+(p.image?image(p.image,p.name,'gc-portrait-image'):p.photoPath?'<img class="gc-portrait-image" data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3>'+e(p.name)+'</h3><p class="gc-country">'+flags(p.country)+' '+country+'</p><span class="gc-detail-link">'+tr(locale,'profile')+' →</span></div></button>';
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(p.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+(p.image?image(p.image,p.name,'gc-portrait-image'):p.photoPath?'<img class="gc-portrait-image" data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3>'+e(p.name)+'</h3><p class="gc-country">'+flags(p.country)+' '+country+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
 }
 function studentCard(s,locale){
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-school">'+e(s.school)+'</p><p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+' →</span></div></button>';
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-school">'+e(s.school)+'</p><p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
 }
 let heroPeople=null;
-function floatingFaces(locale){
+function orbitPhotos(locale){
  const mix=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
- const people=[];const educators=mix([...founders,...members].filter(p=>p.image||p.photoPath)).slice(0,4),learners=mix(students).slice(0,4);for(let i=0;i<4;i++)people.push(['teacher',educators[i]],['student',learners[i]]);
- if(!heroPeople)heroPeople=people;
- return heroPeople.map(([kind,p],i)=>'<button type="button" aria-haspopup="dialog" aria-label="'+e(p.name)+' · '+tr(locale,'profile')+'" data-gc-detail="'+kind+'|'+e(p.name)+'" class="gc-floating-photo gc-hero-face gc-face-'+(i+1)+'">'+(p.image||p.photo?image(p.image||p.photo,p.name,'',false):'<img data-gc-portrait="'+e(p.name)+'" alt="" hidden>')+'<span class="gc-hero-face-name">'+e(p.name)+'</span></button>').join('');
+ if(!heroPeople){
+   const educators=mix([...founders,...members].filter(p=>p.image)).slice(0,13).map(p=>({id:'teacher|'+p.name,name:p.name,src:p.image}));
+   const learners=mix(students).map(p=>({id:'student|'+p.name,name:p.name,src:p.photo}));
+   const scenes=[{id:'sessions',src:'/gc-archive/activities/session-150.webp'},{id:'sessions',src:media.sriLanka}];
+   heroPeople=mix([...educators,...learners,...scenes]);
+ }
+ return '<div class="gc-orbit-layer">'+heroPeople.map((p,i)=>'<button type="button" aria-haspopup="dialog" aria-label="'+e(p.name||t(locale,'realSession'))+'" data-gc-detail="'+e(p.id)+'" data-gc-orbit-row="'+Math.floor(i/7)+'" data-gc-orbit-index="'+(i%7)+'" class="gc-orbit-card" tabindex="-1" style="visibility:hidden">'+image(p.src,p.name||t(locale,'realSession'))+'</button>').join('')+'</div>';
 }
 function markup(locale){
  const labels=motionLabels[locale]||motionLabels.en;
@@ -83,7 +87,7 @@ function markup(locale){
     <div class="gc-header-tools">
       <label class="gc-lang gcc269-language">${icon('globe')}<select data-gc-language aria-label="Language">${options}</select></label>
       ${link('#/teacher-access',icon('user')+'<span>'+tr(locale,'teacher')+'</span>','gc-button gc-outline gc-teacher-button')}
-      ${link('#/signup',tr(locale,'join')+' '+icon('arrow'),'gc-button gc-primary gc-join-button')}
+      ${link('#/signup',tr(locale,'join'),'gc-button gc-primary gc-join-button')}
       <button class="gc-menu-button" type="button" aria-label="Menu" aria-expanded="false" data-gc-menu>${icon('menu')}</button>
     </div>
   </div>
@@ -95,22 +99,21 @@ function markup(locale){
       <div class="gc-hero-copy">
         <h1 id="gc-hero-title">${tr(locale,'hero1')}<br><span>${tr(locale,'hero2')}</span></h1>
         <p>${tr(locale,'lead')}</p>
-        <div class="gc-hero-actions">${scrollButton(locale,'explore','gc-journey','gc-button gc-white')}${link('#/signup',icon('user')+' '+tr(locale,'join')+' '+icon('arrow'),'gc-button gc-primary')}</div>
+        <div class="gc-hero-actions">${scrollButton(locale,'explore','gc-journey','gc-button gc-white')}${link('#/signup',icon('user')+' '+tr(locale,'join'),'gc-button gc-primary')}</div>
       </div>
       <div class="gc-hero-visual">
-        <div class="gc-earth-stage" aria-hidden="true">
-          <div class="gc-earth-glow"></div><canvas data-gc-earth class="gc-earth-surface"></canvas><canvas data-gc-network class="gc-earth-network"></canvas><div class="gc-sunflare"></div>
+        <div class="gc-earth-stage">
+          <div class="gc-earth-glow" aria-hidden="true"></div><canvas data-gc-earth class="gc-earth-surface" aria-hidden="true"></canvas><canvas data-gc-network class="gc-earth-network" aria-hidden="true"></canvas><div class="gc-sunflare" aria-hidden="true"></div>
+          ${orbitPhotos(locale)}
         </div>
-        ${floatingFaces(locale)}
-        <button type="button" aria-haspopup="dialog" data-gc-detail="sessions" class="gc-floating-photo gc-photo-three">${image(media.session,tr(locale,'realSession'),'',false)}<span class="gc-session-caption"><span class="gc-live-dot"></span>${tr(locale,'realSession')} ↗</span></button>
       </div>
       ${link('./theme-song/index.html',icon('music')+'<strong>Unity Will Shine</strong>','gc-song')}
       <div class="gc-art-credit"><button type="button" class="gc-motion-toggle" data-gc-motion data-pause-label="${e(labels[0])}" data-play-label="${e(labels[1])}" aria-label="${e(labels[0])}" aria-pressed="false"><span data-gc-motion-symbol>Ⅱ</span></button></div>
     </div>
   </section>
   <section class="gc-action-panel gc-wrap" aria-label="Connect">
-    <div class="gc-action-grid">${actions.map((a,i)=>link(a.href,'<span class="gc-action-illustration gc-banner-art gc-banner-'+i+'"></span><span class="gc-action-label">'+tr(locale,a.key)+'</span>'+icon('arrow'),'gc-action gc-'+a.color)).join('')}</div>
-    ${link('#/connect',tr(locale,'connect')+' '+icon('arrow'),'gc-text-link gc-connect-link')}
+    <div class="gc-action-grid">${actions.map((a,i)=>link(a.href,'<span class="gc-action-illustration gc-banner-art gc-banner-'+i+'"></span><span class="gc-action-label">'+tr(locale,a.key)+'</span>','gc-action gc-'+a.color)).join('')}</div>
+    ${link('#/connect',tr(locale,'connect'),'gc-text-link gc-connect-link')}
   </section>
   <section class="gc-wrap gc-section gc-latest" id="gc-latest"><div class="gc-section-head"><div><h2>${tr(locale,'latest')}</h2><p>${tr(locale,'newsSubtitle')}</p></div></div><div class="gc-about" id="gc-about">
     <div class="gc-impact-story">
@@ -122,18 +125,18 @@ function markup(locale){
     ${milestoneMedia(locale)}
   </div></section>
   <section class="gc-wrap gc-upcoming" aria-labelledby="gc-upcoming-title">
-    <div class="gc-calendar-icon">${icon('calendar')}</div><div class="gc-upcoming-copy"><h2 id="gc-upcoming-title">${tr(locale,'upcoming')}</h2><p>${tr(locale,'upcomingText')}</p></div><div class="gc-upcoming-actions">${link('#/teacher-portal?view=find',tr(locale,'schedule'),'gc-button gc-outline')}${link('#/signup',tr(locale,'register')+' '+icon('arrow'),'gc-button gc-primary')}</div>
+    <div class="gc-calendar-icon">${icon('calendar')}</div><div class="gc-upcoming-copy"><h2 id="gc-upcoming-title">${tr(locale,'upcoming')}</h2><p>${tr(locale,'upcomingText')}</p></div><div class="gc-upcoming-actions">${link('#/teacher-portal?view=find',tr(locale,'schedule'),'gc-button gc-outline')}${link('#/signup',tr(locale,'register'),'gc-button gc-primary')}</div>
   </section>
   <section class="gc-wrap gc-feature-links">
-    <article class="gc-feature-card"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p>${scrollButton(locale,'students','gc-students','gc-button gc-outline')}</div><div class="gc-feature-photo">${image(students[0].photo,students[0].name)}</div></article>
+    <article class="gc-feature-card"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p>${scrollButton(locale,'students','gc-students','gc-button gc-outline')}</div><div class="gc-feature-photo">${students.slice(0,2).map(p=>image(p.photo,p.name)).join('')}</div></article>
     <article class="gc-feature-card"><div><h2>${tr(locale,'team')}</h2><p>${tr(locale,'teamLead')}</p>${scrollButton(locale,'team','gc-team','gc-button gc-outline')}</div><div class="gc-feature-team">${founders.slice(0,4).map(p=>image(p.image,p.name)).join('')}</div></article>
   </section>
   <section class="gc-student-section" id="gc-students">
     <div class="gc-wrap gc-section">
       <div class="gc-section-head"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p></div></div>
       <div class="gc-student-grid" data-gc-student-grid>${students.map(s=>studentCard(s,locale)).join('')}</div>
-      ${studentVoiceCallout(locale)}
-      <div class="gc-award">${image(media.award,tr(locale,'awardTitle'))}<div><h3>${tr(locale,'awardTitle')}</h3><p>${tr(locale,'awardText')}</p></div><button class="gc-button gc-outline" type="button" data-gc-awards>${tr(locale,'awards')} ${icon('arrow')}</button></div>
+      <div class="gc-student-cta-grid">${studentVoiceCallout(locale)}
+      <div class="gc-award"><span class="gc-award-medallion" aria-hidden="true">★</span><div><h3>${tr(locale,'awardTitle')}</h3><p>${tr(locale,'awardText')}</p></div><button class="gc-button gc-outline" type="button" data-gc-awards>${tr(locale,'awards')}</button></div></div>
     </div>
   </section>
   <section class="gc-wrap gc-section gc-team" id="gc-team">
@@ -145,7 +148,7 @@ function markup(locale){
   </section>
   ${activitySections(locale)}
     <section class="gc-wrap gc-section gc-journey" id="gc-journey">
-    <div class="gc-section-head"><div><span class="gc-eyebrow">2020 — ${new Date().getFullYear()}</span><h2>${tr(locale,'journey')}</h2><p>${tr(locale,'archiveLead')}</p></div>${external(youtube+'/videos',tr(locale,'allVideos')+' '+icon('arrow'),'gc-text-link')}</div>
+    <div class="gc-section-head"><div><span class="gc-eyebrow">2020 — ${new Date().getFullYear()}</span><h2>${tr(locale,'journey')}</h2><p>${tr(locale,'archiveLead')}</p></div>${external(youtube+'/videos',tr(locale,'allVideos'),'gc-text-link')}</div>
     <div class="gc-filters"><div class="gc-filter-tabs" role="group" aria-label="${tr(locale,'all')}">${[['all','all'],['sessions','sessions'],['awards','awards'],['media','mediaFilter']].map(([value,k])=>'<button type="button" data-gc-filter="'+value+'" aria-pressed="'+(state.filter===value)+'">'+tr(locale,k)+'</button>').join('')}</div><input data-gc-search type="search" aria-label="${tr(locale,'search')}" placeholder="${tr(locale,'search')}" value="${e(state.query)}"></div>
     <div class="gc-video-grid" data-gc-video-grid>${videoList(locale)}</div>
     <div class="gc-more"><button type="button" class="gc-button gc-outline" data-gc-more-videos ${filteredVideos().length<=3?'hidden':''}>${tr(locale,state.expandedVideos?'less':'more')}</button></div>
@@ -155,8 +158,8 @@ function markup(locale){
   <section class="gc-social-section" id="gc-media"><div class="gc-wrap gc-section">
     <div class="gc-section-head"><div><h2>${tr(locale,'media')}</h2><p>${tr(locale,'socialText')}</p></div></div>
     <div class="gc-social-grid">
-      <article class="gc-social-card gc-instagram"><div class="gc-social-identity">${image(media.instagramIcon,'Instagram')}<div><strong>Instagram</strong><span>@global_classroom_official</span></div></div><div class="gc-social-collage">${image(media.session,tr(locale,'realSession'))}${image(media.sriLanka,tr(locale,'realSession'))}</div><div class="gc-social-controls">${external(instagram,tr(locale,'instagram'),'gc-button gc-ig-button')}${external(instagram+'reels/',tr(locale,'reels')+' '+icon('arrow'),'gc-text-link')}</div></article>
-      <article class="gc-social-card gc-youtube"><div class="gc-social-identity"><span class="gc-youtube-icon">${icon('youtube')}</span><div><strong>YouTube</strong><span>Animation English</span></div></div><div class="gc-social-collage gc-youtube-thumbs">${videos.slice(0,2).map(v=>external('https://www.youtube.com/watch?v='+v.id,image('https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',v.title)+ '<span class="gc-social-play">'+icon('play')+'</span>')).join('')}</div><div class="gc-social-controls">${external(youtube+'/videos',tr(locale,'allVideos')+' '+icon('arrow'),'gc-button gc-yt-button')}</div></article>
+      <article class="gc-social-card gc-instagram"><div class="gc-social-identity">${image(media.instagramIcon,'Instagram')}<div><strong>Instagram</strong><span>@global_classroom_official</span></div></div><div class="gc-social-collage">${image(media.session,tr(locale,'realSession'))}${image(media.sriLanka,tr(locale,'realSession'))}</div><div class="gc-social-controls">${external(instagram,tr(locale,'instagram'),'gc-button gc-ig-button')}${external(instagram+'reels/',tr(locale,'reels'),'gc-text-link')}</div></article>
+      <article class="gc-social-card gc-youtube"><div class="gc-social-identity"><span class="gc-youtube-icon">${icon('youtube')}</span><div><strong>YouTube</strong><span>Animation English</span></div></div><div class="gc-social-collage gc-youtube-thumbs">${videos.slice(0,2).map(v=>external('https://www.youtube.com/watch?v='+v.id,image('https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',v.title)+ '<span class="gc-social-play">'+icon('play')+'</span>')).join('')}</div><div class="gc-social-controls">${external(youtube+'/videos',tr(locale,'allVideos'),'gc-button gc-yt-button')}</div></article>
     </div>
   </div></section>
  </div>

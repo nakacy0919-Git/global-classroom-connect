@@ -96,7 +96,29 @@ export function mountOfficialNetwork(root){
  const pixels=Math.min(760,Math.max(420,Math.round(overlay.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,1.45))));
  overlay.width=overlay.height=pixels;ctx.scale(pixels/SIZE,pixels/SIZE);ctx.lineCap='round';ctx.lineJoin='round';
  let frame=0,elapsed=3.8,last=0,lastPaint=0,visible=true,paused=motion.matches,dead=false,surface=null,interval=1000/28;
- function draw(){if(dead)return;const real=surface?.draw((103+elapsed*3.4)*D)||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
+ const orbitLayer=root.querySelector('.gc-orbit-layer');
+ const orbit=[...root.querySelectorAll('[data-gc-orbit-row]')].map(el=>({el,row:Number(el.dataset.gcOrbitRow),index:Number(el.dataset.gcOrbitIndex)}));
+ let orbitTime=0,orbitLast=elapsed;
+ function paintOrbit(){
+   const step=Math.max(0,elapsed-orbitLast);orbitLast=elapsed;
+   if(!orbitLayer?.matches(':hover')&&!orbitLayer?.contains(document.activeElement))orbitTime+=step;
+   for(const {el,row,index} of orbit){
+     const latitude=(row-1)*.48,rad=Math.sqrt(1-latitude*latitude);
+     const phase=orbitTime*.24+index*TAU/7+row*.51+.24;
+     const depth=Math.cos(phase),x=Math.sin(phase)*R*rad*1.02;
+     const y=R*latitude+R*.095*depth+x*.08;
+     const shown=depth>-.05;
+     el.style.left=(50+x/SIZE*100).toFixed(2)+'%';
+     el.style.top=(50+y/SIZE*100).toFixed(2)+'%';
+     el.style.transform='translate(-50%,-50%) rotate('+(-3+Math.sin(phase)*7).toFixed(1)+'deg) scale('+(.91+.09*Math.max(0,depth)).toFixed(3)+')';
+     el.style.zIndex=String(10+Math.round(depth*9));
+     el.style.visibility=shown?'visible':'hidden';
+     el.style.opacity=shown?String(Math.min(1,(depth+.05)*4)):'0';
+     el.tabIndex=shown?0:-1;
+   }
+   if(orbitLayer)orbitLayer.dataset.rotation=orbitTime.toFixed(2);
+ }
+ function draw(){if(dead)return;paintOrbit();const real=surface?.draw((103+elapsed*3.4)*D)||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
  function tick(now){if(dead||!root.isConnected){cleanup();return}if(!visible||document.hidden||paused)return;
   if(last)elapsed+=Math.min(.1,(now-last)/1000);last=now;
   if(now-lastPaint>=interval-1){const start=performance.now();draw();lastPaint=now;interval=performance.now()-start>22?1000/20:1000/28}
