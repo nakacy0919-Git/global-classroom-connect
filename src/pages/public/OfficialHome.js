@@ -11,6 +11,7 @@ import {locales,t,countryName,languageFlag,getOfficialLanguage,setOfficialLangua
 import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialStudentVoices.js';
 import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
+import {facebookCommunityCard,animateFacebookCommunity} from './OfficialFacebookCommunity.js';
 import {orbitSlots} from './OfficialPhotoOrbit.js';
 import {officialOrbitPhotos} from './OfficialOrbitPhotos.js';
 import {a,aboutButton,archiveGallery,teacherGallery,archiveSections,detailDialog,bindArchiveDialogs} from './OfficialArchiveUI.js';
@@ -106,6 +107,7 @@ function markup(locale){
         <h1 id="gc-hero-title">${tr(locale,'hero1')}<br><span>${tr(locale,'hero2')}</span></h1>
         <p>${tr(locale,'lead')}</p>
         <div class="gc-hero-actions">${scrollButton(locale,'explore','gc-journey','gc-button gc-white')}${link('#/signup',icon('user')+' '+tr(locale,'join'),'gc-button gc-primary')}</div>
+        ${facebookCommunityCard(locale,facebook,media.facebookIcon)}
       </div>
       <div class="gc-hero-visual">
         <div class="gc-earth-stage">
@@ -184,6 +186,7 @@ export function bindOfficialHome(){
  root.dataset.bound='1'; let locale=getOfficialLanguage(); document.documentElement.lang=locale;
  for(const p of members.filter(p=>p.photoPath&&!p.image)){supabase?.storage.from('teacher-photos').createSignedUrl(p.photoPath,3600).then(({data,error})=>{if(error||!data?.signedUrl)return;p.image=data.signedUrl;document.querySelectorAll('[data-gc-portrait]').forEach(img=>{if(img.dataset.gcPortrait===p.name){img.src=p.image;img.hidden=false;}});}).catch(()=>{});}
  const stopNetwork=mountOfficialNetwork(root);
+ animateFacebookCommunity(root);
  bindArchiveDialogs(root,locale);
  bindStudentVoices(root,locale);
  bindActivities(root,locale);
