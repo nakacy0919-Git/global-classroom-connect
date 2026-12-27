@@ -1,4 +1,5 @@
 import {createPlanetSurface} from './OfficialEarthSurface.js';
+import {photoOrbitPosition} from './OfficialPhotoOrbit.js';
 
 // Illustrative world network: real geographic coordinates, not a live participant map.
 const cities=[
@@ -50,12 +51,12 @@ function drawGlobe(ctx,t,real,reduced){
  const score=p=>Math.max(p[2],(Math.hypot(p[0]-C,p[1]-C)-R)/R);
  ctx.clearRect(0,0,SIZE,SIZE);
  const atmosphere=ctx.createRadialGradient(C,C,R-1,C,C,R+37);
- atmosphere.addColorStop(0,'#61d9ff00');atmosphere.addColorStop(.13,'#b0efff77');atmosphere.addColorStop(.53,'#42c9ff28');atmosphere.addColorStop(1,'#42c9ff00');
+ atmosphere.addColorStop(0,'#61d9ff00');atmosphere.addColorStop(.10,'#d4f9ffcc');atmosphere.addColorStop(.30,'#61d9ff7a');atmosphere.addColorStop(.60,'#42c9ff30');atmosphere.addColorStop(1,'#42c9ff00');
  ctx.fillStyle=atmosphere;ctx.fillRect(0,0,SIZE,SIZE);
  if(!real){const g=ctx.createRadialGradient(C-70,C-100,15,C,C,R*1.15);g.addColorStop(0,'#5ec2e5');g.addColorStop(.55,'#1265a8');g.addColorStop(1,'#05305e');ctx.fillStyle=g;ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.fill()}
- ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.strokeStyle='#c6f6ffae';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.beginPath();ctx.arc(C,C,R,0,TAU);ctx.strokeStyle='#5bdfff70';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#e5fbffeb';ctx.lineWidth=1.8;ctx.stroke();
  const projected=nodes.map(n=>project(n)).filter(p=>p[2]>.02);
- ctx.fillStyle='#ffcf7150';ctx.beginPath();for(const p of projected){ctx.moveTo(p[0]+5,p[1]);ctx.arc(p[0],p[1],5,0,TAU)}ctx.fill();
+ ctx.fillStyle='#ffd26e40';ctx.beginPath();for(const [i,p] of projected.entries()){const size=6+(reduced?0:2.1*Math.sin(t*2.1+i*.79));ctx.moveTo(p[0]+size,p[1]);ctx.arc(p[0],p[1],size,0,TAU)}ctx.fill();
  ctx.fillStyle='#fff3be';ctx.beginPath();for(const p of projected){ctx.moveTo(p[0]+1.65,p[1]);ctx.arc(p[0],p[1],1.65,0,TAU)}ctx.fill();
  const period=19,phase=t%period;
  let active=0;
@@ -68,10 +69,10 @@ function drawGlobe(ctx,t,real,reduced){
    if(sa*sb<0){const c=interpolate(a,b,sa/(sa-sb));if(sa<0)a=c;else b=c}
    if(!started||sa<0)ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);started=sb>=0;
   }
-  const cool=i%6===0;ctx.strokeStyle=cool?'rgba(109,225,255,.13)':'rgba(255,192,72,.18)';ctx.lineWidth=5;ctx.stroke();
-  ctx.strokeStyle=cool?'rgba(169,240,255,.65)':'rgba(255,221,128,.72)';ctx.lineWidth=1.35;ctx.stroke();
+  const cool=i%6===0;ctx.strokeStyle=cool?'rgba(109,225,255,.18)':'rgba(255,192,72,.22)';ctx.lineWidth=7;ctx.stroke();
+  ctx.strokeStyle=cool?'rgba(181,245,255,.86)':'rgba(255,226,144,.88)';ctx.lineWidth=1.55;ctx.stroke();
   const f=reduced?(.3+i*.17)%1:progress<1?progress:((t*.23+i*.137)%1),n=f*(points.length-1),j=Math.min(points.length-2,Math.floor(n)),p=interpolate(points[j],points[j+1],n-j);
-  if(score(p)>=0){active++;ctx.fillStyle=cool?'#b4f6ff4c':'#ffce6a54';ctx.beginPath();ctx.arc(p[0],p[1],6,0,TAU);ctx.fill();ctx.fillStyle='#fff6d6';ctx.beginPath();ctx.arc(p[0],p[1],2.15,0,TAU);ctx.fill()}
+  if(score(p)>=0){active++;ctx.fillStyle=cool?'#b4f6ff55':'#ffce6a68';ctx.beginPath();ctx.arc(p[0],p[1],8,0,TAU);ctx.fill();ctx.fillStyle='#fff9df';ctx.beginPath();ctx.arc(p[0],p[1],2.65,0,TAU);ctx.fill();if(i%9===0){ctx.beginPath();ctx.moveTo(p[0]-6,p[1]);ctx.lineTo(p[0]+6,p[1]);ctx.moveTo(p[0],p[1]-6);ctx.lineTo(p[0],p[1]+6);ctx.strokeStyle='#fff4cf9e';ctx.lineWidth=.8;ctx.stroke()}}
  }
  return active;
 }
@@ -101,20 +102,18 @@ export function mountOfficialNetwork(root){
  let orbitTime=0,orbitLast=elapsed;
  function paintOrbit(){
    const step=Math.max(0,elapsed-orbitLast);orbitLast=elapsed;
-   if(!orbitLayer?.matches(':hover')&&!orbitLayer?.contains(document.activeElement))orbitTime+=step;
+   if(!orbitLayer?.matches(':hover')&&!orbitLayer?.contains(document.activeElement)&&!root.querySelector('dialog[open]'))orbitTime+=step;
    for(const {el,row,index} of orbit){
-     const latitude=(row-1)*.48,rad=Math.sqrt(1-latitude*latitude);
-     const phase=orbitTime*.24+index*TAU/7+row*.51+.24;
-     const depth=Math.cos(phase),x=Math.sin(phase)*R*rad*1.02;
-     const y=R*latitude+R*.095*depth+x*.08;
-     const shown=depth>-.05;
-     el.style.left=(50+x/SIZE*100).toFixed(2)+'%';
-     el.style.top=(50+y/SIZE*100).toFixed(2)+'%';
-     el.style.transform='translate(-50%,-50%) rotate('+(-3+Math.sin(phase)*7).toFixed(1)+'deg) scale('+(.91+.09*Math.max(0,depth)).toFixed(3)+')';
-     el.style.zIndex=String(10+Math.round(depth*9));
-     el.style.visibility=shown?'visible':'hidden';
-     el.style.opacity=shown?String(Math.min(1,(depth+.05)*4)):'0';
-     el.tabIndex=shown?0:-1;
+     const pos=photoOrbitPosition(row,index,orbitTime);
+     // CSS sets the card's width and height; absolute positioning preserves
+     // exact row spacing at every breakpoint, including portrait phones.
+     el.style.left=pos.x.toFixed(2)+'%';
+     el.style.top=pos.y.toFixed(2)+'%';
+     el.style.transform='translate3d(-50%,-50%,0) scale('+pos.scale.toFixed(3)+')';
+     el.style.zIndex=String(10+Math.round(pos.depth*9));
+     el.style.visibility=pos.visible?'visible':'hidden';
+     el.style.opacity=pos.visible?pos.opacity.toFixed(3):'0';
+     el.tabIndex=pos.visible?0:-1;
    }
    if(orbitLayer)orbitLayer.dataset.rotation=orbitTime.toFixed(2);
  }

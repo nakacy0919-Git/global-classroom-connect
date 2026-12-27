@@ -551,3 +551,75 @@ body:has(.gc-official)::before{display:none}
 .gc-official .gc-about-media{min-width:0;align-self:center}
 .gc-official .gc-about-media .gc-about-stats{margin:12px 0 0}
 .gc-official .gc-about-intro{min-width:0}
+
+/* Connected planet: orderly latitude mosaic, luminous atmosphere, quiet sky. */
+.gc-official .gc-celestial{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;mask-image:linear-gradient(#000 0%,#000 69%,#0004 100%)}
+.gc-official .gc-star{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#e8faff;box-shadow:0 0 6px 1px #a6e7ff;opacity:.55;animation:gc-star-shimmer var(--dur) var(--d) ease-in-out infinite alternate}
+.gc-official .gc-star-cross{background:#fff7ce;box-shadow:0 0 9px 2px #ffe6a5}
+.gc-official .gc-star-cross::before,.gc-official .gc-star-cross::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1px;background:linear-gradient(90deg,transparent,#fff9e6,transparent);transform:translate(-50%,-50%)}
+.gc-official .gc-star-cross::after{transform:translate(-50%,-50%) rotate(90deg)}
+@keyframes gc-star-shimmer{from{opacity:.23}to{opacity:.88}}
+.gc-official .gc-meteor{position:absolute;width:clamp(78px,12vw,190px);height:2px;background:linear-gradient(90deg,transparent,#98e6ff50 32%,#fff5cd 95%);border-radius:100%;opacity:0;transform:rotate(-26deg);animation:gc-meteor-flight 13s linear infinite;filter:drop-shadow(0 0 5px #eafcff)}
+.gc-official .gc-meteor::after{content:"";position:absolute;right:0;top:50%;width:4px;height:4px;transform:translateY(-50%);background:#fff;border-radius:50%;box-shadow:0 0 9px 3px #fce5aa}
+.gc-official .gc-meteor-a{left:45%;top:30%;animation-delay:-3s}
+.gc-official .gc-meteor-b{left:81%;top:43%;animation-delay:-7.4s}
+.gc-official .gc-meteor-c{left:6%;top:26%;animation-delay:-11s}
+@keyframes gc-meteor-flight{0%,77%{opacity:0;transform:translate3d(0,0,0) rotate(-26deg)}79%{opacity:.8}87%{opacity:0;transform:translate3d(230px,-112px,0) rotate(-26deg)}100%{opacity:0;transform:translate3d(230px,-112px,0) rotate(-26deg)}}
+.gc-official .gc-earth-glow{inset:-5%;background:radial-gradient(circle,transparent 35%,#16b5ff34 57%,#a5edff5e 63%,#15caff28 70%,transparent 76%);filter:blur(9px)}
+.gc-official .gc-earth-aura{position:absolute;z-index:3;pointer-events:none;inset:7.8%;border-radius:50%;background:conic-gradient(from 25deg,transparent 0%,#e0faff72 11%,transparent 22%,#79dfff08 40%,#6edaff89 51%,transparent 64%,#ffe3aa66 85%,transparent 100%);mask-image:radial-gradient(circle,transparent 65%,#000 69%,#000 72%,transparent 75%);animation:gc-aura-spin 34s linear infinite;opacity:.65}
+@keyframes gc-aura-spin{to{transform:rotate(360deg)}}
+.gc-official .gc-earth-rings{position:absolute;inset:0;z-index:3;pointer-events:none}
+.gc-official .gc-earth-rings i{position:absolute;left:50%;top:50%;width:96%;height:46%;border:1px solid #c9f2ff65;border-radius:50%;transform:translate(-50%,-50%) rotate(-33deg);box-shadow:0 0 12px #7edfff32,inset 0 0 9px #a9edff23}
+.gc-official .gc-earth-rings i:nth-child(2){width:94%;height:31%;transform:translate(-50%,-50%) rotate(27deg);border-color:#ffe5a875;box-shadow:0 0 9px #ffd78232}
+.gc-official .gc-earth-rings i:nth-child(3){width:89%;height:27%;transform:translate(-50%,-50%) rotate(73deg);border-color:#bdefff30}
+.gc-official .gc-sunflare{z-index:4;opacity:.88;animation:gc-flare-shimmer 7s ease-in-out infinite alternate}
+@keyframes gc-flare-shimmer{to{opacity:.48;scale:.93}}
+.gc-official .gc-orbit-layer{z-index:5}
+.gc-official .gc-orbit-card{width:10.7%;aspect-ratio:1.05;border:2px solid #e9faff;border-radius:9px;background:#165a80;box-shadow:0 5px 14px #031c4099,0 0 9px #b3efff65;will-change:transform,opacity;transform-origin:center}
+.gc-official .gc-orbit-card img{object-position:50% 32%}
+.gc-official .gc-orbit-card:is(:hover,:focus-visible){z-index:30!important;outline:2px solid #ffe6a0;outline-offset:2px}
+.gc-official.gc-motion-paused :is(.gc-star,.gc-meteor,.gc-earth-aura,.gc-sunflare){animation-play-state:paused!important}
+@media(max-width:760px){.gc-official .gc-orbit-card{border-width:1.5px;border-radius:6px}.gc-official .gc-earth-rings i{border-width:.8px}.gc-official .gc-star{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.gc-official :is(.gc-star,.gc-meteor,.gc-earth-aura,.gc-sunflare){animation:none!important}.gc-official .gc-meteor{display:none}}
+
+/* Student Voice: a real person first, then their story in a readable column. */
+.gc-official .gc-voice-article-dialog{width:min(710px,calc(100vw - 32px));max-height:92vh;max-height:92dvh;border:1px solid #e6f2f7;border-radius:23px;box-shadow:0 28px 85px #031b35a6;scrollbar-gutter:stable}
+.gc-official .gc-voice-article-dialog .gc-voice-heading{padding:26px 32px 27px;background:linear-gradient(122deg,#123f66,#08697e 73%,#0c8392);color:#fff;border-bottom:3px solid #d9b969;gap:16px}
+.gc-official .gc-voice-heading>div{min-width:0}
+.gc-official .gc-voice-heading p{font-size:.77rem;font-weight:760;letter-spacing:.075em;text-transform:uppercase;color:#d8f5fa;margin:0 0 7px}
+.gc-official .gc-voice-heading h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.65rem,3.5vw,2.45rem);line-height:1.15;letter-spacing:-.025em;font-weight:700;color:#fff}
+.gc-official .gc-voice-heading h2:lang(ja),.gc-official .gc-voice-heading h2:lang(zh),.gc-official .gc-voice-heading h2:lang(ko){font-family:inherit}
+.gc-official .gc-voice-heading .gc-dialog-close{background:#fff2;color:#fff;border:1px solid #fff7;width:38px;height:38px}
+.gc-official .gc-voice-heading .gc-dialog-close:hover{background:#fff4}
+.gc-official .gc-voice-article{padding:25px 32px 34px;min-width:0}
+.gc-official .gc-voice-author{display:grid;grid-template-columns:clamp(105px,20vw,158px) minmax(0,1fr);gap:23px;align-items:center;background:linear-gradient(135deg,#f0f8fa,#f9fcfd);border:1px solid #dcebf1;border-radius:16px;padding:13px;margin-bottom:20px;min-width:0}
+.gc-official .gc-voice-author-photo{width:100%;aspect-ratio:4/5;border-radius:11px;overflow:hidden;background:#dfeef4;display:grid;place-items:center;box-shadow:0 3px 12px #1847641c}
+.gc-official .gc-voice-author-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 38%}
+.gc-official .gc-voice-author-photo .gc-voice-avatar{display:grid;place-items:center;width:100%;height:100%;font-size:2.8rem;color:#23748a;background:#e0f0f5}
+.gc-official .gc-voice-author-info{min-width:0;padding-inline-end:9px}
+.gc-official .gc-voice-author-info h3{font-size:clamp(1.25rem,3vw,1.85rem);color:#153c59;font-weight:830;line-height:1.2;margin:0 0 12px;overflow-wrap:anywhere;letter-spacing:-.025em}
+.gc-official .gc-voice-affiliation{display:flex;gap:9px;align-items:flex-start;color:#22778b;line-height:1.4;font-size:.96rem}
+.gc-official .gc-voice-affiliation svg{flex:none;margin-top:2px}
+.gc-official .gc-voice-affiliation strong{display:block;color:#21566d;font-weight:700;overflow-wrap:anywhere}
+.gc-official .gc-voice-affiliation small{display:block;font-size:.85rem;color:#587181;margin-top:3px;overflow-wrap:anywhere}
+.gc-official .gc-voice-location{color:#587181;font-size:.9rem;margin-top:7px;overflow-wrap:anywhere}
+.gc-official .gc-voice-article .gc-dialog-select{padding:0 0 19px;border-bottom:1px solid #dfebef;margin-bottom:23px}
+.gc-official .gc-voice-article .gc-dialog-select label{background:#fff;border-radius:9px}
+.gc-official .gc-voice-story{font-size:1.02rem;max-width:65ch;margin-inline:auto;overflow-wrap:anywhere}
+.gc-official .gc-voice-story p{font-size:clamp(.97rem,1.5vw,1.0625rem);line-height:1.83;margin-bottom:19px;color:#28485e}
+.gc-official .gc-voice-story p:first-of-type:not(.gc-dialog-note){padding-inline-start:15px;border-inline-start:3px solid #52a6ab;font-weight:550}
+.gc-official .gc-voice-story p.gc-dialog-note{font-size:.8rem;color:#607b8b;padding-top:14px;margin:25px 0 0}
+@media(max-width:600px){
+ .gc-official .gc-voice-article-dialog{width:calc(100vw - 20px);border-radius:17px;max-height:94vh;max-height:94dvh}
+ .gc-official .gc-voice-article-dialog .gc-voice-heading{padding:18px 17px 19px;gap:10px}
+ .gc-official .gc-voice-heading h2{font-size:1.6rem}
+ .gc-official .gc-voice-heading p{font-size:.68rem}
+ .gc-official .gc-voice-article{padding:17px 16px 26px}
+ .gc-official .gc-voice-author{grid-template-columns:99px minmax(0,1fr);gap:13px;padding:10px;margin-bottom:17px;border-radius:12px}
+ .gc-official .gc-voice-author-info h3{font-size:1.25rem;margin-bottom:8px}
+ .gc-official .gc-voice-author-info{padding:0}
+ .gc-official .gc-voice-affiliation{font-size:.85rem;gap:6px}
+ .gc-official .gc-voice-affiliation svg{width:15px}
+ .gc-official .gc-voice-affiliation small,.gc-official .gc-voice-location{font-size:.77rem}
+ .gc-official .gc-voice-article .gc-dialog-select{padding-bottom:15px;margin-bottom:18px}
+}

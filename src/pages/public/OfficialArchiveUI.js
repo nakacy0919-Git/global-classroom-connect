@@ -3,6 +3,7 @@ import {founders,members,students,media,facebook} from './OfficialHomeData.js';
 import {teacherDetails,voiceDetails,articles,archivePhotos,communityPost,legacyResource} from './OfficialLegacyContent.js';
 import {t,countryName,locales,languageFlag} from './OfficialHomeLocales.js';
 import {community,storySummaries} from './OfficialCommunityLocales.js';
+import {voiceAuthor,voiceHeading} from './OfficialVoiceProfile.js';
 const e=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words={
  read:['Read more','詳しく読む','자세히 읽기','Đọc thêm','Baca selengkapnya','Leer más','Leia mais','阅读更多'],
@@ -67,8 +68,8 @@ function content(id,locale,lang){
    const s=students.find(x=>x.name===key),d=voiceDetails[key];if(!s||!d)return;
    const original=selected==='ja'&&d.originalLang==='ja'||selected==='zh-TW'&&d.originalLang==='zh-Hant';
    const full=original||selected==='ja'||selected==='en';
-   title=selected==='ja'?d.title.ja:selected==='en'?d.title.en:s.name;
-   subtitle=(full&&selected!=='zh-TW'?s.name+' · ':'')+(selected==='ja'?d.school.ja:d.school.en);photo=s.photo;
+   title=selected==='ja'?d.title.ja:d.title.en;
+   subtitle=selected==='ja'?d.school.ja:d.school.en;photo=s.photo;
    selector=languageSelect(selected,d);
    const ps=original?d.original:full?d[selected]:[storySummaries[selected]?.[students.indexOf(s)]||''];
    body=(!full?'<h3>'+e(community(selected,1))+'</h3>':'')+paras(ps)+'<p class="gc-dialog-note">'+e(full?(original?t(selected,'original'):t(selected,'students')):community(selected,1))+'</p>';
@@ -92,6 +93,12 @@ function content(id,locale,lang){
    title=locale==='ja'?communityPost.title.ja:communityPost.title.en;photo=communityPost.image;subtitle=communityPost.date+' · '+communityPost.author;
  }
  if(!title)return;
+ if(kind==='student'){
+   const [school,...details]=subtitle.split(' · ');
+   const author=voiceAuthor({name:key,school,detail:details.join(' · '),photoHtml:img(photo,key)});
+   const heading=voiceHeading({id:'gc-detail-title',title,locale:selected,closeHtml:'<button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button>'});
+   return heading+'<div class="gc-voice-article">'+author+selector+'<div class="gc-dialog-text gc-voice-story" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+e(selected)+'">'+body+'</div></div>';
+ }
  const languages=selector||(available.length?'<div class="gc-dialog-languages" role="group" aria-label="Language">'+available.map(([k,l])=>'<button type="button" data-gc-detail-lang="'+k+'" aria-pressed="'+(selected===k)+'">'+l+'</button>').join('')+'</div>':'');
  return '<div class="gc-dialog-head"><div><h2 id="gc-detail-title">'+e(title)+'</h2>'+(subtitle?'<p>'+e(subtitle)+'</p>':'')+'</div><button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button></div>'+languages+'<div class="gc-dialog-body '+(aboutLayout?'gc-about-dialog-body':body?(kind==='sessions'?'gc-dialog-viewer':''):'gc-dialog-image-only')+'">'+(photo?'<div class="gc-dialog-photo '+(kind==='student'||kind==='teacher'?'gc-detail-portrait':'')+'">'+img(photo,title)+'</div>':'')+(body?'<div class="gc-dialog-text" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+(selected==='original'?'zh-Hant':e(selected))+'">'+body+extra+'</div>':'')+'</div>';
 }
@@ -101,7 +108,7 @@ export function bindArchiveDialogs(root,locale){
  const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');returnFocus?.focus();}};
  function render(id,lang){
    const html=content(id,locale,lang);if(!html)return false;
-   active=id;dialog.classList.toggle('gc-about-expanded',id==='about');frame.innerHTML=html;
+   active=id;dialog.classList.toggle('gc-about-expanded',id==='about');dialog.classList.toggle('gc-voice-article-dialog',id.startsWith('student|'));frame.innerHTML=html;
    if(fromAbout&&id.startsWith('teacher|')){
      const back=document.createElement('button');back.type='button';back.className='gc-button gc-outline gc-dialog-back';back.dataset.gcDetail='about';back.textContent=t(aboutLang,'about');frame.querySelector('.gc-dialog-languages')?.prepend(back);
    }

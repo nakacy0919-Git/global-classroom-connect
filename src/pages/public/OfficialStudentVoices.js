@@ -2,6 +2,7 @@ import {supabase} from '../../services/supabase.js';
 import {compressTeacherPhotoV116} from '../../lib/teacherWebpV116.js';
 import {t,locales,languageFlag} from './OfficialHomeLocales.js';
 import {community} from './OfficialCommunityLocales.js';
+import {voiceAuthor,voiceHeading} from './OfficialVoiceProfile.js';
 const TABLE='gcc_public_student_voices';
 const fields='id,display_name,country,affiliation,title,story,language,photo_webp,status,created_at';
 const e=(x='')=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +38,7 @@ function formMarkup(locale){
 export async function bindStudentVoices(root,locale){
  const dialog=root.querySelector('.gc-voice-dialog'),frame=dialog?.querySelector('[data-gc-voice-frame]'),grid=root.querySelector('[data-gc-student-grid]');
  if(!dialog||!grid)return;let voices=[],trigger=null;
- const show=(html,button)=>{trigger=button;frame.innerHTML=html;if(!dialog.open)dialog.showModal();};
+ const show=(html,button,article=false)=>{trigger=button;dialog.classList.toggle('gc-voice-article-dialog',article);frame.innerHTML=html;dialog.scrollTop=0;if(!dialog.open)dialog.showModal();};
  const hide=()=>{if(dialog.open)dialog.close();};
  dialog.addEventListener('click',ev=>{if(ev.target===dialog||ev.target.closest('[data-voice-close]'))hide();});
  dialog.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
@@ -58,7 +59,9 @@ export async function bindStudentVoices(root,locale){
    const btn=ev.target.closest('[data-gc-voice-submit]');if(btn){openForm(btn);return;}
    const card=ev.target.closest('[data-gc-public-voice]');if(!card)return;
    const p=voices.find(x=>x.id===card.dataset.gcPublicVoice);if(!p)return;
-   show(head(locale,p.title,[p.display_name,p.country,p.affiliation].filter(Boolean).join(' · '))+'<div class="gc-dialog-body">'+(safePhoto(p.photo_webp)?'<div class="gc-dialog-photo">'+photo(p)+'</div>':'')+'<div class="gc-dialog-text" lang="'+e(p.language)+'"><p>'+e(p.story)+'</p><p class="gc-dialog-note">'+e(t(locale,'original'))+'</p></div></div>',card);
+   const heading=voiceHeading({id:'gc-voice-title',title:p.title,locale,closeHtml:closeButton(locale)});
+   const author=voiceAuthor({name:p.display_name,school:p.affiliation,country:p.country,photoHtml:photo(p)});
+   show(heading+'<div class="gc-voice-article">'+author+'<div class="gc-dialog-text gc-voice-story" lang="'+e(p.language)+'" dir="auto"><p>'+e(p.story)+'</p><p class="gc-dialog-note">'+e(t(locale,'original'))+'</p></div></div>',card,true);
  });
  frame.addEventListener('change',async ev=>{
    if(ev.target.name!=='photo')return;const form=ev.target.form,preview=form.querySelector('.gc-voice-preview'),status=form.querySelector('[data-gc-voice-status]');preview.hidden=true;status.textContent='';

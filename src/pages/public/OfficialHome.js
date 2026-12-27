@@ -11,6 +11,7 @@ import {locales,t,countryName,languageFlag,getOfficialLanguage,setOfficialLangua
 import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialStudentVoices.js';
 import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
+import {orbitSlots} from './OfficialPhotoOrbit.js';
 import {a,aboutButton,archiveGallery,teacherGallery,archiveSections,detailDialog,bindArchiveDialogs} from './OfficialArchiveUI.js';
 const esc=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=esc;
@@ -66,14 +67,25 @@ function studentCard(s,locale){
 }
 let heroPeople=null;
 function orbitPhotos(locale){
- const mix=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
  if(!heroPeople){
-   const educators=mix([...founders,...members].filter(p=>p.image)).slice(0,13).map(p=>({id:'teacher|'+p.name,name:p.name,src:p.image}));
-   const learners=mix(students).map(p=>({id:'student|'+p.name,name:p.name,src:p.photo}));
-   const scenes=[{id:'sessions',src:'/gc-archive/activities/session-150.webp'},{id:'sessions',src:media.sriLanka}];
-   heroPeople=mix([...educators,...learners,...scenes]);
+   // Only the already-published, local GCC photos are used in the hero.
+   const educators=[...founders,...members].filter(p=>p.image?.startsWith('/gc-archive/')).map(p=>({id:'teacher|'+p.name,name:p.name,src:p.image}));
+   const learners=students.map(p=>({id:'student|'+p.name,name:p.name,src:p.photo}));
+   const scenes=[{id:'sessions',src:'/gc-archive/activities/session-150.webp'},{id:'photo|sri-lanka',src:media.sriLanka},{id:'photo|session',src:media.session},{id:'photo|collage',src:media.classroom}];
+   // Distribute the student and activity portraits among the educators.
+   const others=[...learners,...scenes];heroPeople=[];
+   educators.forEach((person,i)=>{heroPeople.push(person);if(i%3===2&&others.length)heroPeople.push(others.shift())});
+   heroPeople.push(...others);
  }
- return '<div class="gc-orbit-layer">'+heroPeople.map((p,i)=>'<button type="button" aria-haspopup="dialog" aria-label="'+e(p.name||t(locale,'realSession'))+'" data-gc-detail="'+e(p.id)+'" data-gc-orbit-row="'+Math.floor(i/7)+'" data-gc-orbit-index="'+(i%7)+'" class="gc-orbit-card" tabindex="-1" style="visibility:hidden">'+image(p.src,p.name||t(locale,'realSession'))+'</button>').join('')+'</div>';
+ return '<div class="gc-orbit-layer">'+orbitSlots(heroPeople).map(p=>'<button type="button" aria-haspopup="dialog" aria-label="'+e(p.name||t(locale,'realSession'))+'" data-gc-detail="'+e(p.id)+'" data-gc-orbit-row="'+p.row+'" data-gc-orbit-index="'+p.index+'" class="gc-orbit-card" tabindex="-1" style="visibility:hidden">'+image(p.src,p.name||t(locale,'realSession'))+'</button>').join('')+'</div>';
+}
+function celestialLights(){
+ // Deterministic positions avoid visual jumps on locale changes.
+ const stars=Array.from({length:34},(_,i)=>{
+   const x=(i*37.31+7)%100,y=(i*19.73+3)%92,sz=i%7===0?3.4:i%3===0?2.2:1.35;
+   return '<i class="gc-star'+(i%7===0?' gc-star-cross':'')+'" style="--x:'+x.toFixed(1)+'%;--y:'+y.toFixed(1)+'%;--s:'+sz+'px;--d:'+(-i*.61).toFixed(2)+'s;--dur:'+(3.4+i%5*.71)+'s"></i>';
+ }).join('');
+ return '<div class="gc-celestial" aria-hidden="true">'+stars+'<i class="gc-meteor gc-meteor-a"></i><i class="gc-meteor gc-meteor-b"></i><i class="gc-meteor gc-meteor-c"></i></div>';
 }
 function markup(locale){
  const labels=motionLabels[locale]||motionLabels.en;
@@ -95,6 +107,7 @@ function markup(locale){
  </header>
  <div class="gc-content" id="gc-home">
   <section class="gc-hero" aria-labelledby="gc-hero-title">
+    ${celestialLights()}
     <div class="gc-hero-inner gc-wrap">
       <div class="gc-hero-copy">
         <h1 id="gc-hero-title">${tr(locale,'hero1')}<br><span>${tr(locale,'hero2')}</span></h1>
@@ -103,7 +116,7 @@ function markup(locale){
       </div>
       <div class="gc-hero-visual">
         <div class="gc-earth-stage">
-          <div class="gc-earth-glow" aria-hidden="true"></div><canvas data-gc-earth class="gc-earth-surface" aria-hidden="true"></canvas><canvas data-gc-network class="gc-earth-network" aria-hidden="true"></canvas><div class="gc-sunflare" aria-hidden="true"></div>
+          <div class="gc-earth-glow" aria-hidden="true"></div><div class="gc-earth-aura" aria-hidden="true"></div><div class="gc-earth-rings" aria-hidden="true"><i></i><i></i><i></i></div><canvas data-gc-earth class="gc-earth-surface" aria-hidden="true"></canvas><canvas data-gc-network class="gc-earth-network" aria-hidden="true"></canvas><div class="gc-sunflare" aria-hidden="true"></div>
           ${orbitPhotos(locale)}
         </div>
       </div>
