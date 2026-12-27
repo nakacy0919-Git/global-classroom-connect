@@ -276,3 +276,15 @@ body:has(.gc-official)::before{display:none}
  .gc-official .gc-feature-card{padding:10px;gap:8px}.gc-official .gc-feature-card>div:first-child{padding:4px 2px}.gc-official .gc-feature-card h2{font-size:1.45rem}
 }
 @media(prefers-reduced-motion:reduce){.gc-official .gc-floating-photo{animation:none!important;transform:rotate(var(--gc-rotate,0deg))}}
+/* Final visual polish after the live preview: keep the globe's upper rim in frame. */
+@media(min-width:761px){
+ .gc-official .gc-earth-stage{width:clamp(365px,38vw,560px);left:50%;top:49%}
+ .gc-official .gc-photo-one{width:24%;aspect-ratio:1.35;left:0;top:20%}
+ .gc-official .gc-photo-two{width:27%;right:0;top:17%}
+ .gc-official .gc-photo-three{width:49%;right:0;bottom:1%}
+}
+.gc-official .gc-photo-one img{object-position:center 26%}
+.gc-official .gc-action-illustration{mask-image:linear-gradient(90deg,#000 72%,transparent 100%);overflow:hidden}
+.gc-official .gc-action .gc-action-art{width:125%;height:auto;max-width:none;left:-12%;top:-5%;object-fit:cover}
+@media(max-width:760px){.gc-official .gc-photo-one{width:26%;aspect-ratio:1.35}.gc-official .gc-action .gc-action-art{width:114%;left:-7%;top:-3%}}
+@media(max-width:480px){.gc-official .gc-action .gc-action-art{width:135%;left:-15%}}

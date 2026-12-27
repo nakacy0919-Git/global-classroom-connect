@@ -95,7 +95,7 @@ export function mountOfficialNetwork(root){
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const pixels=Math.min(760,Math.max(420,Math.round(overlay.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,1.45))));
  overlay.width=overlay.height=pixels;ctx.scale(pixels/SIZE,pixels/SIZE);ctx.lineCap='round';ctx.lineJoin='round';
- let frame=0,elapsed=0,last=0,lastPaint=0,visible=true,paused=motion.matches,dead=false,surface=null,interval=1000/28;
+ let frame=0,elapsed=3.8,last=0,lastPaint=0,visible=true,paused=motion.matches,dead=false,surface=null,interval=1000/28;
  function draw(){if(dead)return;const real=surface?.draw((103+elapsed*3.4)*D)||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
  function tick(now){if(dead||!root.isConnected){cleanup();return}if(!visible||document.hidden||paused)return;
   if(last)elapsed+=Math.min(.1,(now-last)/1000);last=now;

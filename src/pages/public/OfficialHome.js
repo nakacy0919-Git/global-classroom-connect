@@ -90,9 +90,9 @@ function markup(locale){
         <div class="gc-earth-stage" aria-hidden="true">
           <div class="gc-earth-glow"></div><canvas data-gc-earth class="gc-earth-surface"></canvas><canvas data-gc-network class="gc-earth-network"></canvas><div class="gc-sunflare"></div>
         </div>
-        <figure class="gc-floating-photo gc-photo-one">${image(media.session,tr(locale,'realSession'),'',false)}<span class="gc-photo-live" aria-hidden="true"></span></figure>
+        <figure class="gc-floating-photo gc-photo-one">${image(students[3].photo,students[3].name,'',false)}<span class="gc-photo-live" aria-hidden="true"></span></figure>
         <figure class="gc-floating-photo gc-photo-two">${image(media.sriLanka,tr(locale,'realSession'),'',false)}<span class="gc-photo-live" aria-hidden="true"></span></figure>
-        <figure class="gc-floating-photo gc-photo-three">${image(media.classroom,tr(locale,'realSession'),'',false)}<figcaption><span class="gc-live-dot"></span>${tr(locale,'realSession')}</figcaption></figure>
+        <figure class="gc-floating-photo gc-photo-three">${image(media.session,tr(locale,'realSession'),'',false)}<figcaption><span class="gc-live-dot"></span>${tr(locale,'realSession')}</figcaption></figure>
       </div>
       ${link('./theme-song/index.html',icon('music')+'<strong>Unity Will Shine</strong>','gc-song')}
       <div class="gc-art-credit"><span>NASA Blue Marble</span><span aria-hidden="true">·</span><span>${e(labels[2])}</span><button type="button" class="gc-motion-toggle" data-gc-motion data-pause-label="${e(labels[0])}" data-play-label="${e(labels[1])}" aria-label="${e(labels[0])}" aria-pressed="false"><span data-gc-motion-symbol>Ⅱ</span></button></div>
