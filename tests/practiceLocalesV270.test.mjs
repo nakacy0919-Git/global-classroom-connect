@@ -47,6 +47,8 @@ test('locale changes reuse cached dictionaries, preserve profile substitution an
  assert.equal(translator.translate('Choose a Stage'),load('ko')['Choose a Stage']);
  await translator.load('vi');await translator.load('ko');
  assert.deepEqual(calls,['ko','nope','vi']);
+ await translator.load('ar');assert.ok(translator.translate('Reading mission {n} / 5',{n:1}).includes('\u20661 / 5\u2069'));
+ assert.ok(translator.translate('Target: {n}%',{n:80}).includes('\u206680%\u2069'));
  await translator.load('en');assert.equal(translator.translate('Choose a Stage'),'Choose a Stage');
  assert.equal(staticPracticeSource('Practice as a student / 生徒として練習'),'Practice as a student');
  assert.equal(staticPracticeSource('Host / Facilitator'),'Host / Facilitator');

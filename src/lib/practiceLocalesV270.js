@@ -65,7 +65,9 @@ export function createPracticeTranslator(fetcher=(path)=>fetch(path)){
   translate(source,values={}){
    if(!source)return '';
    const localized=current==='en'?source:dictionary[source]||source;
-   return localized.replace(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g,(match,key)=>Object.hasOwn(values,key)?String(values[key]):match);
+   const resolved=localized.replace(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g,(match,key)=>Object.hasOwn(values,key)?String(values[key]):match);
+   // Arabic text is RTL but fractions and percentages are read left-to-right.
+   return current==='ar'?resolved.replace(/[%٪]\s*([0-9٠-٩۰-۹]+)/g,'$1%').replace(/[0-9٠-٩۰-۹]+(?:\s*\/\s*[0-9٠-٩۰-۹]+|\s*[%٪])/g,n=>'\u2066'+n+'\u2069'):resolved;
   }
  };
 }

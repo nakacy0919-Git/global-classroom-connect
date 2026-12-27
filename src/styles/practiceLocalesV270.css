@@ -16,3 +16,5 @@
 @media(max-width:540px){#app .gcc170 .gcc170-top.gcc180-minimal-top{padding-top:0;min-height:40px}#app .gcc170 .gcc270-practice-language{max-width:150px}#app .gcc170 .gcc270-dialog-language{flex-basis:125px}#app .gcc170 .gcc170-dialog-top>strong{flex-basis:100%}}
 #app .gcc170 .gcc270-locale-error{margin:0 auto;padding:8px 12px;border-radius:10px;background:#fff4e5;color:#824700;font-size:.83rem;text-align:center}
 #app .gcc170[dir="rtl"] .gcc170-phrase #gcc170-prompt,#app .gcc170[dir="rtl"] .gcc173-phrase-body strong[lang="en"]{direction:ltr;text-align:left}
+
+#app .gcc170 #gcc170-counter,#app .gcc170 .gcc170-stage-right strong,#app .gcc170 .gcc178-accuracy,#app .gcc170 .gcc170-score-value,#app .gcc170 .gcc190-mission-step{direction:ltr;unicode-bidi:isolate}
