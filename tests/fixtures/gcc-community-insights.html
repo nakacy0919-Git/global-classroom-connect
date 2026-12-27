@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GCC community insights smoke test</title>
+<body>
+<script type="module">
+import '../../src/styles/officialHome.css';
+import {facebookCommunityCard,facebookCommunityDialog,bindFacebookCommunity} from '../../src/pages/public/OfficialFacebookCommunity.js';
+import {facebookCountries} from '../../src/pages/public/OfficialFacebookCountries.js';
+const assets=import.meta.glob('../../src/assets/world-flags-v131/*.svg',{eager:true,query:'?url',import:'default'});
+const flag=code=>assets['../../src/assets/world-flags-v131/'+code.toLowerCase()+'.svg'];
+const check=(x,msg)=>{if(!x)throw new Error(msg)};
+try {
+  check(facebookCountries.every(([code])=>flag(code)),'all 100 bundled flags');
+  const url='https://www.facebook.com/groups/onlineglobalclassroom';
+  document.body.innerHTML='<div class="gc-official" data-gc-locale="en"><section class="gc-hero"><div class="gc-hero-inner gc-wrap"><div class="gc-hero-copy"><h1>One classroom.<br><span>A world of connections.</span></h1><p>Learning across borders since July 2020.</p>'+facebookCommunityCard('en',url,flag('US'),flag)+'</div><div class="gc-hero-visual"></div></div></section>'+facebookCommunityDialog('en',url,flag)+'</div>';
+  const root=document.querySelector('.gc-official');
+  bindFacebookCommunity(root);
+  const card=root.querySelector('button.gc-facebook-community'), reach=root.querySelector('.gc-community-reach');
+  const dialog=root.querySelector('dialog'), search=dialog.querySelector('input');
+  check(document.documentElement.scrollWidth<=innerWidth+1,'hero horizontal overflow');
+  card.click();
+  check(dialog.open,'member count opens modal');
+  check(dialog.scrollWidth<=dialog.clientWidth+1,'modal horizontal overflow');
+  check(dialog.querySelectorAll('tbody tr:not([hidden])').length===101,'all reported locations and unlisted group');
+  search.value='Vietnam';search.dispatchEvent(new Event('input'));
+  check(dialog.querySelectorAll('tbody tr:not([hidden])').length===1,'search finds Vietnam');
+  search.value='not-a-country-xyz';search.dispatchEvent(new Event('input'));
+  check(!dialog.querySelector('[data-gc-community-empty]').hidden,'empty results');
+  dialog.querySelector('[data-gc-community-close]').click();
+  check(!dialog.open,'close modal');
+  reach.click();
+  check(dialog.open && search.value==='' && dialog.querySelectorAll('tbody tr:not([hidden])').length===101,'flag ribbon reopens and resets search');
+  dialog.close();
+  document.documentElement.dataset.result='pass';
+} catch(err) {
+  document.documentElement.dataset.result='fail';
+  const pre=document.createElement('pre');pre.id='fixture-error';pre.textContent=err.message;document.body.append(pre);
+}
+</script>
+</body>
+</html>

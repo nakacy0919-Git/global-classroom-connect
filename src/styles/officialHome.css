@@ -655,7 +655,7 @@ body:has(.gc-official)::before{display:none}
 }
 
 /* Facebook community milestone: a compact, clickable gold-on-ocean counter. */
-.gc-official a.gc-facebook-community{
+.gc-official button.gc-facebook-community{
  display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;
  width:fit-content;max-width:100%;gap:clamp(10px,1.15vw,18px);
  margin-top:20px;padding:14px 19px;border:1.5px solid #f8df91;border-right-color:#b9edff;border-bottom-color:#b9edff;
@@ -689,28 +689,73 @@ body:has(.gc-official)::before{display:none}
 .gc-official .gc-facebook-community-label{font-size:clamp(.86rem,1.38vw,1.16rem);font-weight:770;overflow-wrap:anywhere}
 .gc-official .gc-facebook-community-info time{font-size:clamp(.65rem,.91vw,.82rem);font-weight:570;color:#c6e1ee;line-height:1.3;overflow-wrap:anywhere}
 .gc-official .gc-facebook-community-arrow{width:23px;height:23px;flex:none;color:#e5f7ff;transition:transform .22s}
-.gc-official a.gc-facebook-community:hover,.gc-official a.gc-facebook-community:focus-visible{box-shadow:inset 0 0 20px #b3edff32,0 0 19px #ffdfa95e,0 9px 26px #00345260;transform:translateY(-2px)}
+.gc-official button.gc-facebook-community:hover,.gc-official button.gc-facebook-community:focus-visible{box-shadow:inset 0 0 20px #b3edff32,0 0 19px #ffdfa95e,0 9px 26px #00345260;transform:translateY(-2px)}
 .gc-official .gc-facebook-community:hover .gc-facebook-community-arrow{transform:translateX(3px)}
 @media(max-width:1100px) and (min-width:761px){
- .gc-official a.gc-facebook-community{gap:10px;padding:11px 12px;margin-top:18px}
+ .gc-official button.gc-facebook-community{gap:10px;padding:11px 12px;margin-top:18px}
  .gc-official .gc-facebook-community-count{padding-left:10px;font-size:clamp(2.25rem,4vw,3.7rem)}
  .gc-official .gc-facebook-community-icon{width:39px;height:39px}
  .gc-official .gc-facebook-community-label{font-size:.86rem}
  .gc-official .gc-facebook-community-arrow{width:17px;height:17px}
 }
 @media(max-width:760px){
- .gc-official a.gc-facebook-community{margin:16px auto 10px;gap:12px;padding:12px 15px;border-radius:14px}
+ .gc-official button.gc-facebook-community{margin:16px auto 10px;gap:12px;padding:12px 15px;border-radius:14px}
  .gc-official .gc-facebook-community-count{font-size:clamp(2.25rem,6.7vw,3.55rem);padding-left:12px}
  .gc-official .gc-facebook-community-icon{width:44px;height:44px}
  .gc-official .gc-facebook-community-label{font-size:.95rem}
  .gc-official .gc-facebook-community-info time{font-size:.72rem}
 }
 @media(max-width:420px){
- .gc-official a.gc-facebook-community{gap:8px;padding:10px;border-radius:12px}
+ .gc-official button.gc-facebook-community{gap:8px;padding:10px;border-radius:12px}
  .gc-official .gc-facebook-community-count{font-size:clamp(1.9rem,7.9vw,2.4rem);padding-left:8px}
  .gc-official .gc-facebook-community-icon{width:32px;height:32px}
  .gc-official .gc-facebook-community-label{font-size:.78rem}
  .gc-official .gc-facebook-community-info time{font-size:.65rem}
  .gc-official .gc-facebook-community-arrow{width:16px;height:16px}
 }
-@media(prefers-reduced-motion:reduce){.gc-official a.gc-facebook-community:hover,.gc-official a.gc-facebook-community:focus-visible,.gc-official .gc-facebook-community:hover .gc-facebook-community-arrow{transform:none}}
+@media(prefers-reduced-motion:reduce){.gc-official button.gc-facebook-community:hover,.gc-official button.gc-facebook-community:focus-visible,.gc-official .gc-facebook-community:hover .gc-facebook-community-arrow{transform:none}}
+
+
+/* A compact flag ribbon keeps the existing hero and globe visually dominant. */
+.gc-official .gc-community-summary{width:fit-content;max-width:100%}
+.gc-official button.gc-facebook-community{text-align:start;cursor:pointer}
+.gc-official .gc-community-reach{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;max-width:100%;width:100%;margin-top:9px;padding:8px 12px;border:1px solid #a8d9ee50;border-radius:11px;background:#073654ac;color:#f4fbff;text-align:start}
+.gc-official .gc-community-reach-title{font-size:.83rem;font-weight:650;white-space:normal;line-height:1.22}
+.gc-official .gc-community-reach-title strong{color:#ffe4a0;font-size:1.4rem;letter-spacing:-.04em;margin-inline-end:3px}
+.gc-official .gc-community-preview{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1 1 180px;min-width:0}
+.gc-official .gc-community-flag{display:block;width:30px;height:22.5px;flex:none;object-fit:cover;border:1px solid #c6dce4;border-radius:3px;box-shadow:0 1px 3px #123c5226}
+.gc-official .gc-community-preview .gc-community-flag{width:21px;height:15.75px;border-color:#ffffff42;box-shadow:0 1px 2px #001c34a0}
+.gc-official .gc-community-view{font-size:.73rem;font-weight:700;color:#dff5ff;white-space:normal}
+.gc-official .gc-community-view span{font-size:1rem;margin-inline-start:2px}
+.gc-official .gc-community-reach:hover{background:#0a5277d9;border-color:#d9f2ff}
+.gc-official .gc-community-reach:focus-visible,.gc-official button.gc-facebook-community:focus-visible{outline:3px solid #ffe9a2;outline-offset:3px}
+.gc-official .gc-community-dialog{width:min(720px,calc(100vw - 24px));max-width:none;max-height:90vh;max-height:90dvh;overflow:auto;color:#14354d;background:#fff;border-radius:20px}
+.gc-official .gc-community-dialog-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 24px;color:white;background:linear-gradient(115deg,#0b365b,#0e6382);border-bottom:2px solid #f1cf80}
+.gc-official .gc-community-dialog-head h2{font-size:clamp(1.15rem,3.5vw,1.8rem);line-height:1.21;margin:0;overflow-wrap:anywhere}
+.gc-official .gc-community-dialog-head time{display:block;margin-top:5px;font-size:.8rem;color:#d9eff9}
+.gc-official .gc-community-dialog-head .gc-dialog-close{color:#fff;background:#ffffff18;border-color:#ffffff65}
+.gc-official .gc-community-dialog-body{padding:20px 24px 24px}
+.gc-official .gc-community-dialog-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.gc-official .gc-community-dialog-stats>div{display:grid;gap:4px;background:#f0f7fb;border:1px solid #dceaf2;padding:13px 14px;border-radius:13px;min-width:0}
+.gc-official .gc-community-dialog-stats strong{color:#0c5076;font-size:clamp(1.8rem,6vw,2.6rem);line-height:1;font-variant-numeric:tabular-nums}
+.gc-official .gc-community-dialog-stats span{font-size:.83rem;font-weight:660;overflow-wrap:anywhere}
+.gc-official .gc-community-note{color:#496679;font-size:.8rem;line-height:1.55;margin:0 0 15px}
+.gc-official .gc-community-search{display:grid;gap:5px;font-weight:650;font-size:.82rem;color:#345e75;margin-bottom:12px}
+.gc-official .gc-community-search input{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #c2dbe8;border-radius:10px;padding:8px 12px;background:#fff;color:#14354d}
+.gc-official .gc-community-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.86rem;color:#173b53}
+.gc-official .gc-community-table thead th{font-size:.75rem;color:#42687d;background:#edf5f9;padding:10px 6px;text-align:end;overflow-wrap:anywhere}
+.gc-official .gc-community-table thead th:first-child{text-align:start;width:52%}
+.gc-official .gc-community-table thead th:nth-child(2){width:23%}
+.gc-official .gc-community-table tbody th,.gc-official .gc-community-table td{padding:8px 6px;border-bottom:1px solid #e3edf3;text-align:end;font-variant-numeric:tabular-nums}
+.gc-official .gc-community-table tbody th{text-align:start;font-weight:600}
+.gc-official .gc-community-country{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;min-width:0}
+.gc-official .gc-community-other{display:grid;place-items:center;background:#eaf0f5;color:#4b6578;box-shadow:none}
+.gc-official .gc-community-numeric,.gc-official .gc-community-share{white-space:nowrap}
+.gc-official .gc-community-track{display:block;height:4px;background:#e7f0f5;border-radius:4px;margin-top:4px;overflow:hidden}
+.gc-official .gc-community-track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#69bebc,#1682a4)}
+.gc-official .gc-community-table tr[hidden]{display:none}
+.gc-official .gc-community-visit{margin-top:18px}
+.gc-official [data-gc-community-empty]{padding:14px 4px;color:#496679}
+.gc-official[data-gc-locale="ar"] .gc-community-dialog{direction:rtl}
+@media(max-width:760px){.gc-official .gc-community-summary{margin-inline:auto}.gc-official .gc-community-reach{justify-content:center;gap:7px;margin-top:0}.gc-official .gc-community-preview{flex:1 1 180px;justify-content:center}.gc-official .gc-community-view{font-size:.72rem}}
+@media(max-width:450px){.gc-official .gc-community-reach{padding:7px 9px}.gc-official .gc-community-reach-title{font-size:.75rem}.gc-official .gc-community-preview .gc-community-flag{width:18px;height:13.5px}.gc-official .gc-community-dialog-head{padding:15px 14px}.gc-official .gc-community-dialog-body{padding:14px 12px 18px}.gc-official .gc-community-table{font-size:.79rem}.gc-official .gc-community-table tbody th,.gc-official .gc-community-table td{padding:8px 3px}.gc-official .gc-community-country{gap:5px}.gc-official .gc-community-country .gc-community-flag{width:25px;height:18.75px}.gc-official .gc-community-dialog-stats>div{padding:10px}}

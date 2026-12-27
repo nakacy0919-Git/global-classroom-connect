@@ -11,12 +11,14 @@ import {locales,t,countryName,languageFlag,getOfficialLanguage,setOfficialLangua
 import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialStudentVoices.js';
 import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
-import {facebookCommunityCard,animateFacebookCommunity} from './OfficialFacebookCommunity.js';
+import {facebookCommunityCard,facebookCommunityDialog,bindFacebookCommunity,animateFacebookCommunity} from './OfficialFacebookCommunity.js';
 import {orbitSlots} from './OfficialPhotoOrbit.js';
 import {officialOrbitPhotos} from './OfficialOrbitPhotos.js';
 import {a,aboutButton,archiveGallery,teacherGallery,archiveSections,detailDialog,bindArchiveDialogs} from './OfficialArchiveUI.js';
 const esc=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=esc;
+const communityFlagFiles=import.meta.glob('../../assets/world-flags-v131/*.svg',{eager:true,query:'?url',import:'default'});
+const communityFlag=code=>communityFlagFiles['../../assets/world-flags-v131/'+code.toLowerCase()+'.svg'];
 const flags=code=>String.fromCodePoint(...code.split('').map(c=>127397+c.charCodeAt(0)));
 const icons={
   arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
@@ -107,7 +109,7 @@ function markup(locale){
         <h1 id="gc-hero-title">${tr(locale,'hero1')}<br><span>${tr(locale,'hero2')}</span></h1>
         <p>${tr(locale,'lead')}</p>
         <div class="gc-hero-actions">${scrollButton(locale,'explore','gc-journey','gc-button gc-white')}${link('#/signup',icon('user')+' '+tr(locale,'join'),'gc-button gc-primary')}</div>
-        ${facebookCommunityCard(locale,facebook,media.facebookIcon)}
+        ${facebookCommunityCard(locale,facebook,media.facebookIcon,communityFlag)}
       </div>
       <div class="gc-hero-visual">
         <div class="gc-earth-stage">
@@ -178,6 +180,7 @@ function markup(locale){
   <p>Global Classroom · ${tr(locale,'since')}</p>
  </div></footer>
  ${detailDialog()}
+ ${facebookCommunityDialog(locale,facebook,communityFlag)}
  </div>`;
 }
 export function OfficialHome(){return markup(getOfficialLanguage());}
@@ -187,6 +190,7 @@ export function bindOfficialHome(){
  for(const p of members.filter(p=>p.photoPath&&!p.image)){supabase?.storage.from('teacher-photos').createSignedUrl(p.photoPath,3600).then(({data,error})=>{if(error||!data?.signedUrl)return;p.image=data.signedUrl;document.querySelectorAll('[data-gc-portrait]').forEach(img=>{if(img.dataset.gcPortrait===p.name){img.src=p.image;img.hidden=false;}});}).catch(()=>{});}
  const stopNetwork=mountOfficialNetwork(root);
  animateFacebookCommunity(root);
+ bindFacebookCommunity(root);
  bindArchiveDialogs(root,locale);
  bindStudentVoices(root,locale);
  bindActivities(root,locale);
@@ -213,3 +217,4 @@ export function bindOfficialHome(){
    const y=window.scrollY;stopNetwork();locale=setOfficialLanguage(ev.target.value);root.outerHTML=markup(locale);bindOfficialHome();window.scrollTo(0,y);document.querySelector('[data-gc-language]')?.focus({preventScroll:true});
  });
 }
+
