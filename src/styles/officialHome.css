@@ -624,18 +624,32 @@ body:has(.gc-official)::before{display:none}
  .gc-official .gc-voice-article .gc-dialog-select{padding-bottom:15px;margin-bottom:18px}
 }
 
-/* Airy photo shell: smaller, softly lit frames float above the Earth and
-   are free to pass its edge. The rotation remains synchronized with the globe. */
-.gc-official .gc-orbit-layer{clip-path:none;isolation:isolate;overflow:visible}
+/* The illuminated 3-D gallery uses one shared stacking context so the
+   transparent canvas can physically occlude portraits on the far side. */
+.gc-official .gc-orbit-layer{z-index:auto;clip-path:none;isolation:auto;overflow:visible}
 .gc-official .gc-orbit-card{
- left:0;top:0;width:144px;height:120px;aspect-ratio:auto;max-width:none;max-height:none;
+ left:0;top:0;width:168px;height:142px;aspect-ratio:auto;max-width:none;max-height:none;
  transform-origin:0 0;transform-style:flat;backface-visibility:hidden;
- border:3px solid #f0faff;border-radius:12px;padding:0;
- background:#116898;box-shadow:0 8px 15px #001c3d99,0 0 8px #bfefff80;
+ border:3.5px solid #f5faff;border-radius:13px;padding:0;
+ background:#116898;box-shadow:0 8px 17px #001c3d8c,0 0 10px #bfefff85,0 0 0 1px #fff5d280;
  overflow:hidden;will-change:transform,opacity;transition:none;
 }
 .gc-official .gc-orbit-card img{width:100%;height:100%;object-fit:cover;object-position:50% 31%;filter:brightness(var(--gc-photo-light,1))}
 .gc-official .gc-orbit-scene img{object-position:center}
-.gc-official .gc-orbit-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(145deg,#e5faff13 0%,transparent 33%,transparent 73%,#0b244718 100%);border-radius:inherit}
+.gc-official .gc-orbit-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(145deg,#e5faff10 0%,transparent 33%,transparent 73%,#0b244715 100%);border-radius:inherit}
 .gc-official .gc-orbit-card:is(:hover,:focus-visible){outline:3px solid #ffe5a0;outline-offset:2px;box-shadow:0 6px 20px #031a3cb0,0 0 15px 2px #ffdf94b0}
-@media(max-width:760px){.gc-official .gc-orbit-card{width:144px;height:120px;border-width:3px;border-radius:12px}}
+.gc-official .gc-orbit-card[data-gc-orbit-side=rear]{z-index:0!important;pointer-events:none;outline:none;box-shadow:0 3px 9px #092c5270,0 0 6px #acebff60}
+.gc-official .gc-earth-rings i{border-color:#ffe9b775;box-shadow:0 0 10px #ffe9ab37}
+.gc-official .gc-earth-rings i:nth-child(2){border-color:#ffe2a28c;box-shadow:0 0 11px #ffdf9245}
+.gc-official .gc-earth-rings i:nth-child(3){border-color:#c8f2ff52;box-shadow:0 0 9px #94dfff2e}
+/* Allow the entire orbit, including upper/lower frames, to breathe inside the
+   hero rather than going under the header or the Connect launch buttons. */
+@media(min-width:761px){
+ .gc-official .gc-hero-inner{min-height:clamp(450px,43.5vw,650px)}
+ .gc-official .gc-earth-stage{width:clamp(390px,40vw,590px);left:50%;top:50%}
+}
+@media(max-width:760px){
+ .gc-official .gc-hero-visual{height:clamp(310px,90vw,490px)}
+ .gc-official .gc-earth-stage{width:min(100%,490px);max-width:100%;left:50%;top:50%}
+ .gc-official .gc-orbit-card{width:168px;height:142px;border-width:3.5px;border-radius:13px}
+}

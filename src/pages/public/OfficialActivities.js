@@ -96,7 +96,7 @@ export function bindActivities(root,l){
   const tab=ev.target.closest('[data-gc-library-tab]');if(tab){filters.tab=tab.dataset.gcLibraryTab;filters.year=filters.cat='all';filters.query='';search.value='';filters.limit=6;update();}
   if(ev.target.closest('[data-gc-library-more]')){filters.limit+=6;update();}
  });
- dialog.addEventListener('close',()=>{frame.replaceChildren();const target=opener?.classList.contains('gc-orbit-card')&&getComputedStyle(opener).visibility!=='visible'?root.querySelector('[data-gc-motion]'):opener;target?.focus({preventScroll:true});});
+ dialog.addEventListener('close',()=>{frame.replaceChildren();const target=opener?.classList.contains('gc-orbit-card')&&(opener.tabIndex<0||getComputedStyle(opener).visibility!=='visible')?root.querySelector('[data-gc-motion]'):opener;target?.focus({preventScroll:true});});
  year.addEventListener('change',()=>{filters.year=year.value;filters.limit=6;update()});cat.addEventListener('change',()=>{filters.cat=cat.value;filters.limit=6;update()});
  search.addEventListener('input',()=>{filters.query=search.value;filters.limit=6;update()});
  update();

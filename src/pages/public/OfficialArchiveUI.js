@@ -108,7 +108,7 @@ export function bindArchiveDialogs(root,locale){
  const restoreFocus=()=>{
    // A photo may already be on the far side of the revolving planet.
    // Restore focus to a stable control in that case, without scrolling.
-   const target=returnFocus?.classList.contains('gc-orbit-card')&&getComputedStyle(returnFocus).visibility!=='visible'?root.querySelector('[data-gc-motion]'):returnFocus;
+   const target=returnFocus?.classList.contains('gc-orbit-card')&&(returnFocus.tabIndex<0||getComputedStyle(returnFocus).visibility!=='visible')?root.querySelector('[data-gc-motion]'):returnFocus;
    target?.focus({preventScroll:true});
  };
  const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};

@@ -69,8 +69,8 @@ function drawGlobe(ctx,t,real,reduced){
    if(sa*sb<0){const c=interpolate(a,b,sa/(sa-sb));if(sa<0)a=c;else b=c}
    if(!started||sa<0)ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);started=sb>=0;
   }
-  const cool=i%6===0;ctx.strokeStyle=cool?'rgba(109,225,255,.18)':'rgba(255,192,72,.22)';ctx.lineWidth=7;ctx.stroke();
-  ctx.strokeStyle=cool?'rgba(181,245,255,.86)':'rgba(255,226,144,.88)';ctx.lineWidth=1.55;ctx.stroke();
+  const cool=i%6===0;ctx.strokeStyle=cool?'rgba(109,225,255,.12)':'rgba(255,192,72,.15)';ctx.lineWidth=5;ctx.stroke();
+  ctx.strokeStyle=cool?'rgba(181,245,255,.65)':'rgba(255,226,144,.76)';ctx.lineWidth=1.3;ctx.stroke();
   const f=reduced?(.3+i*.17)%1:progress<1?progress:((t*.23+i*.137)%1),n=f*(points.length-1),j=Math.min(points.length-2,Math.floor(n)),p=interpolate(points[j],points[j+1],n-j);
   if(score(p)>=0){active++;ctx.fillStyle=cool?'#b4f6ff55':'#ffce6a68';ctx.beginPath();ctx.arc(p[0],p[1],8,0,TAU);ctx.fill();ctx.fillStyle='#fff9df';ctx.beginPath();ctx.arc(p[0],p[1],2.65,0,TAU);ctx.fill();if(i%9===0){ctx.beginPath();ctx.moveTo(p[0]-6,p[1]);ctx.lineTo(p[0]+6,p[1]);ctx.moveTo(p[0],p[1]-6);ctx.lineTo(p[0],p[1]+6);ctx.strokeStyle='#fff4cf9e';ctx.lineWidth=.8;ctx.stroke()}}
  }
@@ -96,7 +96,7 @@ export function mountOfficialNetwork(root){
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const pixels=Math.min(760,Math.max(420,Math.round(overlay.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,1.45))));
  overlay.width=overlay.height=pixels;ctx.scale(pixels/SIZE,pixels/SIZE);ctx.lineCap='round';ctx.lineJoin='round';
- let frame=0,elapsed=3.8,last=0,lastPaint=0,visible=true,paused=motion.matches,dead=false,surface=null,interval=1000/28;
+ let frame=0,elapsed=3.8,last=0,lastPaint=0,visible=true,paused=motion.matches,dead=false,surface=null,interval=1000/30;
  const orbitLayer=root.querySelector('.gc-orbit-layer');
  const orbit=[...root.querySelectorAll('[data-gc-orbit-row]')].map(el=>({el,row:Number(el.dataset.gcOrbitRow),index:Number(el.dataset.gcOrbitIndex)}));
  let stageSize=orbitLayer?.clientWidth||overlay.getBoundingClientRect().width;
@@ -109,20 +109,32 @@ export function mountOfficialNetwork(root){
      const shown=!!matrix;
      if(shown){
        el.style.transform='matrix3d('+matrix.map(n=>Number(n.toFixed(8))).join(',')+')';
-       el.style.zIndex=String(10+Math.round(pos.depth*20));
+       // Rear cards occupy the layer BELOW the actual Earth canvas; the opaque
+       // planet naturally covers them as they travel further behind the rim.
+       const side=pos.behind?'rear':'front';
+       if(el.dataset.gcOrbitSide!==side)el.dataset.gcOrbitSide=side;
+       el.style.zIndex=pos.behind?'0':String(10+Math.round(pos.depth*30));
        el.style.opacity=pos.opacity.toFixed(3);
        el.style.setProperty('--gc-photo-light',pos.brightness.toFixed(3));
      }
      // Back-facing panels must not receive pointer clicks or keyboard focus.
-     el.style.visibility=shown?'visible':'hidden';
-     el.tabIndex=shown?0:-1;
+     const visibility=shown?'visible':'hidden',interactive=shown&&pos.interactive;
+     if(el.style.visibility!==visibility)el.style.visibility=visibility;
+     const tabIndex=interactive?0:-1;
+     if(el.tabIndex!==tabIndex)el.tabIndex=tabIndex;
+     const pointerEvents=interactive?'auto':'none';
+     if(el.style.pointerEvents!==pointerEvents)el.style.pointerEvents=pointerEvents;
    }
    if(orbitLayer)orbitLayer.dataset.rotation=elapsed.toFixed(2);
  }
- function draw(){if(dead)return;paintOrbit();const real=surface?.draw(globeLongitude(elapsed))||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
+ function drawGlobeFrame(){if(dead)return;const real=surface?.draw(globeLongitude(elapsed))||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
+ function draw(){if(dead)return;paintOrbit();drawGlobeFrame()}
  function tick(now){if(dead||!root.isConnected){cleanup();return}if(!visible||document.hidden||paused)return;
   if(last)elapsed+=Math.min(.1,(now-last)/1000);last=now;
-  if(now-lastPaint>=interval-1){const start=performance.now();draw();lastPaint=now;interval=performance.now()-start>22?1000/20:1000/28}
+  // CSS transforms are cheap: paint portraits every animation frame for
+  // fluid edge-folding. Keep the costlier Earth/network canvas adaptive.
+  paintOrbit();
+  if(now-lastPaint>=interval-1){const start=performance.now();drawGlobeFrame();lastPaint=now;interval=performance.now()-start>20?1000/20:1000/30}
   frame=requestAnimationFrame(tick);
  }
  function sync(){cancelAnimationFrame(frame);last=0;lastPaint=0;root.classList.toggle('gc-motion-paused',paused||!visible||document.hidden);toggle?.setAttribute('aria-pressed',String(paused));if(toggle){toggle.querySelector('[data-gc-motion-symbol]').textContent=paused?'▶':'Ⅱ';toggle.setAttribute('aria-label',paused?toggle.dataset.playLabel:toggle.dataset.pauseLabel);toggle.title=toggle.getAttribute('aria-label')}

@@ -3,10 +3,11 @@
 export const GLOBE_SIZE=660,GLOBE_RADIUS=270,GLOBE_LATITUDE=16*Math.PI/180;
 export const GLOBE_ROTATION_SPEED=5.4;
 export const GLOBE_PERIOD=360/GLOBE_ROTATION_SPEED;
-export const PHOTO_WIDTH=144,PHOTO_HEIGHT=120;
-export const PHOTO_SHELL_RADIUS=1.14*GLOBE_RADIUS;
+export const PHOTO_WIDTH=168,PHOTO_HEIGHT=142;
+export const PHOTO_SHELL_RADIUS=1.16*GLOBE_RADIUS;
 const D=Math.PI/180;
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
+const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u);};
 export const photoOrbitBands=[
  {latitude:62,count:6,phase:0},
  {latitude:42,count:9,phase:20},
@@ -27,27 +28,35 @@ export function photoOrbitPosition(row,index,time){
  const band=photoOrbitBands[row];
  if(!band)return {visible:false,opacity:0,depth:0,corners:[]};
  const longitude=index*360/band.count+band.phase;
- const p=globeProject(longitude,band.latitude,globeLongitude(time));
- const radius=GLOBE_RADIUS/GLOBE_SIZE, shell=PHOTO_SHELL_RADIUS/GLOBE_SIZE;
+ const view=globeLongitude(time),relative=longitude*D-view;
+ // Spread the gallery's visible arc more generously, and let the unseen
+ // side of the shell carry the denser portion of the revolving gallery.
+ const angle=relative+.62*Math.sin(relative);
+ const p=globeProject((view+angle)/D,band.latitude,view);
+ const radius=GLOBE_RADIUS/GLOBE_SIZE,shell=PHOTO_SHELL_RADIUS/GLOBE_SIZE;
  const nx=(p.x-.5)/radius,ny=(p.y-.5)/radius,z=p.depth;
- const center={x:.5+shell*nx,y:.5+shell*ny,depth:z};
- // Edge cards gently narrow and tilt, but never flatten into the globe.
- // Small, consistently sized frames allow the Earth's texture to breathe.
- const yaw=Math.atan2(nx,Math.max(0,z))*.77;
- const pitch=Math.asin(clamp(ny,-1,1))*.65;
- const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
- const front=clamp(z);
- const scale=.73+.27*front;
- const hw=.046*scale,hh=.0383*scale;
- const right=[cy,0,-sy],down=[sy*sp,cp,cy*sp];
+ const camera=1/(1-.065*z);
+ const center={x:.5+shell*nx*camera,y:.5+shell*ny*camera,depth:z};
+ // A portrait is nearly parallel to the screen on the front. At the limb,
+ // the radial axis turns into depth, naturally narrowing the panel as it
+ // travels around the sphere. A modest camera perspective enlarges foreground
+ // faces, and the actual globe occludes the cards in the rear layer.
+ const radial=Math.hypot(nx,ny),rx=radial>1e-8?nx/radial:1,ry=radial>1e-8?ny/radial:0;
+ const facing=smooth(.06,.86,z);
+ const squeeze=.13+.87*facing;
+ const size=.43+.22*smooth(-.44,.06,z)+.54*smooth(.06,.88,z);
+ const hw=.0595*size,hh=.0503*size;
+ const tilt=nx*ny*.10*(1-facing),cs=Math.cos(tilt),sn=Math.sin(tilt);
  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
-   const dx=u*hw*right[0]+v*hh*down[0],dy=u*hw*right[1]+v*hh*down[1],dz=u*hw*right[2]+v*hh*down[2];
-   // Subtle perspective within each card, not a curved surface warp.
+   const x=u*hw*cs-v*hh*sn,y=u*hw*sn+v*hh*cs;
+   const radialOffset=x*rx+y*ry;
+   const dx=x-radialOffset*rx*(1-squeeze),dy=y-radialOffset*ry*(1-squeeze);
+   const dz=-radialOffset*Math.sqrt(Math.max(0,1-squeeze*squeeze));
    const perspective=1/(1-dz*.55);
    return {x:center.x+dx*perspective,y:center.y+dy*perspective,depth:z+dz/shell};
  });
- const opacity=clamp((z-.09)/.19);
- return {corners,center,visible:opacity>.025,opacity,depth:z,brightness:.82+.18*front};
+ const opacity=smooth(-.58,.12,z);
+ return {corners,center,visible:opacity>.003,opacity,depth:z,behind:z<0,interactive:z>.045&&opacity>.72,brightness:.75+.25*smooth(-.26,.73,z)};
 }
 // A four-point homography maps the native rectangular HTML button, including
 // its image and border, to the floating panel. CSS matrix3d uses
