@@ -60,7 +60,7 @@ function content(id,locale,lang){
    const s=students.find(x=>x.name===key),d=voiceDetails[key];if(!s||!d)return;
    title=selected==='ja'?d.title.ja:d.title.en;subtitle=s.name+' · '+(selected==='ja'?d.school.ja:d.school.en);photo=s.photo;
    available=d.originalLang==='ja'?[['ja',a(locale,'original')+' · 日本語'],['en',a(locale,'english')]]:[['original',a(locale,'original')+' · 繁體中文'],['en',a(locale,'english')],['ja',a(locale,'japanese')]];
-   body=paras(selected==='original'?d.original:d[selected])+'<p class="gc-dialog-note">'+a(locale,'archived')+'</p>';
+   body=(locale!=='en'&&locale!=='ja'&&selected==='en'?'<p class="gc-dialog-qualification" lang="'+e(locale)+'">'+e(t(locale,s.summary))+'</p>':'')+paras(selected==='original'?d.original:d[selected])+'<p class="gc-dialog-note">'+a(locale,'archived')+'</p>';
  } else if(kind==='blog'){
    const b=articles.find(x=>x.id===key);if(!b)return;
    title=selected==='ja'?b.title.ja:b.title.en;subtitle=b.date;photo=b.image;
@@ -68,7 +68,7 @@ function content(id,locale,lang){
    body=paras(b[selected]);
  } else if(kind==='about'){
    title=t(locale,'about');subtitle=t(locale,'hero1')+' '+t(locale,'hero2');photo=media.classroom;
-   available=[['en','English'],['ja','日本語']];body='<h3>'+a(locale,'aboutTitle')+'</h3>'+paras(mission[selected]);
+   available=[['en','English'],['ja','日本語']];body='<h3>'+a(locale,'aboutTitle')+'</h3>'+(locale!=='en'&&locale!=='ja'&&selected==='en'?'<p class="gc-dialog-qualification" lang="'+e(locale)+'">'+e(t(locale,'mission'))+'</p>':'')+paras(mission[selected]);
  } else if(kind==='sessions'){
    title=t(locale,'realSession');photo=media.session;
    body='<div class="gc-session-viewer">'+archivePhotos.filter(p=>['session','sri-lanka','collage'].includes(p.id)).map(p=>'<figure>'+img(p.image,locale==='ja'?p.ja:p.en)+'<figcaption>'+e(locale==='ja'?p.ja:p.en)+'</figcaption></figure>').join('')+'</div>';
@@ -85,7 +85,7 @@ function content(id,locale,lang){
  return '<div class="gc-dialog-head"><div><h2 id="gc-detail-title">'+e(title)+'</h2>'+(subtitle?'<p>'+e(subtitle)+'</p>':'')+'</div><button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+a(locale,'close')+'" autofocus>×</button></div>'+languages+'<div class="gc-dialog-body '+(body?(kind==='sessions'?'gc-dialog-viewer':''):'gc-dialog-image-only')+'">'+(photo?'<div class="gc-dialog-photo '+(kind==='student'||kind==='teacher'?'gc-detail-portrait':'')+'">'+img(photo,title)+'</div>':'')+(body?'<div class="gc-dialog-text" lang="'+(selected==='original'?'zh-Hant':e(selected))+'">'+body+extra+'</div>':'')+'</div>';
 }
 export function bindArchiveDialogs(root,locale){
- const dialog=root.querySelector('.gc-detail-dialog');if(!dialog)return;
+ const dialog=root.querySelector('dialog[aria-labelledby=gc-detail-title]');if(!dialog)return;
  const frame=dialog.querySelector('[data-gc-dialog-frame]');let active='',returnFocus=null;
  const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');returnFocus?.focus();}};
  root.addEventListener('click',event=>{

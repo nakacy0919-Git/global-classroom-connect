@@ -72,7 +72,7 @@ function floatingFaces(locale){
 }
 function markup(locale){
  const labels=motionLabels[locale]||motionLabels.en;
- const nav=sectionNav.map(([k,id])=>scrollButton(locale,k,id)).join('');
+ const nav=sectionNav.map(([k,id])=>k==='about'?'<button type="button" data-gc-detail="about" aria-haspopup="dialog">'+tr(locale,k)+'</button>':scrollButton(locale,k,id)).join('');
  const options=locales.map(([code,label])=>'<option value="'+code+'" '+(code===locale?'selected':'')+'>'+e(languageFlag(code)+' '+label)+'</option>').join('');
  return `<div class="gc-official" data-i18n-skip data-gc-locale="${e(locale)}" style="--gc-ocean:url('${e(ocean)}')">
  <header class="gc-header">
