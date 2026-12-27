@@ -623,3 +623,19 @@ body:has(.gc-official)::before{display:none}
  .gc-official .gc-voice-affiliation small,.gc-official .gc-voice-location{font-size:.77rem}
  .gc-official .gc-voice-article .gc-dialog-select{padding-bottom:15px;margin-bottom:18px}
 }
+
+/* Surface-mounted globe mosaic. Each card's four corners are projected from
+   its fixed latitude and longitude by OfficialPhotoOrbit.js. The native HTML
+   buttons retain their pointer and keyboard behavior beneath the 3-D warp. */
+.gc-official .gc-orbit-layer{clip-path:circle(41% at 50% 50%);isolation:isolate}
+.gc-official .gc-orbit-card{
+ left:0;top:0;width:160px;height:132px;aspect-ratio:auto;max-width:none;max-height:none;
+ transform-origin:0 0;transform-style:flat;backface-visibility:hidden;
+ border:3px solid #f5f8f7;border-radius:9px;padding:0;
+ background:#116898;box-shadow:0 0 10px 1px #bfefffac,0 0 2px #fef7d1;
+ overflow:hidden;will-change:transform,opacity;transition:none;
+}
+.gc-official .gc-orbit-card img{width:100%;height:100%;object-fit:cover;object-position:50% 31%;filter:brightness(var(--gc-photo-light,1))}
+.gc-official .gc-orbit-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(145deg,#e5faff17 0%,transparent 33%,transparent 73%,#0b24472c 100%);border-radius:inherit}
+.gc-official .gc-orbit-card:is(:hover,:focus-visible){outline:3px solid #ffe5a0;outline-offset:0;box-shadow:0 0 15px 2px #ffdf94b0}
+@media(max-width:760px){.gc-official .gc-orbit-card{width:160px;height:132px;border-width:3px;border-radius:9px}}

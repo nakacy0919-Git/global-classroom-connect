@@ -1,5 +1,5 @@
 import {createPlanetSurface} from './OfficialEarthSurface.js';
-import {photoOrbitPosition} from './OfficialPhotoOrbit.js';
+import {photoOrbitPosition,photoQuadMatrix,globeLongitude,GLOBE_SIZE,GLOBE_RADIUS,GLOBE_LATITUDE} from './OfficialPhotoOrbit.js';
 
 // Illustrative world network: real geographic coordinates, not a live participant map.
 const cities=[
@@ -20,7 +20,7 @@ const cities=[
  ['Osaka',135.5,34.7],['Nagoya',136.9,35.2],['Ho Chi Minh City',106.7,10.8],['Phnom Penh',104.9,11.6],
  ['Ulaanbaatar',106.9,47.9],['Almaty',76.9,43.2],['Lisbon',-9.1,38.7],['Dakar',-17.4,14.7],['Santo Domingo',-69.9,18.5],
 ];
-const TAU=2*Math.PI,D=Math.PI/180,SIZE=660,C=330,R=270,LAT=16*D;
+const TAU=2*Math.PI,D=Math.PI/180,SIZE=GLOBE_SIZE,C=SIZE/2,R=GLOBE_RADIUS,LAT=GLOBE_LATITUDE;
 const vector=(lon,lat)=>[Math.cos(lat*D)*Math.cos(lon*D),Math.cos(lat*D)*Math.sin(lon*D),Math.sin(lat*D)];
 const nodes=cities.map(([name,lon,lat])=>({name,lon,lat,v:vector(lon,lat)}));
 const byName=new Map(nodes.map(n=>[n.name,n]));
@@ -46,7 +46,7 @@ function arc(a,b,steps=36){
 const paths=links.map(([a,b])=>({a:byName.get(a),b:byName.get(b),line:arc(byName.get(a),byName.get(b))}));
 function interpolate(a,b,t){return a.map((n,i)=>n+(b[i]-n)*t)}
 function drawGlobe(ctx,t,real,reduced){
- const lon=(103+t*3.4)*D,co=Math.cos(lon),si=Math.sin(lon),sc=Math.cos(LAT),ss=Math.sin(LAT);
+ const lon=globeLongitude(t),co=Math.cos(lon),si=Math.sin(lon),sc=Math.cos(LAT),ss=Math.sin(LAT);
  const project=({v:[x,y,z],h=1})=>{const front=x*co+y*si;return [C+R*h*(y*co-x*si),C-R*h*(z*sc-front*ss),h*(front*sc+z*ss)]};
  const score=p=>Math.max(p[2],(Math.hypot(p[0]-C,p[1]-C)-R)/R);
  ctx.clearRect(0,0,SIZE,SIZE);
@@ -99,25 +99,27 @@ export function mountOfficialNetwork(root){
  let frame=0,elapsed=3.8,last=0,lastPaint=0,visible=true,paused=motion.matches,dead=false,surface=null,interval=1000/28;
  const orbitLayer=root.querySelector('.gc-orbit-layer');
  const orbit=[...root.querySelectorAll('[data-gc-orbit-row]')].map(el=>({el,row:Number(el.dataset.gcOrbitRow),index:Number(el.dataset.gcOrbitIndex)}));
- let orbitTime=0,orbitLast=elapsed;
+ let stageSize=orbitLayer?.clientWidth||overlay.getBoundingClientRect().width;
  function paintOrbit(){
-   const step=Math.max(0,elapsed-orbitLast);orbitLast=elapsed;
-   if(!orbitLayer?.matches(':hover')&&!orbitLayer?.contains(document.activeElement)&&!root.querySelector('dialog[open]'))orbitTime+=step;
+   // Always share the planet's animation clock. A pointer, focus restoration,
+   // or an open modal must never stop the photo layer independently.
    for(const {el,row,index} of orbit){
-     const pos=photoOrbitPosition(row,index,orbitTime);
-     // CSS sets the card's width and height; absolute positioning preserves
-     // exact row spacing at every breakpoint, including portrait phones.
-     el.style.left=pos.x.toFixed(2)+'%';
-     el.style.top=pos.y.toFixed(2)+'%';
-     el.style.transform='translate3d(-50%,-50%,0) scale('+pos.scale.toFixed(3)+')';
-     el.style.zIndex=String(10+Math.round(pos.depth*9));
-     el.style.visibility=pos.visible?'visible':'hidden';
-     el.style.opacity=pos.visible?pos.opacity.toFixed(3):'0';
-     el.tabIndex=pos.visible?0:-1;
+     const pos=photoOrbitPosition(row,index,elapsed);
+     const matrix=pos.visible?photoQuadMatrix(pos.corners,stageSize):null;
+     const shown=!!matrix;
+     if(shown){
+       el.style.transform='matrix3d('+matrix.map(n=>Number(n.toFixed(8))).join(',')+')';
+       el.style.zIndex=String(10+Math.round(pos.depth*20));
+       el.style.opacity=pos.opacity.toFixed(3);
+       el.style.setProperty('--gc-photo-light',pos.brightness.toFixed(3));
+     }
+     // Back-facing panels must not receive pointer clicks or keyboard focus.
+     el.style.visibility=shown?'visible':'hidden';
+     el.tabIndex=shown?0:-1;
    }
-   if(orbitLayer)orbitLayer.dataset.rotation=orbitTime.toFixed(2);
+   if(orbitLayer)orbitLayer.dataset.rotation=elapsed.toFixed(2);
  }
- function draw(){if(dead)return;paintOrbit();const real=surface?.draw((103+elapsed*3.4)*D)||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
+ function draw(){if(dead)return;paintOrbit();const real=surface?.draw(globeLongitude(elapsed))||false;overlay.dataset.activeLinks=String(drawGlobe(ctx,elapsed,real,paused));overlay.dataset.rotation=elapsed.toFixed(2);overlay.dataset.ready=real?'satellite':'fallback'}
  function tick(now){if(dead||!root.isConnected){cleanup();return}if(!visible||document.hidden||paused)return;
   if(last)elapsed+=Math.min(.1,(now-last)/1000);last=now;
   if(now-lastPaint>=interval-1){const start=performance.now();draw();lastPaint=now;interval=performance.now()-start>22?1000/20:1000/28}
@@ -126,13 +128,14 @@ export function mountOfficialNetwork(root){
  function sync(){cancelAnimationFrame(frame);last=0;lastPaint=0;root.classList.toggle('gc-motion-paused',paused||!visible||document.hidden);toggle?.setAttribute('aria-pressed',String(paused));if(toggle){toggle.querySelector('[data-gc-motion-symbol]').textContent=paused?'▶':'Ⅱ';toggle.setAttribute('aria-label',paused?toggle.dataset.playLabel:toggle.dataset.pauseLabel);toggle.title=toggle.getAttribute('aria-label')}
   if(dead||!root.isConnected){cleanup();return}if(visible&&!document.hidden&&!paused)frame=requestAnimationFrame(tick);else if(visible)draw();
  }
- function cleanup(){if(dead)return;dead=true;cancelAnimationFrame(frame);intersection?.disconnect();resize?.disconnect();removal?.disconnect();document.removeEventListener('visibilitychange',sync);motion.removeEventListener?.('change',onMotion);toggle?.removeEventListener('click',onToggle)}
+ function cleanup(){if(dead)return;dead=true;cancelAnimationFrame(frame);intersection?.disconnect();resize?.disconnect();orbitResize?.disconnect();removal?.disconnect();document.removeEventListener('visibilitychange',sync);motion.removeEventListener?.('change',onMotion);toggle?.removeEventListener('click',onToggle)}
  const onMotion=()=>{paused=motion.matches;sync()},onToggle=()=>{paused=!paused;sync()};
  const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'40px'}):null;
  const resize=typeof ResizeObserver==='function'&&map?new ResizeObserver(()=>drawMap(map)):null;
+ const orbitResize=typeof ResizeObserver==='function'&&orbitLayer?new ResizeObserver(()=>{stageSize=orbitLayer.clientWidth;draw()}):null;
  const removal=new MutationObserver(()=>{if(!root.isConnected)cleanup()});
  removal.observe(document.body,{childList:true,subtree:true});
- intersection?.observe(hero);resize?.observe(map);
+ intersection?.observe(hero);resize?.observe(map);orbitResize?.observe(orbitLayer);
  document.addEventListener('visibilitychange',sync);motion.addEventListener?.('change',onMotion);toggle?.addEventListener('click',onToggle);
  surface=createPlanetSurface(surfaceCanvas,{size:SIZE,radius:R,latitude:LAT,pixels,onReady:()=>{if(!dead){draw();if(!paused)sync()}}});
  if(map)drawMap(map);draw();sync();return cleanup;

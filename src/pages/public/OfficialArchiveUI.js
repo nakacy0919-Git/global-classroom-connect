@@ -105,7 +105,13 @@ function content(id,locale,lang){
 export function bindArchiveDialogs(root,locale){
  const dialog=root.querySelector('dialog[aria-labelledby=gc-detail-title]');if(!dialog)return;
  const frame=dialog.querySelector('[data-gc-dialog-frame]');let active='',returnFocus=null,aboutLang=locale,fromAbout=false;
- const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');returnFocus?.focus();}};
+ const restoreFocus=()=>{
+   // A photo may already be on the far side of the revolving planet.
+   // Restore focus to a stable control in that case, without scrolling.
+   const target=returnFocus?.classList.contains('gc-orbit-card')&&getComputedStyle(returnFocus).visibility!=='visible'?root.querySelector('[data-gc-motion]'):returnFocus;
+   target?.focus({preventScroll:true});
+ };
+ const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
  function render(id,lang){
    const html=content(id,locale,lang);if(!html)return false;
    active=id;dialog.classList.toggle('gc-about-expanded',id==='about');dialog.classList.toggle('gc-voice-article-dialog',id.startsWith('student|'));frame.innerHTML=html;
@@ -132,5 +138,5 @@ export function bindArchiveDialogs(root,locale){
    if(active==='about')aboutLang=select.value;
    render(active,select.value);frame.querySelector('[data-gc-detail-lang-select]')?.focus({preventScroll:true});
  });
- dialog.addEventListener('close',()=>{fromAbout=false;returnFocus?.focus({preventScroll:true});});
+ dialog.addEventListener('close',()=>{fromAbout=false;restoreFocus();});
 }
