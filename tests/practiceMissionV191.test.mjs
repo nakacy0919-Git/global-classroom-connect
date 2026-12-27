@@ -26,7 +26,7 @@ test('Level 5 needs 100 percent and confetti only on first completion',()=>{
  assert.match(css,/\.gcc191-luxury-confetti/);
 });
 test('Keeps existing Japanese text and word scoring',()=>{
- assert.match(page,/\$\('japanese'\)\.textContent=fillPracticePhrase\(item\.ja,state\.profile\)/);
+ assert.match(page,/\$\('japanese'\)\.textContent=fillPracticePhrase\(local\(item\.text,item\.ja\),state\.profile\)/);
  assert.match(page,/scorePracticePhrase\(item\.text,text,state\.profile\)/);
  assert.match(page,/practiceMissionV190\.js/);
  assert.match(page,/practiceMissionV191\.css/);

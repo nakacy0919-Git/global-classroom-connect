@@ -59,7 +59,7 @@ test('GCC page binds reset and level overlay only on actual advancement',()=>{
  assert.match(page,/if\(nextLevelUnlocked\)\{/);
  assert.match(page,/showMissionLevelStart\(progress\.step\)/);
  assert.match(page,/gcc193-level-transition/);
- assert.match(page,/\$\('transcript'\)\.textContent='Your words will appear here…'/);
+ assert.match(page,/\$\('transcript'\)\.textContent=t\('Your words will appear here…'\)/);
  assert.match(css,/@keyframes gcc193-transition-fade/);
  assert.match(css,/pointer-events:none/);
  assert.match(css,/backdrop-filter:blur\(2px\)/);

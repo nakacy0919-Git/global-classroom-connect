@@ -28,7 +28,7 @@ test('actual renderer leaves one separate uniform box per hidden word, including
   createTextNode:text=>({text}),
  };
  const $=()=>prompt;
- const renderer=Function('maskMissionPhrase','document','$',fnSrc+';return renderMissionBlanks;')(maskMissionPhrase,document,$);
+ const renderer=Function('maskMissionPhrase','document','$','t','language',fnSrc+';return renderMissionBlanks;')(maskMissionPhrase,document,$,x=>x,'en');
  const source='Hello! Can you hear my voice clearly today from Japan?';
  for(const step of [1,2,3,4,5]){
   renderer(source,step);
@@ -64,7 +64,7 @@ test('replay preserves previous 5/5 completion while advancing fresh mission sep
 
 test('original speech recognition, Japanese rendering and TTS remain in place',()=>{
  assert.match(page,/scorePracticePhrase\(item\.text,text,state\.profile\)/);
- assert.match(page,/\$\('japanese'\)\.textContent=fillPracticePhrase\(item\.ja,state\.profile\)/);
+ assert.match(page,/\$\('japanese'\)\.textContent=fillPracticePhrase\(local\(item\.text,item\.ja\),state\.profile\)/);
  assert.match(page,/new SpeechSynthesisUtterance\(fillPracticePhrase\(items\(\)\[itemIndex\]\.text,state\.profile\)\)/);
  assert.match(page,/showMissionClearConfetti\(\)/);
 });
@@ -89,7 +89,7 @@ test('replay button behavior starts at L1 without erasing earlier completion and
  const stopRecognition=()=>{};
  const status={textContent:''};
  const $=()=>status;
- const {toggleMissionReplay,missionViewScore}=Function('scoreFor','role','level','itemIndex','stage','key','state','save','paintItem','paintStages','paintPreview','stopRecognition','$','isMissionComplete',src+';return {toggleMissionReplay,missionViewScore};')(scoreFor,role,level,itemIndex,stage,key,state,save,paintItem,paintStages,paintPreview,stopRecognition,$,isMissionComplete);
+ const {toggleMissionReplay,missionViewScore}=Function('scoreFor','role','level','itemIndex','stage','key','state','save','paintItem','paintStages','paintPreview','stopRecognition','$','isMissionComplete','t',src+';return {toggleMissionReplay,missionViewScore};')(scoreFor,role,level,itemIndex,stage,key,state,save,paintItem,paintStages,paintPreview,stopRecognition,$,isMissionComplete,x=>x);
  toggleMissionReplay();
  assert.equal(saves,1);
  assert.equal(paints,1);
@@ -100,5 +100,5 @@ test('replay button behavior starts at L1 without erasing earlier completion and
  assert.equal(saves,2);
  assert.equal(state.scores[keyName].mission.completed,true);
  assert.equal(state.scores[keyName].missionReplay,null);
- assert.match(status.textContent,/クリア記録/);
+ assert.match(status.textContent,/completed record/);
 });

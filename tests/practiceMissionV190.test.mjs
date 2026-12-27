@@ -33,7 +33,7 @@ test('existing scores do not automatically count as a completed five-step missio
  assert.equal(isMissionComplete({best:100}),false);
 });
 test('UI preserves full Japanese and source phrase for speech scoring and TTS',()=>{
- assert.match(page,/\$\('japanese'\)\.textContent=fillPracticePhrase\(item\.ja,state\.profile\)/);
+ assert.match(page,/\$\('japanese'\)\.textContent=fillPracticePhrase\(local\(item\.text,item\.ja\),state\.profile\)/);
  assert.match(page,/scorePracticePhrase\(item\.text,text,state\.profile\)/);
  assert.match(page,/new SpeechSynthesisUtterance\(fillPracticePhrase\(items\(\)\[itemIndex\]\.text,state\.profile\)\)/);
  assert.match(page,/practiceMissionV190\.css/);

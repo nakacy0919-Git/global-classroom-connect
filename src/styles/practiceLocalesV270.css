@@ -1,0 +1,18 @@
+/* Localized practice controls, including native modal top layers. */
+#app .gcc170 .gcc170-top.gcc180-minimal-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#app .gcc170 .gcc270-practice-language{margin-inline-start:auto;flex:0 1 180px;max-width:180px;min-width:112px}
+#app .gcc170 .gcc270-practice-select{width:100%;min-width:0;min-height:36px;border:1px solid #a4bfd8;border-radius:12px;background:#f8fcff;color:#17466c;padding:7px 9px;font:inherit;font-size:.84rem;cursor:pointer}
+#app .gcc170 .gcc270-practice-select:focus-visible{outline:2px solid #1b9ac7;outline-offset:2px}
+#app .gcc170 .gcc170-dialog-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#app .gcc170 .gcc170-dialog-top>strong{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
+#app .gcc170 .gcc270-dialog-language{flex:0 1 160px;min-width:105px;margin-inline-start:auto}
+#app .gcc170 .gcc170-dialog-top>button{flex:0 0 auto;max-width:45%;white-space:normal}
+#app .gcc170 .gcc185-role-copy,#app .gcc170 .gcc187-level-copy,#app .gcc170 .gcc170-stage-text,#app .gcc170 .gcc173-phrase-body{min-width:0;overflow-wrap:anywhere}
+#app .gcc170 .gcc185-role-copy strong,#app .gcc170 .gcc187-level-copy strong{line-height:1.15;overflow-wrap:anywhere}
+#app .gcc170[lang="ta"] .gcc185-role-copy strong,#app .gcc170[lang="my"] .gcc185-role-copy strong{font-size:clamp(.85rem,1.45vw,1.25rem)}
+#app .gcc170 .gcc170-phrase [lang="en"],#app .gcc170 .gcc173-phrase-body [lang="en"]{direction:ltr;text-align:left}
+#app .gcc170[data-locale-loading="true"] .gcc178-setup,#app .gcc170[data-locale-loading="true"] .gcc178-practice-content{opacity:.55;pointer-events:none}
+#app .gcc170 [hidden]{display:none!important}
+@media(max-width:540px){#app .gcc170 .gcc170-top.gcc180-minimal-top{padding-top:0;min-height:40px}#app .gcc170 .gcc270-practice-language{max-width:150px}#app .gcc170 .gcc270-dialog-language{flex-basis:125px}#app .gcc170 .gcc170-dialog-top>strong{flex-basis:100%}}
+#app .gcc170 .gcc270-locale-error{margin:0 auto;padding:8px 12px;border-radius:10px;background:#fff4e5;color:#824700;font-size:.83rem;text-align:center}
+#app .gcc170[dir="rtl"] .gcc170-phrase #gcc170-prompt,#app .gcc170[dir="rtl"] .gcc173-phrase-body strong[lang="en"]{direction:ltr;text-align:left}

@@ -25,10 +25,10 @@ test('role, level and optional profile lead directly to Practice, with no Overvi
 });
 test('illustration and mission do not overlap and language/more controls preserve both texts',()=>{
  assert.match(page,/data-mission-lang="en"/);
- assert.match(page,/data-mission-lang="ja"/);
+ assert.match(page,/data-mission-lang="local"/);
  assert.match(page,/id="gcc180-mission-more"/);
  assert.match(page,/missionEn\.hidden=missionLanguage!=='en'/);
- assert.match(page,/missionJa\.hidden=missionLanguage!=='ja'/);
+ assert.match(page,/missionJa\.hidden=missionLanguage!=='local'/);
  assert.match(page,/missionMore\.setAttribute\('aria-expanded',String\(missionExpanded\)\)/);
  assert.match(css,/grid-template-columns:42px minmax\(0,1fr\) minmax\(210px,310px\)/);
  assert.match(css,/aspect-ratio:16\/9;object-fit:contain/);
