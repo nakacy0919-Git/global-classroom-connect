@@ -39,3 +39,13 @@ test('mission remains intact and guide is scoped to speaking dialog',()=>{
  assert.match(css,/\.gcc195-profile-guide\[hidden\]/);
  assert.match(css,/.gcc195-profile-guide-controls/); // responsive compact inline form
 });
+
+test('all five profile fields share fictional examples without populating learner entries',()=>{
+ const examples={name:'Avery Linden',school:'Cedarbrook Ridge High School',hobby:'drawing comics',hometown:'Willowmere, Greenvale',schoolDescription:'students create science and art projects together'};
+ for(const [field,example] of Object.entries(examples)){
+  assert.equal(practiceProfileFieldInfo(field).example,example);
+  assert.ok(page.includes("placeholder=\""+String.fromCharCode(36)+"{practiceProfileFieldInfo('"+field+"').example}\""));
+ }
+ assert.match(page,/input\.placeholder=info\.example/);
+ assert.match(page,/\$\(field\)\.value=state\.profile\[field\]\|\|''/);
+});
