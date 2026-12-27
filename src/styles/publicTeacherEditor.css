@@ -1,0 +1,24 @@
+.gcc-public-editor{margin:16px 0 22px;border:1px solid #c8dae7;border-radius:16px;background:#f9fcff;color:#173953;overflow:hidden}
+.gcc-public-editor>summary{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.gcc-public-editor>summary::-webkit-details-marker{display:none}
+.gcc-public-editor>summary strong{font-size:1.04rem;display:block}
+.gcc-public-editor>summary small{display:block;color:#5d788c;margin-top:4px}
+.gcc-public-edit-chevron{font-size:1.7rem;color:#126a85;transition:transform .2s}.gcc-public-editor[open] .gcc-public-edit-chevron{transform:rotate(90deg)}
+.gcc-public-editor form{padding:0 20px 12px}.gcc-public-editor form[hidden]{display:none!important}
+.gcc-public-editor-grid{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:24px}
+.gcc-public-editor label{display:grid;gap:6px;font-weight:650;margin:0 0 14px;font-size:.9rem}
+.gcc-public-editor input:not([type=checkbox]),.gcc-public-editor select,.gcc-public-editor textarea{font:inherit;font-weight:400;color:#173953;border:1px solid #b5cadb;border-radius:9px;background:white;min-width:0;width:100%;box-sizing:border-box;padding:10px}
+.gcc-public-edit-photo{height:230px;background:#e4eff6;border:1px solid #c6dce7;border-radius:12px;display:grid;place-items:center;overflow:hidden;margin-bottom:15px;text-align:center;color:#597487}
+.gcc-public-edit-photo img{height:100%;width:100%;object-fit:contain}.gcc-public-edit-photo [hidden]{display:none!important}
+.gcc-public-edit-translations{padding:12px 14px;margin:0 0 14px;border:1px solid #cadae6;border-radius:10px;background:white}
+.gcc-public-edit-translations summary{cursor:pointer;font-weight:700;color:#17677b}.gcc-public-edit-translations p{font-size:.84rem;line-height:1.5;color:#587183}
+.gcc-public-editor label.gcc-public-edit-consent{display:flex;align-items:flex-start;font-weight:500;gap:8px;line-height:1.5}
+.gcc-public-edit-consent input{margin-top:4px;flex:none}
+.gcc-public-editor-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gcc-public-editor-actions button{padding:10px 14px;border-radius:8px;cursor:pointer}
+.gcc-public-editor-actions button:not(.primary-button){border:1px solid #b0c3d1;background:white;color:#36566a}
+.gcc-public-editor [data-public-edit-status]{font-size:.9rem;color:#285d75;padding:4px 20px 14px;margin:0}
+.gcc-public-editor [data-error=true]{color:#a72d32}
+.gc-official .gc-portrait img[hidden],.gc-official .gc-about-portrait img[hidden]{display:none!important}
+@media(max-width:700px){.gcc-public-editor-grid{grid-template-columns:1fr}.gcc-public-edit-photo{max-width:280px}}
+.gcc-registered-editor{margin:12px 0 0}.gcc-registered-editor>summary{padding:10px 12px;font-size:.83rem}.gcc-registered-editor form{padding:0 12px 12px}.gcc-registered-editor label{font-size:.8rem}.gcc-registered-editor textarea{resize:vertical}

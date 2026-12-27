@@ -1,3 +1,4 @@
+import {loadPublicTeacherEdits,publicTeacherPresentation} from './OfficialTeacherProfiles.js';
 import {supabase} from '../../services/supabase.js';
 import '../../styles/officialHome.css';
 import ocean from '../../assets/landing-v118/ocean-islands.webp';
@@ -62,9 +63,10 @@ function videoList(locale){
  const list=filteredVideos(), shown=state.expandedVideos?list:list.slice(0,3);
  return shown.length?shown.map(v=>videoCard(v,locale)).join(''):'<p class="gc-empty">'+tr(locale,'noResults')+'</p>';
 }
-function personCard(p,locale,founder=false){
+function personCard(person,locale,founder=false){
+ const p=publicTeacherPresentation(person,locale);
  const role=tr(locale,p.role),country=e(countryName(locale,p.country));
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(p.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+(p.image?image(p.image,p.name,'gc-portrait-image'):p.photoPath?'<img class="gc-portrait-image" data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3>'+e(p.name)+'</h3><p class="gc-country">'+flags(p.country)+' '+country+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(person.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+('<img class="gc-portrait-image" data-gc-portrait="'+e(person.name)+'" alt="'+e(p.name)+'" '+(p.image?'src="'+e(p.image)+'" loading="lazy"':'hidden')+'>')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3 data-gc-teacher-name>'+e(p.name)+'</h3><p class="gc-country">'+flags(p.country)+' '+country+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
 }
 function studentCard(s,locale){
  return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-school">'+e(s.school)+'</p><p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
@@ -187,7 +189,21 @@ export function OfficialHome(){return markup(getOfficialLanguage());}
 export function bindOfficialHome(){
  const root=document.querySelector('.gc-official'); if(!root||root.dataset.bound)return;
  root.dataset.bound='1'; let locale=getOfficialLanguage(); document.documentElement.lang=locale;
- for(const p of members.filter(p=>p.photoPath&&!p.image)){supabase?.storage.from('teacher-photos').createSignedUrl(p.photoPath,3600).then(({data,error})=>{if(error||!data?.signedUrl)return;p.image=data.signedUrl;document.querySelectorAll('[data-gc-portrait]').forEach(img=>{if(img.dataset.gcPortrait===p.name){img.src=p.image;img.hidden=false;}});}).catch(()=>{});}
+ const refreshTeacherCards=()=>{
+  if(!root.isConnected)return;
+  for(const person of [...founders,...members]){
+   const p=publicTeacherPresentation(person,locale);
+   root.querySelectorAll('[data-gc-portrait]').forEach(img=>{
+    if(img.dataset.gcPortrait!==person.name)return;
+    if(p.image){if(img.getAttribute('src')!==p.image)img.src=p.image;img.hidden=false;}else{img.removeAttribute('src');img.hidden=true;}
+    img.alt=p.name;
+    const card=img.closest('.gc-person');const heading=card?.querySelector('[data-gc-teacher-name]');if(heading)heading.textContent=p.name;
+    const initials=img.parentElement.querySelector('span');if(initials)initials.textContent=p.name.split(' ').slice(0,2).map(x=>x[0]).join('');
+   });
+  }
+ };
+ loadPublicTeacherEdits(supabase).then(refreshTeacherCards).catch(error=>console.warn('Public profile edits unavailable',error.message));
+ for(const p of members.filter(p=>p.photoPath&&!p.image)){supabase?.storage.from('teacher-photos').createSignedUrl(p.photoPath,3600).then(({data,error})=>{if(error||!data?.signedUrl)return;p.image=data.signedUrl;refreshTeacherCards();}).catch(()=>{});}
  const stopNetwork=mountOfficialNetwork(root);
  animateFacebookCommunity(root);
  bindFacebookCommunity(root);

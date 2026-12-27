@@ -1,3 +1,5 @@
+import {bindRegisteredTeacherEditors} from './pages/host/RegisteredTeacherEditor.js';
+import {bindPublicTeacherEditor} from './pages/host/PublicTeacherEditor.js';
 import { supabase } from './services/supabase.js';
 import {SessionsPage,bindSessionsPage} from './pages/host/SessionsPage.js';
 import {SimpleSessionsPage,bindSimpleSessionsPage} from './pages/host/SimpleSessionsPage.js';
@@ -1303,6 +1305,8 @@ function bindUiEvents() {
   // =========================================================
 
 
+  bindPublicTeacherEditor();
+  bindRegisteredTeacherEditors(renderApp);
   const addTeacherButton =
     document.querySelector(
       '#add-teacher-button'

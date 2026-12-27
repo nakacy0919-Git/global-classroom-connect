@@ -17,6 +17,10 @@ export async function getTeachers() {
         facilitator_topics,
         is_main_coordinator,
         bio,
+        website_url,
+        instagram_url,
+        facebook_url,
+        other_social_url,
         photo_path,
         school_id,
         schools (
@@ -123,7 +127,7 @@ export async function uploadTeacherPhoto(
         path,
         compressedFile,
         {
-          contentType: 'image/webp',
+          contentType: compressedFile.type,
           cacheControl: '3600',
           upsert: false,
         }

@@ -1,0 +1,13 @@
+#app .gcc170 .gcc170-mic-actions #gcc170-start{
+ min-width:min(100%,270px);min-height:46px;max-width:100%;padding:11px 22px;border-radius:14px;
+ transition:background .18s,box-shadow .18s;
+}
+#app .gcc170 .gcc170-mic-actions #gcc170-start[data-speak-state="recording"]{
+ background:linear-gradient(110deg,#bb354e,#d55742);box-shadow:0 0 0 4px #d5574226;
+}
+#app .gcc170 .gcc170-mic-actions #gcc170-start[data-speak-state="scoring"]{
+ background:#48758f;cursor:wait;
+}
+#app .gcc170 .gcc170-mic-actions #gcc170-start[data-speak-state="retry"]{
+ background:linear-gradient(105deg,#0860c9,#0789d0);
+}

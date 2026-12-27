@@ -28,6 +28,8 @@ import {missionDisplayScore,newlyUnlockedLevel} from '../../lib/practiceMissionV
 import {locales,languageFlag,getOfficialLanguage,setOfficialLanguage} from './OfficialHomeLocales.js';
 import {createPracticeTranslator,capturePracticeStatic} from '../../lib/practiceLocalesV270.js';
 import '../../styles/practiceLocalesV270.css';
+import {retryLabels,speakControlState} from '../../lib/practiceSpeakControl.js';
+import '../../styles/practiceSpeakControl.css';
 const KEY='gcc-practice-v170-local';
 const el=(tag,cls='',text='')=>{const x=document.createElement(tag);if(cls)x.className=cls;x.textContent=text;return x;};
 const read=()=>{try{
@@ -115,7 +117,7 @@ export function PracticePageV170(){return `
     <small id="gcc195-profile-feedback" class="gcc195-profile-guide-feedback" role="status"></small>
    </section>
    <div class="gcc170-phrase"><div class="gcc171-phrase-top"><span class="gcc175-read-label">📣 READ THIS ALOUD <small lang="ja">ここを声に出して読もう</small></span><button id="gcc170-listen" class="gcc171-listen-icon" type="button" aria-label="Listen to the model phrase" title="Listen / お手本を聞く">🔊</button></div><p id="gcc170-prompt" lang="en" dir="ltr"></p><p id="gcc170-japanese" lang="ja"></p></div>
-   <div class="gcc170-mic-actions"><button id="gcc170-start" type="button">🎙️ Start Speaking</button><button id="gcc170-end" type="button" disabled>■ End & Score</button></div>
+   <div class="gcc170-mic-actions"><button id="gcc170-start" type="button">🎙️ Start Speaking</button></div>
    <p id="gcc170-status" class="gcc170-status" role="status"></p>
    <div class="gcc171-results"><div class="gcc170-transcript"><span>YOUR SPEECH / 文字起こし</span><p id="gcc170-transcript" dir="auto">Your words will appear here…</p></div><div class="gcc170-score-panel"><div class="gcc170-score-heading"><span>ACCURACY</span><span id="gcc170-best">Best: —</span></div><div class="gcc171-gauge" role="meter" aria-label="Accuracy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 200 112" aria-hidden="true"><path class="gcc171-gauge-base" d="M 18 100 A 82 82 0 0 1 182 100" pathLength="100"/><path id="gcc170-score-fill" class="gcc171-gauge-fill" d="M 18 100 A 82 82 0 0 1 182 100" pathLength="100"/></svg><div class="gcc170-score-value" id="gcc170-score-value">—%</div></div><p id="gcc170-score-message">Aim for 80%! 🎯</p></div></div>
    
@@ -213,6 +215,13 @@ export function bindPracticePageV170(){
   levelTransition.cancel();
   stageDialog.querySelector('.gcc193-level-transition')?.remove();
  }
+ let retrySpeaking=false;
+ function paintSpeakControl(){
+  const button=$('start'), mode=speakControlState({recording,ending,retry:retrySpeaking});
+  button.dataset.speakState=mode;
+  button.textContent=mode==='scoring'?t('Scoring your complete answer…'):mode==='recording'?t('■ End & Score'):mode==='retry'?(retryLabels[language]||retryLabels.en):t('🎙️ Start Speaking');
+  button.disabled=ending||!SpeechRecognition;
+ }
  function scheduleMissionTransition(item,saved,k,progress){
   const startingRole=role,startingLevel=level,startingStage=stage().id,startingIndex=itemIndex;
   // Prevent speaking, clicking another phrase, or restarting while a score is being reviewed.
@@ -230,7 +239,7 @@ export function bindPracticePageV170(){
     $('best').textContent=t('Level {level} best: {score}%',{level:nextLevelView.step,score:nextLevelView.best});
     $('transcript').textContent=t('Your words will appear here…');
     $('status').textContent=t('Level {level} starts! Target: {n}%',{level:nextLevelView.step,n:nextLevelView.threshold});
-    $('start').disabled=!SpeechRecognition;
+    retrySpeaking=false;paintSpeakControl();
     $('prev').disabled=itemIndex===0;
    },
   });
@@ -356,11 +365,11 @@ export function bindPracticePageV170(){
   paintScore(currentLevel.score,currentLevel.best,currentLevel.threshold);
   $('best').textContent=t('Level {level} best: {score}%',{level:currentLevel.step,score:currentLevel.best});
   $('status').textContent=SpeechRecognition?'':t('Speech recognition unavailable. Try Chrome or Safari.');
-  $('start').disabled=!SpeechRecognition;$('end').disabled=true;
+  retrySpeaking=false;paintSpeakControl();
   syncPracticeProfileGuide();
   $('confetti').replaceChildren();
  }
- function stopRecognition(){cancelLevelTransition();token++;recording=false;ending=false;stageDialog.querySelector('.gcc270-practice-select').disabled=false;clearTimeout(scoreTimer);if(recognition){const r=recognition;recognition=null;try{r.abort();}catch{}}$('start').disabled=!SpeechRecognition;$('end').disabled=true;root.classList.remove('gcc170-recording');}
+ function stopRecognition(){cancelLevelTransition();token++;recording=false;ending=false;stageDialog.querySelector('.gcc270-practice-select').disabled=false;clearTimeout(scoreTimer);if(recognition){const r=recognition;recognition=null;try{r.abort();}catch{}}retrySpeaking=false;paintSpeakControl();root.classList.remove('gcc170-recording');}
  function paintPreview(){
   const s=stage(),scene=PRACTICE_SCENES_V174[role][s.id];
   document.getElementById('gcc173-preview-icon').textContent=s.icon;
@@ -536,7 +545,7 @@ export function bindPracticePageV170(){
   if(!SpeechRecognition||recording)return;
   tone('tap');
   window.speechSynthesis?.cancel();stopRecognition();recording=true;ending=false;stageDialog.querySelector('.gcc270-practice-select').disabled=true;segments=[];interim='';const myToken=token;
-  $('start').disabled=true;$('end').disabled=false;$('status').textContent=t('🔴 Listening… Press End & Score when you finish.');
+  paintSpeakControl();$('status').textContent=t('🔴 Listening… Press End & Score when you finish.');
   $('transcript').textContent=t('Listening…');root.classList.add('gcc170-recording');
   // Browser speech APIs can auto-end after a pause. Restart recognition while Start is active;
   // only the learner's explicit End button triggers scoring.
@@ -544,17 +553,18 @@ export function bindPracticePageV170(){
    if(!recording||ending||token!==myToken||!stageDialog.open)return;
    let rec;try{rec=new SpeechRecognition();recognition=rec;rec.lang='en-US';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;}catch(e){$('status').textContent=t('Microphone unavailable: {error}',{error:e.message});stopRecognition();return;}
    rec.onresult=ev=>{if(token!==myToken||!recording)return;let latest='';for(let i=ev.resultIndex;i<ev.results.length;i++){const result=ev.results[i];if(result.isFinal){segments.push(result[0].transcript.trim());}else latest+=result[0].transcript+' ';}interim=latest.trim();updateLive();};
-   rec.onerror=ev=>{if(token!==myToken)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(ev.error)){stopRecognition();$('status').textContent=t('Microphone error: {error}. Please check permission and settings.',{error:ev.error});}else if(ev.error!=='no-speech'&&ev.error!=='aborted')$('status').textContent=t('Recognition interrupted ({error}). Reconnecting…',{error:ev.error});};
+   rec.onerror=ev=>{if(token!==myToken)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(ev.error)){stopRecognition();retrySpeaking=true;paintSpeakControl();$('status').textContent=t('Microphone error: {error}. Please check permission and settings.',{error:ev.error});}else if(ev.error!=='no-speech'&&ev.error!=='aborted')$('status').textContent=t('Recognition interrupted ({error}). Reconnecting…',{error:ev.error});};
    rec.onend=()=>{if(token!==myToken)return;recognition=null;if(recording&&!ending){setTimeout(listen,250);}else if(ending)finish();};
-   try{rec.start();}catch(e){stopRecognition();$('status').textContent=t('Could not start microphone: {error}',{error:e.message});}
+   try{rec.start();}catch(e){stopRecognition();retrySpeaking=true;paintSpeakControl();$('status').textContent=t('Could not start microphone: {error}',{error:e.message});}
   };
   listen();
  }
  function finish(){
   if(!ending)return;
-  ending=false;recording=false;stageDialog.querySelector('.gcc270-practice-select').disabled=false;root.classList.remove('gcc170-recording');$('start').disabled=!SpeechRecognition;$('end').disabled=true;
+  clearTimeout(scoreTimer);
+  ending=false;recording=false;stageDialog.querySelector('.gcc270-practice-select').disabled=false;root.classList.remove('gcc170-recording');retrySpeaking=false;paintSpeakControl();
   const text=(segments.join(' ')+' '+interim).trim();$('transcript').textContent=text||t('No speech was recognized.');
-  if(!text){$('status').textContent=t('No speech recognized. Please try again.');tone('retry');return;}
+  if(!text){retrySpeaking=true;paintSpeakControl();$('status').textContent=t('No speech recognized. Please try again.');tone('retry');return;}
   const s=stage(),item=items()[itemIndex],result=scorePracticePhrase(item.text,text,state.profile),k=key(role,level,s.id,itemIndex),prev=scoreFor(role,level,s.id,itemIndex);
   const replaying=Boolean(prev?.missionReplay?.active);
   const current=missionViewScore(prev),attemptedStep=missionStep(current),threshold=requiredAccuracy(attemptedStep);
@@ -580,6 +590,7 @@ export function bindPracticePageV170(){
   updateStageCount();paintStages();paintPreview();
   const phraseDone=progress.completed,stageDone=items().every((_,i)=>isMissionComplete(scoreFor(role,level,s.id,i)));
   const passed=result.accuracy>=threshold;
+  if(!nextLevelUnlocked){retrySpeaking=!passed;paintSpeakControl();}
   $('status').textContent=!passed?t('🔄 {score}%. Level {level} needs {n}%. Try again!',{score:result.accuracy,level:attemptedStep,n:threshold}):
    stageDone&&!replaying&&phraseDone?t('🏆 Stage mission complete! All phrases cleared.'):
    phraseDone?(replaying?t('🏆 Replay complete! All five levels cleared.'):t('🎉 Phrase complete! Level 5: 100%! Move to the next phrase.')):
@@ -593,10 +604,10 @@ export function bindPracticePageV170(){
  document.getElementById('gcc195-profile-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.isComposing){event.preventDefault();savePracticeProfileGuide();}
  });
- $('start').addEventListener('click',begin);
- $('end').addEventListener('click',()=>{
-  if(!recording||ending)return;
-  tone('tap');ending=true;$('end').disabled=true;$('status').textContent=t('Scoring your complete answer…');
+ $('start').addEventListener('click',()=>{
+  if(ending)return;
+  if(!recording){begin();return;}
+  tone('tap');ending=true;paintSpeakControl();$('status').textContent=t('Scoring your complete answer…');
   if(recognition){try{recognition.stop();}catch{finish();}scoreTimer=setTimeout(finish,1600);}else finish();
  });
  window.addEventListener('hashchange',stopRecognition,{once:true});
@@ -614,7 +625,7 @@ export function bindPracticePageV170(){
   missionLanguage=language==='en'?'en':'local';
   soundToggle.textContent=soundEnabled?t('♪ Sound on'):t('♪ Sound off');
   updateStageCount();paintStages();paintPreview();
-  if(stageDialog.open&&!recording&&!ending){const guideValue=document.getElementById('gcc195-profile-input').value;paintItem();document.getElementById('gcc195-profile-input').value=guideValue;}
+  if(stageDialog.open&&!recording&&!ending){const guideValue=document.getElementById('gcc195-profile-input').value,wasRetry=retrySpeaking;paintItem();if(wasRetry&&!missingPracticeProfileFields(items()[itemIndex].text,state.profile).length){retrySpeaking=true;paintSpeakControl();}document.getElementById('gcc195-profile-input').value=guideValue;}
   const error=document.getElementById('gcc270-locale-error');error.hidden=success;error.textContent=success?'':t('Translations could not be loaded. Please select your language again.');
   delete root.dataset.localeLoading;
  }

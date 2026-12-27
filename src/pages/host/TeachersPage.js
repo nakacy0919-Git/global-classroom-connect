@@ -1,3 +1,5 @@
+import {registeredTeacherEditor} from './RegisteredTeacherEditor.js';
+import {publicTeacherEditorMarkup} from './PublicTeacherEditor.js';
 import '../../styles/teacherNetworkV116.css';
 import {
   getTeachers,
@@ -177,6 +179,7 @@ export async function TeachersPage() {
         </div>
 
 
+        ${publicTeacherEditorMarkup()}
         <div class="teacher-stats">
 
           <div class="teacher-stat">
@@ -694,6 +697,7 @@ export async function TeachersPage() {
                                 : ''
                             }
 
+                            ${registeredTeacherEditor(teacher)}
                           </div>
 
                         </article>

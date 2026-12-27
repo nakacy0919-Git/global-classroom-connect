@@ -1,3 +1,4 @@
+import {publicTeacherPresentation,publicTeacherSummaryLabel} from './OfficialTeacherProfiles.js';
 import {consentedTeacherDetails} from './OfficialConsentedEducators.js';
 import {founders,members,students,media,facebook} from './OfficialHomeData.js';
 import {teacherDetails,voiceDetails,articles,archivePhotos,communityPost,legacyResource} from './OfficialLegacyContent.js';
@@ -49,21 +50,26 @@ export function archiveSections(locale){
 }
 export const detailDialog=()=>'<dialog class="gc-detail-dialog" aria-labelledby="gc-detail-title" aria-modal="true"><div data-gc-dialog-frame></div></dialog>';
 function aboutPeople(people,l){
- return '<div class="gc-about-people">'+people.map(p=>button('teacher|'+p.name,'<div class="gc-about-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(n=>n[0]).join(''))+'</span>'+(p.image?img(p.image,p.name):p.photoPath?'<img data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><strong>'+e(p.name)+'</strong><small>'+e(countryName(l,p.country))+'</small>','gc-about-person')).join('')+'</div>';
+ return '<div class="gc-about-people">'+people.map(person=>{const p=publicTeacherPresentation(person,l);return button('teacher|'+person.name,'<div class="gc-about-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(n=>n[0]).join(''))+'</span>'+(p.image?img(p.image,p.name):p.photoPath?'<img data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><strong>'+e(p.name)+'</strong><small>'+e(countryName(l,p.country))+'</small>','gc-about-person');}).join('')+'</div>';
 }
 function languageSelect(selected,d){
  return '<div class="gc-dialog-languages gc-dialog-select"><label><span aria-hidden="true">🌐</span><select data-gc-detail-lang-select aria-label="Language">'+locales.map(([code,name])=>'<option value="'+e(code)+'" '+(selected===code?'selected':'')+'>'+e(languageFlag(code)+' '+name+(d&&(code===d.originalLang||(code==='zh-TW'&&d.originalLang==='zh-Hant'))?' · '+t(code,'original') :''))+'</option>').join('')+'</select></label></div>';
 }
 function content(id,locale,lang){
  const [kind,key]=id.split('|'), preferred=locale==='ja'?'ja':'en';
- let title='',subtitle='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student')?locale:preferred),extra='',selector='',aboutLayout=false;
+ let title='',subtitle='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student'||kind==='teacher')?locale:preferred),extra='',selector='',aboutLayout=false;
  if(kind==='teacher'){
-   const p=[...founders,...members].find(x=>x.name===key),d=consentedTeacherDetails[key]||teacherDetails[key];if(!p)return;
-   title=p.name;subtitle=t(locale,p.role)+' · '+countryName(locale,p.country);photo=p.image;
-   available=[['en',a(locale,'original')+' · English'],['ja',a(locale,'japanese')]];
-   body='<p class="gc-dialog-qualification">'+text(selected,d?.qualification)+'</p>'+paras(d?.[selected])+'<p class="gc-dialog-note">'+(consentedTeacherDetails[key]?(locale==='ja'?'GCC登録プロフィール':'GCC registered profile'):a(locale,'historical'))+'</p>';
-   if(['Claire Wu','Kiki Xynta','Eko Nurcahyaningsih','Bryant Atencia','Hien Thu Nguyen','Fajarudin Akbar','Alesa Durgaryan','Kohei Nakashima','Ming-Yao Hsiung','Tiffany Pan','Uri Fah','Zinzinthin'].includes(p.name))extra='<a class="gc-button gc-outline" href="#/teacher-portal?view=volunteer" data-gc-linked-profile="'+e(p.name)+'">'+a(locale,'teacherGallery')+arrow+'</a>';
-   if(p.link)extra+='<a class="gc-button gc-outline" href="'+e(p.link)+'" target="_blank" rel="noopener noreferrer">'+a(locale,'profile')+arrow+'</a>';
+   const person=[...founders,...members].find(x=>x.name===key);if(!person)return;
+   const p=publicTeacherPresentation(person,selected);
+   title=p.name;subtitle=t(selected,p.role)+' · '+countryName(selected,p.country);photo=p.image;
+   selector=languageSelect(selected,{originalLang:'en'});
+   body=(p.qualification?'<p class="gc-dialog-qualification">'+e(p.qualification)+'</p>':'')+
+     (p.summary?'<h3>'+e(publicTeacherSummaryLabel(selected))+'</h3>':'')+
+     '<div lang="'+e(p.fallback?'en':selected)+'" dir="auto">'+paras(p.bio)+'</div>'+
+     (p.summary?'<p class="gc-dialog-note">'+e(publicTeacherSummaryLabel(selected))+' · English / 日本語</p>':p.fallback?'<p class="gc-dialog-note">'+e(t(selected,'original'))+' · English</p>':'');
+   if(!body)body='<p class="gc-dialog-note">'+e(t(selected,'profile'))+'</p>';
+   if(['Claire Wu','Kiki Xynta','Eko Nurcahyaningsih','Bryant Atencia','Hien Thu Nguyen','Fajarudin Akbar','Alesa Durgaryan','Kohei Nakashima','Ming-Yao Hsiung','Tiffany Pan','Uri Fah','Zinzinthin'].includes(person.name))extra='<a class="gc-button gc-outline" href="#/teacher-portal?view=volunteer" data-gc-linked-profile="'+e(person.name)+'">'+a(locale,'teacherGallery')+arrow+'</a>';
+   if(p.link)extra+='<a class="gc-button gc-outline" href="'+e(p.link)+'" target="_blank" rel="noopener noreferrer">'+e(new URL(p.link).hostname.replace(/^www\./,''))+arrow+'</a>';
  } else if(kind==='student'){
    const s=students.find(x=>x.name===key),d=voiceDetails[key];if(!s||!d)return;
    const original=selected==='ja'&&d.originalLang==='ja'||selected==='zh-TW'&&d.originalLang==='zh-Hant';
