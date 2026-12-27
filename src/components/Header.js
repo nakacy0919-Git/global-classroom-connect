@@ -9,6 +9,7 @@ const titles = {
   'find-session': 'Find a Session',
   'join-requests': 'Join Requests', // GCC_JOIN_V4
   'teacher-invites': 'Teacher Invitations',
+  'student-voices-admin': 'Student Voice Review',
   'teacher-approvals': 'Teacher Applications', // GCC_TEACHER_SELF_V5
   'teacher-portal': 'Teacher Workspace',
   schools: 'School Library',

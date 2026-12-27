@@ -1,3 +1,4 @@
+import {consentedEducators} from './OfficialConsentedEducators.js';
 // Archived, locally hosted copies of media from the former official Global Classroom site.
 // No private teacher-directory or student-registration data is read by this page.
 const wix = (id) => '/gc-archive/media/064e38_' + id.replace(/\.[^.]+$/, '.webp');
@@ -50,6 +51,7 @@ export const members = [
   person('Yoko Fujisawa','JP','facilitator','bce54db59d4e406c8f84c9dcacc16bbf~mv2.jpeg'),
   person('Hien Thu Nguyen','VN','facilitator','db4a96cceb7a45008e5868263b711faa~mv2.png'),
   person('Laura Stanciu','RO','facilitator','3c63acc98a9240449dd4bca5de34e893~mv2.png'),
+  ...consentedEducators,
 ];
 // Summary keys are localized. The full original stories are stored in OfficialLegacyContent.js.
 export const students = [

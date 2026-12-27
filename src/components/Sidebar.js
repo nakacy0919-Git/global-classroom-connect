@@ -6,6 +6,7 @@ const primaryMenu = [
   {key:'teacher-invites',label:'Teacher Invitations'},
   {key:'teacher-approvals',label:'New Teacher Approvals'},
   {key:'host-volunteers',label:'Volunteer Team'},
+  {key:'student-voices-admin',label:'Student Voice Review'},
   {key:'schools',label:'School Library'},
   {key:'teachers',label:'Teacher Database'},
 ];
@@ -37,3 +38,4 @@ export function Sidebar(activeRoute){
     </nav>
   </aside>`;
 }
+

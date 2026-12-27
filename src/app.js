@@ -18,6 +18,7 @@ import {bindMobileNavigationV152} from './lib/mobileNavigationV152.js';
 import {bindGccLanguage} from './lib/i18nV157.js';
 import {WelcomeV117,bindWelcomeArtV173} from './pages/public/WelcomeV117.js';
 import {OfficialHome,bindOfficialHome} from './pages/public/OfficialHome.js';
+import {StudentVoicesAdmin,bindStudentVoicesAdmin} from './pages/public/OfficialStudentVoices.js';
 import {bindWelcomeAccountNavV184} from './lib/welcomeAccountV184.js';
 import {PracticePageV170,bindPracticePageV170} from './pages/public/PracticePageV170.js';
 import {HostVolunteersPageV117,bindHostVolunteersV117} from './pages/host/HostVolunteersV117.js';
@@ -147,6 +148,7 @@ const routes = {
   'teacher-portal': TeacherPortalPage,
   'teacher-invites': TeacherInvitesPage,
   'host-volunteers': HostVolunteersPageV117,
+  'student-voices-admin': StudentVoicesAdmin,
 };
 
 const publicRoutes =
@@ -294,6 +296,7 @@ function bindUiEvents() {
   bindTeacherPortalPage();
   bindTeacherInvitesPage();
   bindHostVolunteersV117();
+  bindStudentVoicesAdmin();
   bindSessionSignupPage(); // GCC_SESSION_ROSTER_V6
   bindSessionControlPage();
   bindSessionsPage();

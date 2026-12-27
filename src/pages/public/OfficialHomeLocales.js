@@ -1,6 +1,8 @@
 // The public site uses the same eight languages as the existing GCC interface.
 // Keys, not content, are used for navigation and filtering.
-export const locales = [['en','English'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['id','Bahasa Indonesia'],['es','Español'],['pt','Português'],['zh','简体中文']];
+import {addedLanguages,expansion,localFlags} from './OfficialExpandedLocales.js';
+import {getGccLanguage,setGccLanguage} from '../../lib/i18nV157.js';
+export const locales = [['en','English'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['id','Bahasa Indonesia'],['es','Español'],['pt','Português'],['zh','简体中文'],...addedLanguages.map(([code,label])=>[code,label])];
 const rows = {
  home:['Home','ホーム','홈','Trang chủ','Beranda','Inicio','Início','首页'],
  about:['About us','私たちについて','소개','Giới thiệu','Tentang kami','Quiénes somos','Quem somos','关于我们'],
@@ -68,5 +70,9 @@ const rows = {
  voice5:['Found new perspectives and possibilities through connecting with others.','人とつながることで新しい視点と可能性が広がると学びました。','사람들과 연결되며 새로운 관점과 가능성을 발견했습니다.','Tìm thấy góc nhìn và khả năng mới nhờ kết nối với người khác.','Menemukan perspektif dan kemungkinan baru melalui hubungan dengan orang lain.','Encontró nuevas perspectivas y posibilidades al conectar con otros.','Encontrou novas perspectivas e possibilidades ao se conectar com outros.','通过与他人交流发现了新的视角和可能性。'],
  voice6:['Grew from a participant into a breakout-room host and gained speaking confidence.','参加者から進行役へと成長し、英語で話す自信を身につけました。','참가자에서 소그룹 진행자로 성장하며 말하기 자신감을 얻었습니다.','Từ người tham gia trở thành người điều phối nhóm và tự tin hơn khi nói.','Berkembang dari peserta menjadi pemandu kelompok dan lebih percaya diri berbicara.','Pasó de participante a moderadora de grupos y ganó confianza al hablar.','Passou de participante a moderadora de grupos e ganhou confiança ao falar.','从参与者成长为分组主持人，提高了英语口语自信。'],
 };
-export function t(locale,key) { const i=locales.findIndex(([code])=>code===locale); const row=rows[key]; return row?.[Math.max(i,0)] || row?.[0] || key; }
+export function t(locale,key) { const i=locales.findIndex(([code])=>code===locale); const row=rows[key]; return expansion[locale]?.[key] || row?.[Math.max(i,0)] || expansion.en?.[key] || row?.[0] || key; }
 export function countryName(locale,code) { try { return new Intl.DisplayNames([locale],{type:'region'}).of(code); } catch { return code; } }
+
+export function languageFlag(code){return String.fromCodePoint(...(localFlags[code]||'UN').split('').map(c=>127397+c.charCodeAt(0)));}
+export function getOfficialLanguage(){try{const code=localStorage.getItem('gcc-public-language-v2');if(locales.some(x=>x[0]===code))return code;}catch{}return getGccLanguage();}
+export function setOfficialLanguage(code){if(!locales.some(x=>x[0]===code))code='en';try{localStorage.setItem('gcc-public-language-v2',code);}catch{}setGccLanguage(code);document.documentElement.lang=code;return code;}
