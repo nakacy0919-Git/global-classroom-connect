@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {facebookCommunitySnapshot,facebookCommunityCopy,facebookCommunityCard,facebookCommunityDialog,communityShare,unlistedMembers} from '../src/pages/public/OfficialFacebookCommunity.js';
-import {facebookCountries,listedMembers} from '../src/pages/public/OfficialFacebookCountries.js';
+import {facebookCommunitySnapshot,facebookCommunityCopy,facebookCommunityCard,facebookCommunityDialog,communityShare,unlistedMembers,randomCommunityFlags} from '../src/pages/public/OfficialFacebookCommunity.js';
+import {facebookCountries,listedMembers,communityContinents,communityContinentFor} from '../src/pages/public/OfficialFacebookCountries.js';
 import {addedLanguages} from '../src/pages/public/OfficialExpandedLocales.js';
 import {countryInsightsCopy} from '../src/pages/public/OfficialFacebookCountryLocales.js';
 
@@ -36,7 +36,7 @@ test('every public language has localized copy and country labels',()=>{
   assert.ok(code==='en'||copy.label!==facebookCommunityCopy('en').label,code);
   assert.equal(countryInsightsCopy[code].length,11);
   const dialog=facebookCommunityDialog(code,group,asset);
-  assert.equal((dialog.match(/data-gc-community-row/g)||[]).length,101);
+  assert.equal((dialog.match(/data-gc-community-row/g)||[]).length,100);
   assert.ok(dialog.includes(countryInsightsCopy[code][6]));
  }
 });
@@ -58,4 +58,30 @@ test('hero opens the country dialog and Facebook group link remains available',(
  assert.match(home,/facebookCommunityDialog\(locale,facebook,communityFlag\)/);
  assert.match(home,/animateFacebookCommunity\(root\)/);
  assert.match(home,/bindFacebookCommunity\(root\)/);
+});
+
+test('geographic filters partition all reported locations exactly once',()=>{
+ const groups=communityContinents.flatMap(({codes})=>codes);
+ assert.equal(groups.length,100);
+ assert.equal(new Set(groups).size,100);
+ assert.deepEqual([...groups].sort(),facebookCountries.map(([code])=>code).sort());
+ assert.equal(communityContinentFor('JP'),'142');
+ assert.equal(communityContinentFor('MX'),'003');
+ assert.equal(communityContinentFor('PR'),'003');
+ assert.equal(communityContinentFor('BR'),'005');
+ assert.equal(communityContinentFor('AU'),'009');
+ assert.equal(communityContinentFor('EG'),'002');
+ assert.equal(communityContinentFor('FR'),'150');
+ const html=facebookCommunityDialog('en',group,asset);
+ assert.equal((html.match(/data-gc-community-continent=/g)||[]).length,7);
+ assert.equal((html.match(/data-continent="142"/g)||[]).length,40);
+});
+test('the flag ribbon samples uniquely from the entire dataset, rather than just top 12',()=>{
+ const first=randomCommunityFlags(()=>0), second=randomCommunityFlags(()=>.9999);
+ assert.equal(first.length,12);
+ assert.equal(second.length,12);
+ assert.equal(new Set(first).size,12);
+ assert.notDeepEqual(first,second);
+ assert.ok(randomCommunityFlags(()=>.9999,['PR','HK','JP'],2).includes('PR'));
+ assert.ok(first.every(code=>facebookCountries.some(([c])=>c===code)));
 });

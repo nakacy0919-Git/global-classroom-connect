@@ -103,3 +103,16 @@ export const facebookCountries = Object.freeze([
   Object.freeze(['PR', 6]), // プエルトリコ
 ]);
 export const listedMembers = facebookCountries.reduce((sum, [, count]) => sum + count, 0);
+
+// Geographic grouping for the gallery (UN M49 regional convention, with Central
+// America and Caribbean included in North America). Territories follow location.
+export const communityContinents = Object.freeze([
+  ['142','VN TW IN ID PH MY KR JP TR PK BD TH GE MM LK AM NP IL MN AZ UZ LB SA PS AE KH JO IQ CN LA SY AF QA SG OM KG HK KZ IR CY'],
+  ['150','RO IT GR PL UA FR BG GB ES PT MK HR RU HU SE AL LT MD RS CZ BA DE NL DK NO SK'],
+  ['002','NG EG MA TN DZ ZA KE GH LY CM UG ET LR MG MW BW TZ BJ ZM'],
+  ['003','US MX CA CR SV PR'],
+  ['005','AR CO BR PE BO CL EC'],
+  ['009','AU PG'],
+].map(([region,codes])=>Object.freeze({region,codes:Object.freeze(codes.split(' '))})));
+const continentByCountry = new Map(communityContinents.flatMap(({region,codes})=>codes.map(code=>[code,region])));
+export const communityContinentFor = code => continentByCountry.get(code);

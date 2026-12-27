@@ -20,18 +20,29 @@ try {
   const card=root.querySelector('button.gc-facebook-community'), reach=root.querySelector('.gc-community-reach');
   const dialog=root.querySelector('dialog'), search=dialog.querySelector('input');
   check(document.documentElement.scrollWidth<=innerWidth+1,'hero horizontal overflow');
+  check(Math.abs(card.getBoundingClientRect().width-reach.getBoundingClientRect().width)<1,'milestone and flag ribbon have equal widths');
   card.click();
   check(dialog.open,'member count opens modal');
   check(dialog.scrollWidth<=dialog.clientWidth+1,'modal horizontal overflow');
-  check(dialog.querySelectorAll('tbody tr:not([hidden])').length===101,'all reported locations and unlisted group');
+  check(dialog.querySelectorAll('[data-gc-community-row]:not([hidden])').length===100,'all 100 reported locations');
+  if(innerWidth>=1000 && innerHeight>=650){
+    const last=dialog.querySelector('.gc-community-gallery li:last-child').getBoundingClientRect();
+    const bounds=dialog.getBoundingClientRect();
+    check(last.bottom<=bounds.bottom+1,'all 100 flags visible in a single desktop view');
+    check(dialog.scrollHeight<=dialog.clientHeight+2,'desktop dialog has no vertical overflow');
+  }
+  dialog.querySelector('[data-gc-community-continent="150"]').click();
+  check(dialog.querySelectorAll('[data-gc-community-row]:not([hidden])').length===26,'Europe filter');
+  dialog.querySelector('[data-gc-community-continent="142"]').click();
+  check(dialog.querySelectorAll('[data-gc-community-row]:not([hidden])').length===40,'Asia filter');
   search.value='Vietnam';search.dispatchEvent(new Event('input'));
-  check(dialog.querySelectorAll('tbody tr:not([hidden])').length===1,'search finds Vietnam');
+  check(dialog.querySelectorAll('[data-gc-community-row]:not([hidden])').length===1,'search finds Vietnam');
   search.value='not-a-country-xyz';search.dispatchEvent(new Event('input'));
   check(!dialog.querySelector('[data-gc-community-empty]').hidden,'empty results');
   dialog.querySelector('[data-gc-community-close]').click();
   check(!dialog.open,'close modal');
   reach.click();
-  check(dialog.open && search.value==='' && dialog.querySelectorAll('tbody tr:not([hidden])').length===101,'flag ribbon reopens and resets search');
+  check(dialog.open && search.value==='' && dialog.querySelectorAll('[data-gc-community-row]:not([hidden])').length===100,'flag ribbon reopens and resets search');
   dialog.close();
   document.documentElement.dataset.result='pass';
 } catch(err) {
