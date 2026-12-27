@@ -11,7 +11,7 @@ test('64 distinct published portraits and activity photos fill the seven orbit r
  assert.equal(photos.filter(p=>p.activity).length,21);
  for(const p of photos){assert.ok(fs.existsSync('public'+p.src),p.src);assert.ok(p.id);}
  assert.equal(orbitSlots(photos).length,64);
- assert.equal(orbitSlots(photos).filter(p=>p.row>=2&&p.row<=4&&/^(teacher|student)\|/.test(p.id)).length,30);
+ assert.equal(orbitSlots(photos).filter(p=>p.row>=2&&p.row<=4&&/^(teacher|student)\|/.test(p.id)).length,34);
 });
 // Convex quad intersection using the separating-axis theorem.
 function overlaps(a,b){
@@ -30,8 +30,8 @@ test('64 cards orbit a larger shell, front panels never overlap, and their four 
  for(let t=0;t<GLOBE_PERIOD;t+=.12){
    const visible=photoOrbitBands.flatMap((b,row)=>Array.from({length:b.count},(_,i)=>photoOrbitPosition(row,i,t))).filter(p=>p.visible);
    const front=visible.filter(p=>!p.behind);
-   assert.ok(front.length>=19&&front.length<=23);
-   assert.ok(visible.length>=38&&visible.length<=42);
+   assert.ok(front.length>=21&&front.length<=25);
+   assert.ok(visible.length>=37&&visible.length<=41);
    for(let i=0;i<visible.length;i++){
      const a=visible[i],camera=1/(1-.065*a.depth);
      assert.ok(PHOTO_SHELL_RADIUS>GLOBE_RADIUS);
@@ -68,7 +68,7 @@ test('the photos grow toward the front, fold gradually through the limb and vani
  const largest=Math.max(...positions.map(width)),limb=positions.filter(p=>Math.abs(p.depth)<.01);
  assert.ok(largest>.134,'prominent foreground portraits');
  assert.ok(limb.length>0&&limb.every(p=>width(p)<largest*.30),'natural edge foreshortening');
- assert.ok(positions.some(p=>p.behind&&p.visible&&p.opacity>.25),'rear panels remain briefly visible');
+ assert.ok(positions.some(p=>p.behind&&p.visible&&p.opacity>.15),'rear panels remain briefly visible');
  assert.ok(positions.some(p=>!p.visible&&p.depth<-.6),'hidden on the back');
  assert.ok(positions.filter(p=>p.depth>.9).every(p=>width(p)>.125),'faces stay generous and readable');
  for(let i=1;i<positions.length;i++){

@@ -12,20 +12,16 @@ export function officialOrbitPhotos(){
   ...articles.map(p=>({id:'blog|'+p.id,name:p.title.en,ja:p.title.ja,src:p.image})),
  ];
  const albumPhotos=albums.map(([id,date,en,ja])=>({id:'album|'+id,activity:true,name:en,ja,src:localAlbumCover(id)}));
- // Curate a portrait-rich foreground: the three central rows have 30
- // people and four memorable scenes. Secondary album moments orbit around
- // the upper and lower edges. All 64 original photographs remain unique.
+ // Curate the three central rows as a real human portrait gallery. The
+ // outer rows present memorable meetings and actual exchange snapshots.
+ // All 64 published photographs remain unique.
  const people=[];
  while(educators.length||learners.length){
   for(let i=0;i<4&&educators.length;i++)people.push(educators.shift());
   if(learners.length)people.push(learners.shift());
  }
  const activity=[...scenes,...albumPhotos];
- const heroSceneIds=['sessions','photo|sri-lanka','album|5YsYHqvjSq625NYy7','album|sSVNhoD7nPtzSZJ86'];
- const featured=heroSceneIds.map(id=>activity.find(p=>p.id===id));
- const secondary=activity.filter(p=>!heroSceneIds.includes(p.id));
- const corePeople=people.slice(0,30),outerPeople=people.slice(30);
- const core=Array.from({length:34},(_,i)=>[5,13,21,29].includes(i)?featured.shift():corePeople.shift());
- const outer=Array.from({length:30},(_,i)=>i%5===2?outerPeople.shift():secondary.shift());
+ const core=people.slice(0,34),outerPeople=people.slice(34);
+ const outer=Array.from({length:30},(_,i)=>i===7||i===22?outerPeople.shift():activity.shift());
  return [...outer.slice(0,15),...core,...outer.slice(15)];
 }

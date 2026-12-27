@@ -31,8 +31,8 @@ export function photoOrbitPosition(row,index,time){
  const view=globeLongitude(time),relative=longitude*D-view;
  // Spread the gallery's visible arc more generously, and let the unseen
  // side of the shell carry the denser portion of the revolving gallery.
- const angle=relative+.62*Math.sin(relative);
- const p=globeProject((view+angle)/D,band.latitude,view);
+ const angle=relative+.48*Math.sin(relative);
+ const p=globeProject((view+angle)/D,band.latitude,view,7*D);
  const radius=GLOBE_RADIUS/GLOBE_SIZE,shell=PHOTO_SHELL_RADIUS/GLOBE_SIZE;
  const nx=(p.x-.5)/radius,ny=(p.y-.5)/radius,z=p.depth;
  const camera=1/(1-.065*z);
@@ -42,9 +42,9 @@ export function photoOrbitPosition(row,index,time){
  // travels around the sphere. A modest camera perspective enlarges foreground
  // faces, and the actual globe occludes the cards in the rear layer.
  const radial=Math.hypot(nx,ny),rx=radial>1e-8?nx/radial:1,ry=radial>1e-8?ny/radial:0;
- const facing=smooth(.06,.86,z);
- const squeeze=.13+.87*facing;
- const size=.43+.22*smooth(-.44,.06,z)+.54*smooth(.06,.88,z);
+ const facing=smooth(.03,.86,z);
+ const squeeze=.19+.81*facing;
+ const size=.43+.28*smooth(-.44,.05,z)+.48*smooth(.05,.88,z);
  const hw=.0595*size,hh=.0503*size;
  const tilt=nx*ny*.10*(1-facing),cs=Math.cos(tilt),sn=Math.sin(tilt);
  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
@@ -55,7 +55,7 @@ export function photoOrbitPosition(row,index,time){
    const perspective=1/(1-dz*.55);
    return {x:center.x+dx*perspective,y:center.y+dy*perspective,depth:z+dz/shell};
  });
- const opacity=smooth(-.58,.12,z);
+ const opacity=smooth(-.58,.11,z)*(.16+.84*smooth(-.08,.32,z));
  return {corners,center,visible:opacity>.003,opacity,depth:z,behind:z<0,interactive:z>.045&&opacity>.72,brightness:.75+.25*smooth(-.26,.73,z)};
 }
 // A four-point homography maps the native rectangular HTML button, including
