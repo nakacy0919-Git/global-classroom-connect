@@ -22,3 +22,10 @@
 .gc-official .gc-portrait img[hidden],.gc-official .gc-about-portrait img[hidden]{display:none!important}
 @media(max-width:700px){.gcc-public-editor-grid{grid-template-columns:1fr}.gcc-public-edit-photo{max-width:280px}}
 .gcc-registered-editor{margin:12px 0 0}.gcc-registered-editor>summary{padding:10px 12px;font-size:.83rem}.gcc-registered-editor form{padding:0 12px 12px}.gcc-registered-editor label{font-size:.8rem}.gcc-registered-editor textarea{resize:vertical}
+
+.gcc-archive-editor-open{background:#f2f8fa;border:1px solid #c4d8e2;border-radius:9px;padding:9px 12px;font:inherit;font-size:.85rem;color:#1b6275;cursor:pointer;margin:0 0 10px}
+.gcc-public-editor-dialog{position:fixed;width:min(930px,calc(100vw - 24px));max-width:none;max-height:90dvh;margin:auto;padding:0;overflow:auto;border:1px solid #c8dae7;box-shadow:0 24px 70px #163b5766}
+.gcc-public-editor-dialog:not([open]){display:none}
+.gcc-public-editor-dialog::backdrop{background:#102d49a8;backdrop-filter:blur(4px)}
+.gcc-public-editor-dialog header{display:flex;position:sticky;top:0;z-index:1;align-items:center;justify-content:space-between;background:#174e6a;color:white;padding:12px 20px;margin-bottom:16px}
+.gcc-public-editor-dialog header button{background:#ffffff16;border:1px solid #fff6;border-radius:8px;width:34px;height:34px;font-size:24px;color:white;cursor:pointer}

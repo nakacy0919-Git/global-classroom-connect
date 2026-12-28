@@ -1,4 +1,4 @@
-import {publicTeacherPresentation,publicTeacherSummaryLabel} from './OfficialTeacherProfiles.js';
+import {publicTeacherPresentation,publicTeacherSummaryLabel,visiblePublicTeacher,visiblePublicFounders,visiblePublicMembers} from './OfficialTeacherProfiles.js';
 import {consentedTeacherDetails} from './OfficialConsentedEducators.js';
 import {founders,members,students,media,facebook} from './OfficialHomeData.js';
 import {teacherDetails,voiceDetails,articles,archivePhotos,communityPost,legacyResource} from './OfficialLegacyContent.js';
@@ -59,7 +59,7 @@ function content(id,locale,lang){
  const [kind,key]=id.split('|'), preferred=locale==='ja'?'ja':'en';
  let title='',subtitle='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student'||kind==='teacher')?locale:preferred),extra='',selector='',aboutLayout=false;
  if(kind==='teacher'){
-   const person=[...founders,...members].find(x=>x.name===key);if(!person)return;
+   const person=visiblePublicTeacher(key);if(!person)return;
    const p=publicTeacherPresentation(person,selected);
    title=p.name;subtitle=t(selected,p.role)+' · '+countryName(selected,p.country);photo=p.image;
    selector=languageSelect(selected,{originalLang:'en'});
@@ -86,7 +86,7 @@ function content(id,locale,lang){
    body=paras(b[selected]);
  } else if(kind==='about'){
    aboutLayout=true;title=t(selected,'about');subtitle=t(selected,'hero1')+' '+t(selected,'hero2');selector=languageSelect(selected);
-   body='<div class="gc-about-overview"><div class="gc-about-media"><div class="gc-about-hero-photo">'+img(media.classroom,'Global Classroom')+'</div><div class="gc-about-stats"><div><strong>150+</strong><span>'+e(t(selected,'milestone'))+'</span></div><div><strong>2020</strong><span>'+e(t(selected,'since'))+'</span></div><div><strong>'+String(founders.length+members.length)+'</strong><span>'+e(t(selected,'team'))+'</span></div></div></div><div class="gc-about-intro"><h3>'+e(community(selected,0))+'</h3>'+paras(mission[selected]||[5,6,7].map(i=>community(selected,i)))+'</div></div><h3 class="gc-about-group-title">'+e(t(selected,'founderHeading'))+'</h3>'+aboutPeople(founders,selected)+'<h3 class="gc-about-group-title">'+e(t(selected,'memberHeading'))+'</h3>'+aboutPeople(members,selected);
+   body='<div class="gc-about-overview"><div class="gc-about-media"><div class="gc-about-hero-photo">'+img(media.classroom,'Global Classroom')+'</div><div class="gc-about-stats"><div><strong>150+</strong><span>'+e(t(selected,'milestone'))+'</span></div><div><strong>2020</strong><span>'+e(t(selected,'since'))+'</span></div><div><strong>'+String(visiblePublicFounders().length+visiblePublicMembers().length)+'</strong><span>'+e(t(selected,'team'))+'</span></div></div></div><div class="gc-about-intro"><h3>'+e(community(selected,0))+'</h3>'+paras(mission[selected]||[5,6,7].map(i=>community(selected,i)))+'</div></div><h3 class="gc-about-group-title">'+e(t(selected,'founderHeading'))+'</h3>'+aboutPeople(visiblePublicFounders(),selected)+'<h3 class="gc-about-group-title">'+e(t(selected,'memberHeading'))+'</h3>'+aboutPeople(visiblePublicMembers(),selected);
  } else if(kind==='sessions'){
    title=t(locale,'realSession');photo=media.session;
    body='<div class="gc-session-viewer"><figure>'+img('/gc-archive/activities/session-150.webp','Vol. 150 · 2026-12-26')+'<figcaption>Vol. 150 · 2026-12-26</figcaption></figure>'+archivePhotos.filter(p=>['session','sri-lanka','collage'].includes(p.id)).map(p=>'<figure>'+img(p.image,locale==='ja'?p.ja:p.en)+'<figcaption>'+e(locale==='ja'?p.ja:p.en)+'</figcaption></figure>').join('')+'</div>';

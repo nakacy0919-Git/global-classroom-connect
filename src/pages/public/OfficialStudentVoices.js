@@ -7,13 +7,38 @@ const TABLE='gcc_public_student_voices';
 const fields='id,display_name,country,affiliation,title,story,language,photo_webp,status,created_at';
 const e=(x='')=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words=(locale,en,ja)=>locale==='ja'?ja:en;
+const openSubmissionCopy={
+ en:'Share your experience directly. No login is needed; stories are published only after review.',
+ ja:'ログイン不要で体験談を直接投稿できます。管理者が確認・承認した後に公開されます。',
+ ko:'로그인 없이 직접 경험을 공유하세요. 관리자 검토 후 게시됩니다.',
+ vi:'Chia sẻ trải nghiệm trực tiếp, không cần đăng nhập. Bài viết chỉ được đăng sau khi duyệt.',
+ id:'Bagikan pengalaman langsung tanpa masuk akun. Cerita diterbitkan setelah ditinjau.',
+ es:'Comparte tu experiencia sin iniciar sesión. Se publicará solo después de la revisión.',
+ pt:'Compartilhe sua experiência sem fazer login. A publicação ocorre somente após avaliação.',
+ zh:'无需登录即可直接分享体验，审核通过后才会公开。',
+ 'zh-TW':'無需登入即可直接分享經驗，審核通過後才會公開。',
+ my:'အကောင့်ဝင်ရန် မလိုဘဲ အတွေ့အကြုံကို တိုက်ရိုက်မျှဝေပါ။ စစ်ဆေးအတည်ပြုပြီးမှ ထုတ်ဝေပါမည်။',
+ th:'แบ่งปันประสบการณ์ได้โดยไม่ต้องเข้าสู่ระบบ เผยแพร่หลังจากตรวจสอบแล้วเท่านั้น',
+ ne:'लगइन नगरी अनुभव सिधै साझा गर्नुहोस्। समीक्षा भएपछि मात्र प्रकाशित हुन्छ।',
+ ru:'Расскажите о своём опыте без входа в аккаунт. Публикация — только после проверки.',
+ ta:'உள்நுழையாமல் உங்கள் அனுபவத்தை நேரடியாகப் பகிருங்கள். மதிப்பாய்வுக்குப் பின்னரே வெளியிடப்படும்.',
+ hi:'बिना लॉगिन किए अपना अनुभव सीधे साझा करें। समीक्षा के बाद ही प्रकाशित होगा।',
+ ar:'شارك تجربتك مباشرة دون تسجيل الدخول. لن تُنشر إلا بعد المراجعة.',
+ hy:'Կիսվեք ձեր փորձով առանց մուտք գործելու։ Հրապարակումը՝ միայն ստուգումից հետո։',
+ el:'Μοιραστείτε την εμπειρία σας χωρίς σύνδεση. Δημοσίευση μόνο μετά από έλεγχο.',
+ tr:'Giriş yapmadan deneyiminizi paylaşın. Yalnızca inceleme sonrasında yayımlanır.',
+ fil:'Ibahagi ang iyong karanasan nang hindi nagla-log in. Ilalathala lamang matapos suriin.',
+ ms:'Kongsi pengalaman tanpa log masuk. Cerita diterbitkan selepas semakan.',
+ fr:'Partagez votre expérience sans connexion. Publication uniquement après validation.'
+};
+export const studentVoiceSubmissionCopy=locale=>openSubmissionCopy[locale]||openSubmissionCopy.en;
 const safePhoto=x=>typeof x==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(x)?x:'';
 const photo=(p,cls='')=>safePhoto(p.photo_webp)?'<img class="'+cls+'" src="'+e(safePhoto(p.photo_webp))+'" alt="" loading="lazy">':'<span class="gc-voice-avatar">'+e((p.display_name||'?').slice(0,1))+'</span>';
 export function publicVoiceCard(p,locale){
  return '<button class="gc-student gc-person-open" type="button" aria-haspopup="dialog" data-gc-public-voice="'+e(p.id)+'"><div class="gc-student-photo">'+photo(p)+'</div><div class="gc-student-content"><h3>'+e(p.display_name)+'</h3><p class="gc-student-school">'+e([p.country,p.affiliation].filter(Boolean).join(' · '))+'</p><p>'+e(p.title)+'</p><span class="gc-detail-link">'+e(t(locale,'read'))+'</span></div></button>';
 }
 export function studentVoiceCallout(locale){
- return '<div class="gc-voice-callout"><div><h3>'+e(t(locale,'shareVoice'))+'</h3><strong class="gc-voice-question">'+e(community(locale,2))+'</strong><p>'+e(t(locale,'voiceIntro'))+'</p></div><button type="button" class="gc-button gc-primary" data-gc-voice-submit>'+e(t(locale,'shareVoice'))+'</button></div><dialog class="gc-voice-dialog gc-detail-dialog" aria-labelledby="gc-voice-title"><div data-gc-voice-frame></div></dialog>';
+ return '<div class="gc-voice-callout"><div><h3>'+e(t(locale,'shareVoice'))+'</h3><strong class="gc-voice-question">'+e(community(locale,2))+'</strong><p>'+e(studentVoiceSubmissionCopy(locale))+'</p></div><button type="button" class="gc-button gc-primary" data-gc-voice-submit>'+e(t(locale,'shareVoice'))+'</button></div><dialog class="gc-voice-dialog gc-detail-dialog" aria-labelledby="gc-voice-title"><div data-gc-voice-frame></div></dialog>';
 }
 const client=()=>{if(!supabase)throw Error('GCC database is unavailable.');return supabase;};
 const closeButton=locale=>'<button type="button" class="gc-dialog-close" data-voice-close aria-label="'+e(t(locale,'close'))+'">×</button>';
@@ -32,8 +57,8 @@ async function webp(file){
 function formMarkup(locale){
  const w=(en,ja)=>e(words(locale,en,ja));
  const options=locales.map(([code,name])=>'<option value="'+e(code)+'" '+(code===locale?'selected':'')+'>'+e(languageFlag(code)+' '+name)+'</option>').join('');
- return head(locale,t(locale,'shareVoice'),words(locale,'For approved teachers • review required before publication','承認済み教師向け・管理者の承認後に公開'))+
- '<form class="gc-voice-form" data-gc-voice-form><div class="gc-voice-fields"><label>'+w('Public name or nickname','公開する名前・ニックネーム')+'<input name="display_name" required maxlength="80" autocomplete="off"></label><label>'+w('Country / region','国・地域')+'<input name="country" required maxlength="80"></label><label>'+w('School or affiliation (optional)','学校・所属（任意）')+'<input name="affiliation" maxlength="120"></label><label>'+w('Story language','体験談の言語')+'<select name="language">'+options+'</select></label></div><label>'+w('Story title','体験談のタイトル')+'<input name="title" required maxlength="160"></label><label>'+w('What did you learn or experience?','学んだこと・体験したこと')+'<textarea name="story" required minlength="20" maxlength="5000" rows="7"></textarea></label><label>'+w('Photo (optional; converted to WebP)','写真（任意・WebPに圧縮）')+'<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>'+w('JPEG / PNG / WebP, up to 5 MB. Do not include other people without their permission.','JPEG・PNG・WebP、5MBまで。他の人の写真は本人の許可がない限り掲載しないでください。')+'</small></label><img class="gc-voice-preview" alt="" hidden><p class="gc-voice-note">'+w('Use a nickname if preferred. Do not include email, phone, address, private school details, or other identifying information. The photo and story will be public only after review.','ニックネームでの投稿も可能です。メール・電話・住所などの個人情報や、非公開の学校情報は書かないでください。写真・体験談は審査後にのみ公開されます。')+'</p><label class="gc-voice-consent"><input type="checkbox" name="consent" required><span>'+w('I confirm that the student agrees to public publication, and that a parent/guardian has given permission where required. I have permission for the photo and text.','生徒本人が一般公開に同意し、必要な場合は保護者の同意も取得しました。写真・文章の掲載許可があります。')+'</span></label><button type="submit" class="gc-button gc-primary">'+w('Send for approval','承認申請を送る')+'</button><p data-gc-voice-status role="status" aria-live="polite"></p></form>';
+ return head(locale,t(locale,'shareVoice'),studentVoiceSubmissionCopy(locale))+
+ '<form class="gc-voice-form" data-gc-voice-form><div class="gc-voice-fields"><label>'+w('Public name or nickname','公開する名前・ニックネーム')+'<input name="display_name" required maxlength="80" autocomplete="off"></label><label>'+w('Country / region','国・地域')+'<input name="country" required maxlength="80"></label><label>'+w('School or affiliation (optional)','学校・所属（任意）')+'<input name="affiliation" maxlength="120"></label><label>'+w('Story language','体験談の言語')+'<select name="language">'+options+'</select></label></div><label>'+w('Story title','体験談のタイトル')+'<input name="title" required maxlength="160"></label><label>'+w('What did you learn or experience?','学んだこと・体験したこと')+'<textarea name="story" required minlength="20" maxlength="5000" rows="7"></textarea></label><label>'+w('Photo (optional; converted to WebP)','写真（任意・WebPに圧縮）')+'<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>'+w('JPEG / PNG / WebP, up to 5 MB. Do not include other people without their permission.','JPEG・PNG・WebP、5MBまで。他の人の写真は本人の許可がない限り掲載しないでください。')+'</small></label><img class="gc-voice-preview" alt="" hidden><p class="gc-voice-note">'+w('Use a nickname if preferred. Do not include email, phone, address, private school details, or other identifying information. The photo and story will be public only after review.','ニックネームでの投稿も可能です。メール・電話・住所などの個人情報や、非公開の学校情報は書かないでください。写真・体験談は審査後にのみ公開されます。')+'</p><label class="gc-voice-consent"><input type="checkbox" name="consent" required><span>'+w('I agree to public publication of this story (or have the student’s permission if submitting on their behalf). A parent/guardian has given permission where required. I have permission for the photo and text.','私（代理投稿の場合は生徒本人）は一般公開に同意し、必要な場合は保護者の同意も取得しました。写真・文章の掲載許可があります。')+'</span></label><button type="submit" class="gc-button gc-primary">'+w('Send for approval','承認申請を送る')+'</button><p data-gc-voice-status role="status" aria-live="polite"></p></form>';
 }
 export async function bindStudentVoices(root,locale){
  const dialog=root.querySelector('.gc-voice-dialog'),frame=dialog?.querySelector('[data-gc-voice-frame]'),grid=root.querySelector('[data-gc-student-grid]');
@@ -42,19 +67,10 @@ export async function bindStudentVoices(root,locale){
  const hide=()=>{if(dialog.open)dialog.close();};
  dialog.addEventListener('click',ev=>{if(ev.target===dialog||ev.target.closest('[data-voice-close]'))hide();});
  dialog.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
- async function openForm(button){
-   show(head(locale,t(locale,'shareVoice'))+'<div class="gc-voice-form"><p>'+e(words(locale,'Checking your teacher account…','教師アカウントを確認しています…'))+'</p></div>',button);
-   try{
-     const {data:{session}}=await client().auth.getSession();
-     if(!session)throw Error('login');
-     const {error}=await client().rpc('gcc_teacher_identity');if(error)throw error;
-     if(!dialog.open)return;
-     frame.innerHTML=formMarkup(locale);
-   }catch(err){
-     if(!dialog.open)return;
-     frame.innerHTML=head(locale,t(locale,'shareVoice'))+'<div class="gc-voice-form"><p>'+e(words(locale,'Please ask your approved GCC teacher to submit your story. Teachers can sign in and upload a consented story and optional photo.','承認済みGCC教師を通して投稿してください。先生はログイン後、同意済みの体験談・写真を送信できます。'))+'</p><a class="gc-button gc-primary" href="#/teacher-access?next=student-voice">'+e(t(locale,'teacher'))+'</a></div>';
-   }
+ function openForm(button){
+   show(formMarkup(locale),button);
  }
+
  root.addEventListener('click',ev=>{
    const btn=ev.target.closest('[data-gc-voice-submit]');if(btn){openForm(btn);return;}
    const card=ev.target.closest('[data-gc-public-voice]');if(!card)return;
@@ -74,7 +90,7 @@ export async function bindStudentVoices(root,locale){
    try{
      const file=fd.get('photo'),photo_webp=file?.size?await webp(file):null;
      const payload={display_name:fd.get('display_name').trim(),country:fd.get('country').trim(),affiliation:fd.get('affiliation').trim(),title:fd.get('title').trim(),story:fd.get('story').trim(),language:fd.get('language'),photo_webp,consent:fd.get('consent')==='on'};
-     const {error}=await client().from(TABLE).insert(payload);if(error)throw error;
+     const {error}=await client().rpc('gcc_submit_student_voice',{p_payload:payload});if(error)throw error;
      frame.innerHTML=head(locale,words(locale,'Thank you for sharing!','ご投稿ありがとうございます！'))+'<div class="gc-voice-form"><p>'+e(words(locale,'Your story is awaiting approval. It is not publicly visible yet.','承認待ちです。管理者が承認するまでは一般公開されません。'))+'</p><button type="button" class="gc-button gc-outline" data-voice-close>'+e(t(locale,'close'))+'</button></div>';
    }catch(error){status.textContent=words(locale,'Could not submit: ','投稿できませんでした：')+error.message;button.disabled=false;}
  });
@@ -82,7 +98,7 @@ export async function bindStudentVoices(root,locale){
  if(new URLSearchParams(location.hash.split('?')[1]||'').get('voice')==='1'&&root.isConnected)openForm(root.querySelector('[data-gc-voice-submit]'));
 }
 export function StudentVoicesAdmin(){
- return '<section class="panel gc-review-panel"><h2>Student Voice Review / 生徒の声 承認</h2><p class="muted">Review submitted stories and photos. Approve only if publication consent is confirmed. Pending and rejected stories are private. / 承認するまで非公開です。</p><div class="gc-review-tabs"><button data-voice-status="pending" type="button">Pending / 承認待ち</button><button data-voice-status="approved" type="button">Published / 公開済み</button><button data-voice-status="rejected" type="button">Rejected / 非公開</button></div><p data-voice-admin-message role="status"></p><div data-voice-admin-list></div></section>';
+ return '<section class="panel gc-review-panel"><h2>Student Voice Review / 生徒の声 承認</h2><p class="muted">Review submitted stories and photos. Approve only if publication consent is confirmed. Pending and rejected stories are private. / 承認するまで非公開です。</p><div class="gc-review-tabs"><button data-voice-status="pending" type="button">Pending / 承認待ち</button><button data-voice-status="approved" type="button">Published / 公開済み</button><button data-voice-status="rejected" type="button">Rejected / 非公開</button><button data-voice-refresh type="button">↻ Refresh / 更新</button></div><p data-voice-admin-message role="status"></p><div data-voice-admin-list></div></section>';
 }
 export function bindStudentVoicesAdmin(){
  const root=document.querySelector('.gc-review-panel');if(!root)return;const list=root.querySelector('[data-voice-admin-list]'),message=root.querySelector('[data-voice-admin-message]');let state='pending',generation=0;
@@ -95,6 +111,7 @@ export function bindStudentVoicesAdmin(){
    }catch(error){message.textContent='Could not load stories: '+error.message;}
  }
  root.addEventListener('click',async ev=>{
+   if(ev.target.closest('[data-voice-refresh]')){load();return;}
    const tab=ev.target.closest('[data-voice-status]');if(tab){state=tab.dataset.voiceStatus;load();return;}
    const btn=ev.target.closest('[data-review-id]');if(!btn)return;
    if(!confirm(btn.dataset.reviewSet==='approved'?'Publish this student’s consented story and photo publicly? / この投稿を一般公開しますか？':'Hide this story from the public website? / 非公開にしますか？'))return;

@@ -1,4 +1,4 @@
-import {loadPublicTeacherEdits,publicTeacherPresentation} from './OfficialTeacherProfiles.js';
+import {loadPublicTeacherEdits,publicTeacherPresentation,visiblePublicFounders,visiblePublicMembers} from './OfficialTeacherProfiles.js';
 import {supabase} from '../../services/supabase.js';
 import '../../styles/officialHome.css';
 import ocean from '../../assets/landing-v118/ocean-islands.webp';
@@ -141,7 +141,7 @@ function markup(locale){
   </section>
   <section class="gc-wrap gc-feature-links">
     <article class="gc-feature-card"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p>${scrollButton(locale,'students','gc-students','gc-button gc-outline')}</div><div class="gc-feature-photo">${students.slice(0,2).map(p=>image(p.photo,p.name)).join('')}</div></article>
-    <article class="gc-feature-card"><div><h2>${tr(locale,'team')}</h2><p>${tr(locale,'teamLead')}</p>${scrollButton(locale,'team','gc-team','gc-button gc-outline')}</div><div class="gc-feature-team">${founders.slice(0,4).map(p=>image(p.image,p.name)).join('')}</div></article>
+    <article class="gc-feature-card"><div><h2>${tr(locale,'team')}</h2><p>${tr(locale,'teamLead')}</p>${scrollButton(locale,'team','gc-team','gc-button gc-outline')}</div><div class="gc-feature-team">${visiblePublicFounders().slice(0,4).map(p=>publicTeacherPresentation(p,locale)).filter(p=>p.image).map(p=>image(p.image,p.name)).join('')}</div></article>
   </section>
   <section class="gc-student-section" id="gc-students">
     <div class="gc-wrap gc-section">
@@ -153,8 +153,8 @@ function markup(locale){
   </section>
   <section class="gc-wrap gc-section gc-team" id="gc-team">
     <div class="gc-section-head"><div><h2>${tr(locale,'team')}</h2><p>${tr(locale,'teamLead')}</p></div></div>
-    <h3 class="gc-group-title">${tr(locale,'founderHeading')}</h3><div class="gc-founder-grid">${founders.map(p=>personCard(p,locale,true)).join('')}</div>
-    <h3 class="gc-group-title">${tr(locale,'memberHeading')}</h3><div class="gc-member-grid" data-gc-member-grid>${members.map(p=>personCard(p,locale)).join('')}</div>
+    <h3 class="gc-group-title">${tr(locale,'founderHeading')}</h3><div class="gc-founder-grid">${visiblePublicFounders().map(p=>personCard(p,locale,true)).join('')}</div>
+    <h3 class="gc-group-title">${tr(locale,'memberHeading')}</h3><div class="gc-member-grid" data-gc-member-grid>${visiblePublicMembers().map(p=>personCard(p,locale)).join('')}</div>
     
     ${teacherGallery(locale)}
   </section>
@@ -185,13 +185,13 @@ function markup(locale){
  ${facebookCommunityDialog(locale,facebook,communityFlag)}
  </div>`;
 }
-export function OfficialHome(){return markup(getOfficialLanguage());}
+export async function OfficialHome(){try{await loadPublicTeacherEdits(supabase);}catch(error){console.warn("Public profile edits unavailable",error.message);}return markup(getOfficialLanguage());}
 export function bindOfficialHome(){
  const root=document.querySelector('.gc-official'); if(!root||root.dataset.bound)return;
  root.dataset.bound='1'; let locale=getOfficialLanguage(); document.documentElement.lang=locale;
  const refreshTeacherCards=()=>{
   if(!root.isConnected)return;
-  for(const person of [...founders,...members]){
+  for(const person of [...visiblePublicFounders(),...visiblePublicMembers()]){
    const p=publicTeacherPresentation(person,locale);
    root.querySelectorAll('[data-gc-portrait]').forEach(img=>{
     if(img.dataset.gcPortrait!==person.name)return;
@@ -202,8 +202,7 @@ export function bindOfficialHome(){
    });
   }
  };
- loadPublicTeacherEdits(supabase).then(refreshTeacherCards).catch(error=>console.warn('Public profile edits unavailable',error.message));
- for(const p of members.filter(p=>p.photoPath&&!p.image)){supabase?.storage.from('teacher-photos').createSignedUrl(p.photoPath,3600).then(({data,error})=>{if(error||!data?.signedUrl)return;p.image=data.signedUrl;refreshTeacherCards();}).catch(()=>{});}
+ for(const p of visiblePublicMembers().filter(p=>p.photoPath&&!p.image)){supabase?.storage.from('teacher-photos').createSignedUrl(p.photoPath,3600).then(({data,error})=>{if(error||!data?.signedUrl)return;p.image=data.signedUrl;refreshTeacherCards();}).catch(()=>{});}
  const stopNetwork=mountOfficialNetwork(root);
  animateFacebookCommunity(root);
  bindFacebookCommunity(root);
@@ -225,7 +224,7 @@ export function bindOfficialHome(){
    if(item.hasAttribute('data-gc-filter')){state.filter=item.dataset.gcFilter;state.expandedVideos=false;updateVideoGrid();}
    if(item.hasAttribute('data-gc-more-videos')){state.expandedVideos=!state.expandedVideos;updateVideoGrid();if(!state.expandedVideos)scrollTo('gc-journey');}
    if(item.hasAttribute('data-gc-awards')){state.filter='awards';state.query='';state.expandedVideos=false;root.querySelector('[data-gc-search]').value='';updateVideoGrid();scrollTo('gc-journey');}
-   if(item.hasAttribute('data-gc-more-team')){state.expandedTeam=!state.expandedTeam;root.querySelector('[data-gc-member-grid]').innerHTML=members.map(p=>personCard(p,locale)).join('');item.textContent=t(locale,state.expandedTeam?'less':'more')+' ('+members.length+')';if(!state.expandedTeam)scrollTo('gc-team');}
+   if(item.hasAttribute('data-gc-more-team')){state.expandedTeam=!state.expandedTeam;root.querySelector('[data-gc-member-grid]').innerHTML=visiblePublicMembers().map(p=>personCard(p,locale)).join('');item.textContent=t(locale,state.expandedTeam?'less':'more')+' ('+visiblePublicMembers().length+')';if(!state.expandedTeam)scrollTo('gc-team');}
    if(item.hasAttribute('data-video')){const v=videos.find(v=>v.id===item.dataset.video);if(!v)return;const slot=item.parentElement;const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/'+v.id+'?autoplay=1&playsinline=1';iframe.title=v.title;iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';slot.replaceChildren(iframe);}
  });
  root.querySelector('[data-gc-search]').addEventListener('input',ev=>{state.query=ev.target.value;state.expandedVideos=false;updateVideoGrid();});

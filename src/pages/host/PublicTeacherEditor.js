@@ -2,13 +2,12 @@ import {supabase} from '../../services/supabase.js';
 import {getTeacherPhotoUrl} from '../../services/teacherService.js';
 import {compressTeacherPhotoV116} from '../../lib/teacherWebpV116.js';
 import {locales,languageFlag} from '../public/OfficialHomeLocales.js';
-import {publicTeachers,publicTeacherTable,loadPublicTeacherEdits,publicTeacherEdit,publicTeacherPresentation,originalTeacherDetails,safeProfileUrl} from '../public/OfficialTeacherProfiles.js';
+import {publicTeachers,allPublicTeacherRecords,publicTeacherTable,loadPublicTeacherEdits,publicTeacherEdit,publicTeacherPresentation,originalTeacherDetails,safeProfileUrl} from '../public/OfficialTeacherProfiles.js';
 import '../../styles/publicTeacherEditor.css';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const readDataUrl=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 export function publicTeacherEditorMarkup(){
- return `<details class="gcc-public-editor" data-public-teacher-editor>
- <summary><span><strong>Public teacher profiles / 公開プロフィール管理</strong><small>Our global team · ${publicTeachers.length} published educators</small></span><span class="gcc-public-edit-chevron">›</span></summary>
+ return `<button type="button" class="gcc-archive-editor-open" data-public-editor-open>Public profiles &amp; translations / 公開プロフィール・翻訳</button><dialog class="gcc-public-editor gcc-public-editor-dialog" data-public-teacher-editor aria-labelledby="gcc-public-edit-heading"><header><strong id="gcc-public-edit-heading">Public teacher profiles / 公開プロフィール管理</strong><button type="button" data-public-editor-close aria-label="Close">×</button></header>
  <form data-public-edit-form hidden>
  <div class="gcc-public-editor-grid">
   <aside><label>Teacher / 先生<select name="profile_key">${publicTeachers.map(p=>'<option value="'+e(p.name)+'">'+e(p.name)+' · '+e(p.country)+'</option>').join('')}</select></label>
@@ -27,7 +26,7 @@ export function publicTeacherEditorMarkup(){
   </details>
   <label class="gcc-public-edit-consent"><input type="checkbox" name="consent" required> I confirm that the teacher has agreed to publish these details and the selected photo. / 公開の同意を確認しました。</label>
   <div class="gcc-public-editor-actions"><button type="submit" class="primary-button">Save public profile / 公開内容を保存</button><button type="button" data-public-edit-reset>Restore archive / 元の掲載内容に戻す</button></div>
-  </div></div></form><p data-public-edit-status role="status" aria-live="polite">Open to manage public profiles.</p></details>`;
+  </div></div></form><p data-public-edit-status role="status" aria-live="polite">Open to manage public profiles.</p></dialog>`;
 }
 
 export function bindPublicTeacherEditor(root=document){
@@ -42,8 +41,8 @@ export function bindPublicTeacherEditor(root=document){
  const showTranslation=()=>{lang=f('translation_language').value;f('translated_qualification').value=translations[lang]?.qualification||'';f('translated_bio').value=translations[lang]?.bio||'';};
  async function populate(){
   const version=++selection;
-  const person=publicTeachers.find(p=>p.name===f('profile_key').value);if(!person)return;
-  current=person;const row=publicTeacherEdit(person.name),p=publicTeacherPresentation(person,'en',row);
+  const person=allPublicTeacherRecords().find(p=>p.name===f('profile_key').value);if(!person)return;
+  current=person;panel.querySelector('[data-public-edit-reset]').hidden=person.name.startsWith('registered:');const row=publicTeacherEdit(person.name),p=publicTeacherPresentation(person,'en',row);
   f('display_name').value=p.name;f('qualification').value=p.sourceQualification;f('bio').value=p.sourceBio;
   f('website_url').value=p.link||'';f('photo').value='';f('photo_mode').value='keep';f('consent').checked=false;
   translations=structuredClone(row?.translations||{});showTranslation();
@@ -53,13 +52,15 @@ export function bindPublicTeacherEditor(root=document){
    if(version===selection&&!f('photo').files.length&&f('photo_mode').value==='keep')setPhoto(url);
   }
  }
- panel.addEventListener('toggle',async()=>{
-  if(!panel.open||initialized||loading)return;
+ root.querySelector('[data-public-editor-open]')?.addEventListener('click',async()=>{
+  if(!panel.open)panel.showModal();
+  if(initialized||loading)return;
   loading=true;say('Loading public profiles…');
-  try{await loadPublicTeacherEdits(supabase);initialized=true;form.hidden=false;await populate();}
+  try{await loadPublicTeacherEdits(supabase);f("profile_key").innerHTML=allPublicTeacherRecords().map(p=>'<option value="'+e(p.name)+'">'+e(publicTeacherPresentation(p).name)+' · '+e(p.country)+'</option>').join("");initialized=true;form.hidden=false;await populate();}
   catch(error){say('Could not load profiles: '+error.message,true);}
   finally{loading=false;}
  });
+ panel.querySelector('[data-public-editor-close]').addEventListener('click',()=>panel.close());
  f('profile_key').addEventListener('change',()=>void populate());
  f('translation_language').addEventListener('change',()=>{captureTranslation();showTranslation();});
  f('photo').addEventListener('change',async()=>{
@@ -88,7 +89,7 @@ export function bindPublicTeacherEditor(root=document){
    if(qualification!==old.sourceQualification&&value.qualification===oldTranslations[code]?.qualification)delete value.qualification;
    if(!value.bio&&!value.qualification)delete translations[code];
   }
-  const data={profile_key:person.name,display_name:f('display_name').value.trim(),qualification:qualification===(original.qualification?.en||'')?null:qualification,bio:bio===(original.en||[]).join('\n\n')?null:bio,translations,website_url:link===safeProfileUrl(person.link)?null:link,photo_data:row?.photo_data??null,updated_at:new Date().toISOString()};
+  const data={profile_key:person.name,country_code:row?.country_code||person.country||null,display_name:f('display_name').value.trim(),qualification:qualification===(original.qualification?.en||'')?null:qualification,bio:bio===(original.en||[]).join('\n\n')?null:bio,translations,website_url:link===safeProfileUrl(person.link)?null:link,photo_data:row?.photo_data??null,updated_at:new Date().toISOString()};
   const file=f('photo').files[0],mode=f('photo_mode').value;busy(true);say('Saving public profile…');
   try{
    if(mode==='none')data.photo_data='';else if(mode==='original')data.photo_data=null;else if(file)data.photo_data=await readDataUrl(await compressTeacherPhotoV116(file,{maxEdge:640,maxBytes:170000}));
@@ -97,7 +98,7 @@ export function bindPublicTeacherEditor(root=document){
   }catch(error){say('Could not save: '+error.message,true);}finally{busy(false);}
  });
  panel.querySelector('[data-public-edit-reset]').addEventListener('click',async()=>{
-  if(!current||!window.confirm('Restore the original published archive profile? This removes only the public overrides.'))return;
+  if(!current||current.name.startsWith("registered:")||!window.confirm('Restore the original published archive profile? This removes only the public overrides.'))return;
   busy(true);try{const {error}=await supabase.from(publicTeacherTable).delete().eq('profile_key',current.name);if(error)throw error;await loadPublicTeacherEdits(supabase);await populate();say('Original archive profile restored.');}catch(error){say(error.message,true);}finally{busy(false);}
  });
 }

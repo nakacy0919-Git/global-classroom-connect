@@ -1,4 +1,4 @@
-import {registeredTeacherEditor} from './RegisteredTeacherEditor.js';
+import {registeredTeacherDirectory} from './RegisteredTeacherEditor.js';
 import {publicTeacherEditorMarkup} from './PublicTeacherEditor.js';
 import '../../styles/teacherNetworkV116.css';
 import {
@@ -86,7 +86,7 @@ export async function TeachersPage() {
       teachers,
       schools,
     ] = await Promise.all([
-      getTeachers(),
+      getTeachers({includeInactive:true}),
       getSchools(),
     ]);
 
@@ -118,7 +118,7 @@ export async function TeachersPage() {
     const facilitatorCount =
       teachers.filter(
         (teacher) =>
-          teacher.can_facilitate
+          teacher.is_active && teacher.can_facilitate
       ).length;
 
 
@@ -127,7 +127,7 @@ export async function TeachersPage() {
         teachers
           .map(
             (teacher) =>
-              teacher.school_id
+              teacher.is_active ? teacher.school_id : null
           )
           .filter(Boolean)
       );
@@ -138,15 +138,14 @@ export async function TeachersPage() {
         teachers
           .map(
             (teacher) =>
-              teacher.schools
-                ?.country_code
+              teacher.is_active ? teacher.schools?.country_code : null
           )
           .filter(Boolean)
       );
 
 
     return `
-      <section class="panel">
+      <section class="panel gcc-teacher-directory-panel">
 
         <div class="section-head">
 
@@ -184,7 +183,7 @@ export async function TeachersPage() {
 
           <div class="teacher-stat">
             <strong>
-              ${teachers.length}
+              ${teachers.filter(t=>t.is_active).length}
             </strong>
             <span>
               Teachers
@@ -217,18 +216,6 @@ export async function TeachersPage() {
               Countries
             </span>
           </div>
-
-        </div>
-
-
-        <div class="teacher-toolbar">
-
-          <input
-            id="teacher-search"
-            class="input teacher-search"
-            type="search"
-            placeholder="Search teacher, school, country..."
-          />
 
         </div>
 
@@ -507,209 +494,7 @@ export async function TeachersPage() {
         </section>
 
 
-        ${
-          teachersWithPhotos.length === 0
-            ? `
-              <div class="empty-state">
-
-                <h3>
-                  No teachers yet
-                </h3>
-
-                <p class="muted">
-                  Add the first teacher
-                  to Global Classroom Connect.
-                </p>
-
-              </div>
-            `
-            : `
-              <div
-                id="teacher-grid"
-                class="teacher-grid"
-              >
-
-                ${teachersWithPhotos
-                  .map(
-                    (teacher,index,all) => {
-
-                      const school =
-                        teacher.schools;
-
-                      const flag =
-                        getCountryFlag(
-                          school?.country_code
-                        );
-
-                      const languages =
-                        Array.isArray(
-                          teacher.languages
-                        )
-                          ? teacher.languages
-                              .join(' / ')
-                          : '';
-
-                      const searchText = [
-                        teacher.display_name,
-                        school?.name,
-                        school?.country_name,
-                        languages,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')
-                        .toLowerCase();
-
-
-                      const countryHeading=index===0 || all[index-1].schools?.country_name!==school?.country_name
-                        ? '<h3 class="teacher-country-heading">'+escapeHtml(school?.country_name||'Other countries')+'</h3>' : '';
-                      return `
-                        ${countryHeading}
-                        <article
-                          class="teacher-card"
-                          data-teacher-search="${escapeHtml(
-                            searchText
-                          )}"
-                        >
-
-                          <div class="teacher-photo-area">
-
-                            ${
-                              teacher.photoUrl
-                                ? `
-                                  <img
-                                    src="${teacher.photoUrl}"
-                                    alt="${escapeHtml(
-                                      teacher.display_name
-                                    )}"
-                                    class="teacher-photo"
-                                  />
-                                `
-                                : `
-                                  <div
-                                    class="teacher-photo teacher-photo-fallback"
-                                  >
-                                    ${escapeHtml(
-                                      getInitials(
-                                        teacher.display_name
-                                      )
-                                    )}
-                                  </div>
-                                `
-                            }
-
-                          </div>
-
-
-                          <div class="teacher-card-body">
-
-                            <div class="teacher-card-tags">
-
-                              <span class="tag">
-                                ${flag}
-                                ${escapeHtml(
-                                  school?.country_name ||
-                                  ''
-                                )}
-                              </span>
-
-                              ${
-                                teacher.is_main_coordinator
-                                  ? `
-                                    <span
-                                      class="teacher-role-badge"
-                                    >
-                                      Coordinator
-                                    </span>
-                                  `
-                                  : ''
-                              }
-
-                            </div>
-
-
-                            <h3>
-                              ${escapeHtml(
-                                teacher.display_name
-                              )}
-                            </h3>
-
-
-                              <p class="muted">${escapeHtml(school?.school_level||'School level not set')}</p>
-                              <p class="teacher-school-name">
-                              ${escapeHtml(
-                                school?.name ||
-                                'No school'
-                              )}
-                            </p>
-
-
-                            ${
-                              teacher.job_title
-                                ? `
-                                  <p class="muted">
-                                    ${escapeHtml(
-                                      teacher.job_title
-                                    )}
-                                  </p>
-                                `
-                                : ''
-                            }
-
-
-                            ${
-                              languages
-                                ? `
-                                  <p class="teacher-languages">
-                                    🌐
-                                    ${escapeHtml(
-                                      languages
-                                    )}
-                                  </p>
-                                `
-                                : ''
-                            }
-
-
-                            ${
-                              teacher.can_facilitate
-                                ? `
-                                  <div
-                                    class="facilitator-badge"
-                                  >
-                                    🎤 Facilitator
-                                  </div>
-                                `
-                                : ''
-                            }
-
-
-                            ${
-                              teacher.bio
-                                ? `
-                                  <p
-                                    class="muted teacher-bio"
-                                  >
-                                    ${escapeHtml(
-                                      teacher.bio
-                                    )}
-                                  </p>
-                                `
-                                : ''
-                            }
-
-                            ${registeredTeacherEditor(teacher)}
-                          </div>
-
-                        </article>
-                      `;
-
-                    }
-                  )
-                  .join('')}
-
-              </div>
-            `
-        }
+        ${registeredTeacherDirectory(teachersWithPhotos,schools)}
 
       </section>
     `;

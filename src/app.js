@@ -1517,68 +1517,6 @@ function bindUiEvents() {
 
 
 
-  const teacherSearch =
-    document.querySelector(
-      '#teacher-search'
-    );
-
-
-
-
-  teacherSearch
-    ?.addEventListener(
-
-      'input',
-
-      () => {
-
-
-        const query =
-          teacherSearch
-            .value
-            .trim()
-            .toLowerCase();
-
-
-
-
-        document
-          .querySelectorAll(
-            '.teacher-card'
-          )
-          .forEach(
-
-            (card) => {
-
-
-              const text =
-                card.dataset
-                  .teacherSearch ||
-                '';
-
-
-
-
-              card.style.display =
-                text.includes(
-                  query
-                )
-
-                  ? ''
-
-                  : 'none';
-
-            }
-
-          );
-
-      }
-
-    );
-
-
-
-
   const addTeacherForm =
     document.querySelector(
       '#add-teacher-form'

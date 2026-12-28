@@ -2,10 +2,9 @@ import { supabase } from './supabase.js';
 import {compressTeacherPhotoV116} from '../lib/teacherWebpV116.js';
 
 
-export async function getTeachers() {
+export async function getTeachers({includeInactive=false}={}) {
 
-  const { data, error } =
-    await supabase
+  let query = supabase
       .from('teachers')
       .select(`
         id,
@@ -22,6 +21,8 @@ export async function getTeachers() {
         facebook_url,
         other_social_url,
         photo_path,
+        is_active,
+        ${includeInactive ? "gcc_public_profile_key," : ""}
         school_id,
         schools (
           id,
@@ -32,8 +33,8 @@ export async function getTeachers() {
           school_level
         )
       `)
-      .eq('is_active', true)
-      .order(
+  if (!includeInactive) query = query.eq('is_active', true);
+  const {data,error} = await query.order(
         'display_name',
         { ascending: true }
       );

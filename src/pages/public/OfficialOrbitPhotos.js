@@ -1,4 +1,5 @@
 // Use only already-published GCC images and the corresponding existing dialogs.
+import {publicTeacherVisible,publicTeacherPresentation} from './OfficialTeacherProfiles.js';
 import {founders,members,students} from './OfficialHomeData.js';
 import {archivePhotos,articles} from './OfficialLegacyContent.js';
 import {albums,localAlbumCover} from './OfficialActivitiesData.js';
@@ -23,5 +24,10 @@ export function officialOrbitPhotos(){
  const activity=[...scenes,...albumPhotos];
  const core=people.slice(0,34),outerPeople=people.slice(34);
  const outer=Array.from({length:30},(_,i)=>i===7||i===22?outerPeople.shift():activity.shift());
- return [...outer.slice(0,15),...core,...outer.slice(15)];
+ return [...outer.slice(0,15),...core,...outer.slice(15)].map((slot,i)=>{
+  if(!slot?.id?.startsWith('teacher|'))return slot;
+  const key=slot.id.slice(8),person=[...founders,...members].find(p=>p.name===key),p=publicTeacherPresentation(person);
+  if(!publicTeacherVisible(key)||!p.image)return scenes[i%scenes.length];
+  return {...slot,name:p.name,src:p.image};
+ });
 }
