@@ -69,3 +69,6 @@
  .gcc264-action .gcc257-primary,.gcc264-action .gcc257-secondary{font-size:.86rem;min-height:44px;padding:8px}
  .gcc264-utilities button{flex:1 1 auto}
 }
+
+/* Role-first session registration */
+.gcc275-role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gcc275-role-options .gcc257-option{display:flex;flex-direction:column;gap:8px;min-width:0}.gcc275-role-options .gcc257-option p{flex:1}.gcc275-role-options .gcc257-primary{width:100%;margin-top:auto}.gcc275-intro{font-weight:700;color:#24475a;margin:12px 0 6px}.gcc275-count-note{font-weight:700}.gcc275-student-form input,.gcc275-student-form select{min-width:0;width:100%}@media(max-width:540px){.gcc275-role-options{grid-template-columns:1fr}}

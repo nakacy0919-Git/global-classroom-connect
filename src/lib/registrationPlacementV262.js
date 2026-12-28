@@ -3,6 +3,7 @@ const norm=v=>String(v||'').trim().toLocaleLowerCase();
 export const contactStudentV262=m=>(m.students||[]).filter(st=>norm(st.name)===norm(m.teacher));
 export function contactRoleV262(m){
  if(m.is_host)return 'with_students';
+ if(m.registration_role==='student')return 'contact_only';
  if(m.participation_mode==='students_only')return contactStudentV262(m).length===1?'student':'contact_only';
  return m.participation_mode==='facilitator_only'?'facilitator_only':'with_students';
 }

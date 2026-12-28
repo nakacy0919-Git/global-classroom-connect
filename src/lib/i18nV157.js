@@ -4,6 +4,33 @@ import {SESSION_ACCESS_TRANSLATIONS_V269} from './sessionAccessTranslationsV269.
 import {EXTRA_LANGUAGE_OPTIONS_V204,SESSION_TRANSLATIONS_V204,JA_SESSION_UI_V204} from './sessionTranslationsV204.js';
 const STORAGE_KEY='gcc-ui-language-v157';
 const pairs=String.raw`
+Student | 生徒
+Are you a teacher or a student? | 先生ですか、それとも生徒ですか？
+Register as a facilitator or register your class. | ファシリテーターやクラスとして参加登録します。
+Register yourself with your school and supervising teacher. No account required. | 学校と担当の先生を入力して、自分で参加登録します。アカウントは不要です。
+If your teacher has already registered your name for this session, you do not need to register again. | 先生がすでにあなたの名前を登録している場合、再登録は不要です。
+Register another participant or class | 別の参加者・クラスを登録
+Do not register the same student twice. | 同じ生徒を重複登録しないでください。
+Teacher registration | 先生の参加登録
+Student registration | 生徒の参加登録
+Edit student registration | 生徒の参加登録を編集
+Choose how to register your school or class. | 学校・クラスの登録方法を選んでください。
+Reuse your school details and previous student lists. Add names after host approval. | 学校情報や以前の生徒名簿を利用できます。承認後に名前を登録できます。
+Enter your school, participation type and students now, without signing up. | アカウントを作らずに学校、参加方法、生徒名簿を登録します。
+Register yourself for this session · No account needed | このセッションに自分で登録 · アカウント不要
+If your teacher has already registered your name, do not register again. | 先生がすでにあなたを登録している場合、再登録は不要です。
+School name * | 学校名 *
+Supervising teacher * | 担当の先生 *
+Student display name * | 生徒の表示名 *
+Grade / year * | 学年 *
+Grade / year | 学年
+Supervising teacher | 担当の先生
+Use the name your school has approved for the room chart. No email address or account is needed. | ルーム表に表示する学校で許可された名前を入力してください。メールアドレスやアカウントは不要です。
+Teacher name * | 先生の名前 *
+Facilitator + students | ファシリテーター＋生徒
+Students only (teacher is registration contact) | 生徒のみ（先生は登録担当）
+Number of students (0 if undecided) | 参加する生徒数（未定なら0）
+Enter one name per row. You can leave names blank and add them later. | 1行に1人の名前を入力してください。未入力の名前は後から追加できます。
 Teacher Home | 先生のホーム
 YOUR TEACHER SPACE | 先生のワークスペース
 Your next global exchange starts here. | 次の国際交流を、ここから始めましょう。

@@ -28,3 +28,11 @@ export function localDateV257(date,zone=Intl.DateTimeFormat().resolvedOptions().
  return new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:zone}).format(new Date(date));
 }
 
+
+/** One student, one seat, no adult facilitator or teacher account. */
+export function studentPayloadV275({teacher,school,country,name,grade,id}){
+ const clean=v=>typeof v==='string'?v.trim():'';
+ teacher=clean(teacher);school=clean(school);country=clean(country).toUpperCase();name=clean(name);grade=clean(grade);
+ if(!teacher||teacher.length>120||!school||school.length>160||!/^[A-Z]{2}$/.test(country)||!name||name.length>100||!grade||grade.length>30)throw Error('Enter your school, country, supervising teacher, student name and grade.');
+ return {registration_role:'student',teacher,school,country,email:'',...guestPayloadV257('students_only',1,[{...(id?{id}:{}),name,grade}],[])};
+}

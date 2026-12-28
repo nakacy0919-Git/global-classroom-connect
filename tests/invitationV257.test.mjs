@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {invitationHashV257,invitationParamsV257,privateGuestHashV257,guestTokenV257,guestPayloadV257} from '../src/lib/invitationV257.js';
+import {invitationHashV257,invitationParamsV257,privateGuestHashV257,guestTokenV257,guestPayloadV257,studentPayloadV275} from '../src/lib/invitationV257.js';
 const id='932d3ab7-5942-431f-9c5a-2eb2f2b580f9',code='932d3ab75942',token='a'.repeat(64);
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('public short links use only the session alias; private edit keys stay in the fragment',()=>{
@@ -26,3 +26,11 @@ test('guest access is isolated and host approval gates Zoom and chart; capacity 
  assert.match(read('src/pages/teacher/TeacherOperationsV248.js'),/Import previous student list/);
 });
 
+
+test('student self-registration requires school, teacher, country, personal display name and grade; exactly one seat',()=>{
+ const data={teacher:'Teacher A',school:'School A',country:'jp',name:'Student A',grade:'Grade 10'};
+ assert.deepEqual(studentPayloadV275(data),{registration_role:'student',teacher:'Teacher A',school:'School A',country:'JP',email:'',participation_mode:'students_only',expected:1,students:[{name:'Student A',grade:'Grade 10'}],helpers:[]});
+ for(const field of Object.keys(data))assert.throws(()=>studentPayloadV275({...data,[field]:'  '}));
+ assert.throws(()=>studentPayloadV275({...data,grade:'x'.repeat(31)}));assert.equal(studentPayloadV275({...data,id:'stable'}).students[0].id,'stable');
+ const page=read('src/pages/public/InvitationPageV257.js');assert.match(page,/roleCard\('Teacher'/);assert.match(page,/roleCard\('Student'/);assert.match(page,/studentPayloadV275/);
+});
