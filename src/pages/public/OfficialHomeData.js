@@ -55,12 +55,12 @@ export const members = [
 ];
 // Summary keys are localized. The full original stories are stored in OfficialLegacyContent.js.
 export const students = [
-  {name:'Chiharu Nanba', school:'Waseda University', photo:wix('41dce3e32c1148feb5c7580bc349e0ab~mv2.png'), summary:'voice1'},
-  {name:'Nayuta Goka', school:'The University of Nagano', photo:wix('2098340837db40c683184bcf77101154~mv2.png'), summary:'voice2'},
-  {name:'Anna Tanaka', school:'Nagoya University', photo:wix('08ac0d3a6500414d909fb2596352c9df~mv2.jpg'), summary:'voice3'},
-  {name:'JJ Kuo', school:'Taiwan', photo:wix('5cc1ba8b2b3d47758f5f4ac351674bb1~mv2.png'), summary:'voice4'},
-  {name:'Kihiro Takahashi', school:'Langara College, Canada', photo:wix('1d67438120d34212925a3c4e88191b72~mv2.jpg'), summary:'voice5'},
-  {name:'Kayla', school:'Taiwan', photo:wix('3c028ef575e74439a793df545a451b6b~mv2.png'), summary:'voice6'},
+  {name:'Chiharu Nanba', country:'JP', school:'Waseda University', photo:wix('41dce3e32c1148feb5c7580bc349e0ab~mv2.png'), summary:'voice1'},
+  {name:'Nayuta Goka', country:'JP', school:'The University of Nagano', photo:wix('2098340837db40c683184bcf77101154~mv2.png'), summary:'voice2'},
+  {name:'Anna Tanaka', country:'JP', school:'Nagoya University', photo:wix('08ac0d3a6500414d909fb2596352c9df~mv2.jpg'), summary:'voice3'},
+  {name:'JJ Kuo', country:'TW', school:'Taiwan', photo:wix('5cc1ba8b2b3d47758f5f4ac351674bb1~mv2.png'), summary:'voice4'},
+  {name:'Kihiro Takahashi', country:'CA', school:'Langara College, Canada', photo:wix('1d67438120d34212925a3c4e88191b72~mv2.jpg'), summary:'voice5'},
+  {name:'Kayla', country:'TW', school:'Taiwan', photo:wix('3c028ef575e74439a793df545a451b6b~mv2.png'), summary:'voice6'},
 ];
 // IDs and source titles match the YouTube players embedded in the original home, About and Voice pages.
 export const videos = [

@@ -2,9 +2,10 @@ import {publicTeacherPresentation,publicTeacherSummaryLabel,visiblePublicTeacher
 import {consentedTeacherDetails} from './OfficialConsentedEducators.js';
 import {founders,members,students,media,facebook} from './OfficialHomeData.js';
 import {teacherDetails,voiceDetails,articles,archivePhotos,communityPost,legacyResource} from './OfficialLegacyContent.js';
-import {t,countryName,locales,languageFlag} from './OfficialHomeLocales.js';
+import {t,locales,languageFlag} from './OfficialHomeLocales.js';
 import {community,storySummaries} from './OfficialCommunityLocales.js';
 import {voiceAuthor,voiceHeading} from './OfficialVoiceProfile.js';
+import {profileCountryMarkup,publicCountryCode} from '../../lib/publicProfileCountries.js';
 const e=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words={
  read:['Read more','詳しく読む','자세히 읽기','Đọc thêm','Baca selengkapnya','Leer más','Leia mais','阅读更多'],
@@ -50,18 +51,18 @@ export function archiveSections(locale){
 }
 export const detailDialog=()=>'<dialog class="gc-detail-dialog" aria-labelledby="gc-detail-title" aria-modal="true"><div data-gc-dialog-frame></div></dialog>';
 function aboutPeople(people,l){
- return '<div class="gc-about-people">'+people.map(person=>{const p=publicTeacherPresentation(person,l);return button('teacher|'+person.name,'<div class="gc-about-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(n=>n[0]).join(''))+'</span>'+(p.image?img(p.image,p.name):p.photoPath?'<img data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><strong>'+e(p.name)+'</strong><small>'+e(countryName(l,p.country))+'</small>','gc-about-person');}).join('')+'</div>';
+ return '<div class="gc-about-people">'+people.map(person=>{const p=publicTeacherPresentation(person,l);return button('teacher|'+person.name,'<div class="gc-about-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(n=>n[0]).join(''))+'</span>'+(p.image?img(p.image,p.name):p.photoPath?'<img data-gc-portrait="'+e(p.name)+'" alt="" hidden>':'')+'</div><strong>'+e(p.name)+'</strong><small>'+profileCountryMarkup(p.country,l)+'</small>','gc-about-person');}).join('')+'</div>';
 }
 function languageSelect(selected,d){
  return '<div class="gc-dialog-languages gc-dialog-select"><label><span aria-hidden="true">🌐</span><select data-gc-detail-lang-select aria-label="Language">'+locales.map(([code,name])=>'<option value="'+e(code)+'" '+(selected===code?'selected':'')+'>'+e(languageFlag(code)+' '+name+(d&&(code===d.originalLang||(code==='zh-TW'&&d.originalLang==='zh-Hant'))?' · '+t(code,'original') :''))+'</option>').join('')+'</select></label></div>';
 }
 function content(id,locale,lang){
  const [kind,key]=id.split('|'), preferred=locale==='ja'?'ja':'en';
- let title='',subtitle='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student'||kind==='teacher')?locale:preferred),extra='',selector='',aboutLayout=false;
+ let title='',subtitle='',subtitleMarkup='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student'||kind==='teacher')?locale:preferred),extra='',selector='',aboutLayout=false;
  if(kind==='teacher'){
    const person=visiblePublicTeacher(key);if(!person)return;
    const p=publicTeacherPresentation(person,selected);
-   title=p.name;subtitle=t(selected,p.role)+' · '+countryName(selected,p.country);photo=p.image;
+   title=p.name;subtitleMarkup='<span>'+e(t(selected,p.role))+'</span><span aria-hidden="true">·</span>'+profileCountryMarkup(p.country,selected);photo=p.image;
    selector=languageSelect(selected,{originalLang:'en'});
    body=(p.qualification?'<p class="gc-dialog-qualification">'+e(p.qualification)+'</p>':'')+
      (p.summary?'<h3>'+e(publicTeacherSummaryLabel(selected))+'</h3>':'')+
@@ -101,12 +102,13 @@ function content(id,locale,lang){
  if(!title)return;
  if(kind==='student'){
    const [school,...details]=subtitle.split(' · ');
-   const author=voiceAuthor({name:key,school,detail:details.join(' · '),photoHtml:img(photo,key)});
+   const student=students.find(x=>x.name===key);
+   const author=voiceAuthor({name:key,school:publicCountryCode(school)===student.country?'':school,detail:details.join(' · '),country:student.country,locale:selected,photoHtml:img(photo,key)});
    const heading=voiceHeading({id:'gc-detail-title',title,locale:selected,closeHtml:'<button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button>'});
    return heading+'<div class="gc-voice-article">'+author+selector+'<div class="gc-dialog-text gc-voice-story" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+e(selected)+'">'+body+'</div></div>';
  }
  const languages=selector||(available.length?'<div class="gc-dialog-languages" role="group" aria-label="Language">'+available.map(([k,l])=>'<button type="button" data-gc-detail-lang="'+k+'" aria-pressed="'+(selected===k)+'">'+l+'</button>').join('')+'</div>':'');
- return '<div class="gc-dialog-head"><div><h2 id="gc-detail-title">'+e(title)+'</h2>'+(subtitle?'<p>'+e(subtitle)+'</p>':'')+'</div><button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button></div>'+languages+'<div class="gc-dialog-body '+(aboutLayout?'gc-about-dialog-body':body?(kind==='sessions'?'gc-dialog-viewer':''):'gc-dialog-image-only')+'">'+(photo?'<div class="gc-dialog-photo '+(kind==='student'||kind==='teacher'?'gc-detail-portrait':'')+'">'+img(photo,title)+'</div>':'')+(body?'<div class="gc-dialog-text" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+(selected==='original'?'zh-Hant':e(selected))+'">'+body+extra+'</div>':'')+'</div>';
+ return '<div class="gc-dialog-head"><div><h2 id="gc-detail-title">'+e(title)+'</h2>'+(subtitleMarkup?'<p class="gc-profile-subtitle">'+subtitleMarkup+'</p>':subtitle?'<p>'+e(subtitle)+'</p>':'')+'</div><button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button></div>'+languages+'<div class="gc-dialog-body '+(aboutLayout?'gc-about-dialog-body':body?(kind==='sessions'?'gc-dialog-viewer':''):'gc-dialog-image-only')+'">'+(photo?'<div class="gc-dialog-photo '+(kind==='student'||kind==='teacher'?'gc-detail-portrait':'')+'">'+img(photo,title)+'</div>':'')+(body?'<div class="gc-dialog-text" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+(selected==='original'?'zh-Hant':e(selected))+'">'+body+extra+'</div>':'')+'</div>';
 }
 export function bindArchiveDialogs(root,locale){
  const dialog=root.querySelector('dialog[aria-labelledby=gc-detail-title]');if(!dialog)return;

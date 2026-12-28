@@ -1,3 +1,4 @@
+import {profileCountryMarkup,publicCountryCode} from '../../lib/publicProfileCountries.js';
 import {loadPublicTeacherEdits,publicTeacherPresentation,visiblePublicFounders,visiblePublicMembers} from './OfficialTeacherProfiles.js';
 import {supabase} from '../../services/supabase.js';
 import '../../styles/officialHome.css';
@@ -8,7 +9,7 @@ import facilitatorArt from '../../assets/landing-v118/facilitator-host.webp';
 import practiceArt from '../../assets/landing-v118/practice-english.avif';
 import {getGccLanguage,setGccLanguage} from '../../lib/i18nV157.js';
 import {instagram,youtube,facebook,media,founders,members,students,videos,instagramReels} from './OfficialHomeData.js';
-import {locales,t,countryName,languageFlag,getOfficialLanguage,setOfficialLanguage} from './OfficialHomeLocales.js';
+import {locales,t,languageFlag,getOfficialLanguage,setOfficialLanguage} from './OfficialHomeLocales.js';
 import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialStudentVoices.js';
 import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
@@ -20,7 +21,6 @@ const esc=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const e=esc;
 const communityFlagFiles=import.meta.glob('../../assets/world-flags-v131/*.svg',{eager:true,query:'?url',import:'default'});
 const communityFlag=code=>communityFlagFiles['../../assets/world-flags-v131/'+code.toLowerCase()+'.svg'];
-const flags=code=>String.fromCodePoint(...code.split('').map(c=>127397+c.charCodeAt(0)));
 const icons={
   arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-6 6-6 12 0 18M12 3c6 6 6 12 0 18"/>',
@@ -65,11 +65,11 @@ function videoList(locale){
 }
 function personCard(person,locale,founder=false){
  const p=publicTeacherPresentation(person,locale);
- const role=tr(locale,p.role),country=e(countryName(locale,p.country));
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(person.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+('<img class="gc-portrait-image" data-gc-portrait="'+e(person.name)+'" alt="'+e(p.name)+'" '+(p.image?'src="'+e(p.image)+'" loading="lazy"':'hidden')+'>')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3 data-gc-teacher-name>'+e(p.name)+'</h3><p class="gc-country">'+flags(p.country)+' '+country+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
+ const role=tr(locale,p.role);
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(person.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+('<img class="gc-portrait-image" data-gc-portrait="'+e(person.name)+'" alt="'+e(p.name)+'" '+(p.image?'src="'+e(p.image)+'" loading="lazy"':'hidden')+'>')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3 data-gc-teacher-name>'+e(p.name)+'</h3><p class="gc-country">'+profileCountryMarkup(p.country,locale)+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
 }
 function studentCard(s,locale){
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-school">'+e(s.school)+'</p><p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(s.country,locale)+'</p>'+(publicCountryCode(s.school)===s.country?'':'<p class="gc-student-school">'+e(s.school)+'</p>')+'<p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
 }
 function orbitPhotos(locale){
  return '<div class="gc-orbit-layer">'+orbitSlots(officialOrbitPhotos()).map(p=>{

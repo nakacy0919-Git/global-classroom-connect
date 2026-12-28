@@ -841,3 +841,17 @@ body:has(.gc-official)::before{display:none}
  .gc-official .gc-community-tile-members{font-size:.54rem}
  .gc-official .gc-community-tile-members::before{content:none}
 }
+
+/* Profile flags use local SVGs, never platform-dependent flag emoji. */
+.gc-flag-country{display:inline-flex;align-items:center;gap:7px;max-width:100%;vertical-align:middle;line-height:1.3}
+.gc-flag-country>span{min-width:0;overflow-wrap:anywhere}
+.gc-profile-flag{display:block;flex:0 0 auto;width:26px;height:19px;object-fit:contain;object-position:center;filter:drop-shadow(0 1px 1px rgba(21,55,72,.25));border-radius:2px}
+.gc-official .gc-country{font-size:.8rem;color:#49677a;font-weight:650;margin-top:8px}
+.gc-official .gc-student-content>p.gc-student-country{font-size:.8rem;color:#49677a;font-weight:650;margin:5px 0;line-height:1.4}
+.gc-official .gc-profile-subtitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gc-official .gc-profile-subtitle .gc-profile-flag,.gc-official .gc-voice-location .gc-profile-flag{width:32px;height:23px}
+.gc-official .gc-voice-location{font-weight:650}
+.gc-official .gc-about-person .gc-flag-country{justify-content:center}
+.gcc-directory-card small .gc-flag-country{min-width:0;max-width:100%}
+.gcc-directory-card small .gc-flag-country>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcc-directory-card .gc-profile-flag{width:23px;height:16px}

@@ -1,3 +1,4 @@
+import {profileCountryMarkup} from '../../lib/publicProfileCountries.js';
 import {updateTeacher,uploadTeacherPhoto,getTeacherPhotoUrl} from '../../services/teacherService.js';
 import {supabase} from '../../services/supabase.js';
 import {compressTeacherPhotoV116} from '../../lib/teacherWebpV116.js';
@@ -7,7 +8,6 @@ import {publicTeachers,publicTeacherEdit,publicTeacherPresentation,safeProfileUr
 import '../../styles/registeredTeacherDirectory.css';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🌐';
 const links=[['website_url','Website'],['instagram_url','Instagram'],['facebook_url','Facebook'],['other_social_url','Other website']];
 const filters={search:'',country:'',state:'active',scroll:0};
 let records=[],schoolRecords=[];
@@ -18,7 +18,7 @@ export function registeredTeacherDirectory(teachers,schools){
  records=teachers;schoolRecords=schools;
  const countries=[...new Map(teachers.map(t=>[t.schools?.country_code,t.schools?.country_name]).filter(([c,n])=>c&&n))].sort((a,b)=>a[1].localeCompare(b[1]));
  return `<section class="gcc-directory" data-teacher-directory>
- <div class="gcc-directory-toolbar"><input type="search" id="teacher-search" placeholder="Search name, school, country…" aria-label="Search teachers"><select data-directory-country aria-label="Filter country"><option value="">All countries</option>${countries.map(([c,n])=>'<option value="'+e(c)+'">'+flag(c)+' '+e(n)+'</option>').join('')}</select><select data-directory-state aria-label="Registration status"><option value="active">Active teachers</option><option value="published">Published on website</option><option value="archived">Archived / deleted</option><option value="all">All registrations</option></select><span data-directory-count role="status"></span></div>
+ <div class="gcc-directory-toolbar"><input type="search" id="teacher-search" placeholder="Search name, school, country…" aria-label="Search teachers"><select data-directory-country aria-label="Filter country"><option value="">All countries</option>${countries.map(([c,n])=>'<option value="'+e(c)+'">'+e(n)+'</option>').join('')}</select><select data-directory-state aria-label="Registration status"><option value="active">Active teachers</option><option value="published">Published on website</option><option value="archived">Archived / deleted</option><option value="all">All registrations</option></select><span data-directory-count role="status"></span></div>
  <div class="gcc-directory-grid" data-directory-grid></div>
  <dialog class="gcc-directory-dialog" data-teacher-dialog aria-labelledby="gcc-directory-title"><form data-registered-teacher-edit novalidate>
  <header><div><h2 id="gcc-directory-title"></h2><span data-directory-subtitle></span></div><button type="button" data-directory-close aria-label="Close">×</button></header>
@@ -51,7 +51,7 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
   const query=search.value.trim().toLowerCase();
   const shown=records.filter(t=>(state.value==='all'||(state.value==='archived'?!t.is_active:state.value==='published'?t.is_active&&isPublished(t):t.is_active))&&(!country.value||country.value===t.schools?.country_code)&&[t.display_name,t.schools?.name,t.schools?.country_name].join(' ').toLowerCase().includes(query));
   panel.querySelector('[data-directory-count]').textContent=shown.length+' / '+records.length+' teachers';
-  grid.innerHTML=shown.length?shown.map(t=>`<button type="button" class="gcc-directory-card" data-directory-id="${e(t.id)}" aria-haspopup="dialog"><span class="gcc-directory-avatar"><span>${e(initials(t.display_name))}</span>${t.photoUrl?'<img src="'+e(t.photoUrl)+'" alt="" loading="lazy">':''}</span><span class="gcc-directory-card-text"><strong>${e(t.display_name)}</strong><small>${flag(t.schools?.country_code)} ${e(t.schools?.country_name||'No country')}</small>${!t.is_active?'<small class="gcc-directory-archived">Archived</small>':publicationReady&&isPublished(t)?(missingPublicPhoto(t)?'<small class="gcc-directory-photo-missing">● Published · no photo</small>':'<small class="gcc-directory-published">● Published</small>'):''}</span><span aria-hidden="true" class="gcc-directory-chevron">›</span></button>`).join(''):'<p class="muted">No teachers match these filters.</p>';
+  grid.innerHTML=shown.length?shown.map(t=>`<button type="button" class="gcc-directory-card" data-directory-id="${e(t.id)}" aria-haspopup="dialog"><span class="gcc-directory-avatar"><span>${e(initials(t.display_name))}</span>${t.photoUrl?'<img src="'+e(t.photoUrl)+'" alt="" loading="lazy">':''}</span><span class="gcc-directory-card-text"><strong>${e(t.display_name)}</strong><small>${profileCountryMarkup(t.schools?.country_name||'No country','en',t.schools?.country_code)}</small>${!t.is_active?'<small class="gcc-directory-archived">Archived</small>':publicationReady&&isPublished(t)?(missingPublicPhoto(t)?'<small class="gcc-directory-photo-missing">● Published · no photo</small>':'<small class="gcc-directory-published">● Published</small>'):''}</span><span aria-hidden="true" class="gcc-directory-chevron">›</span></button>`).join(''):'<p class="muted">No teachers match these filters.</p>';
  };
  [search,country,state].forEach(el=>el.addEventListener(el===search?'input':'change',()=>{filters.scroll=0;render();grid.scrollTop=0;}));
  grid.addEventListener('scroll',()=>{filters.scroll=grid.scrollTop;});
@@ -108,7 +108,7 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
  }
  function open(t){
   current=t;source=null;photoRemoved=false;photoChanged=false;photoVersion++;form.reset();say('');
-  q('h2').textContent=t.display_name;q('[data-directory-subtitle]').textContent=[t.schools?.country_name,t.schools?.name].filter(Boolean).join(' · ');
+  q('h2').textContent=t.display_name;q('[data-directory-subtitle]').innerHTML=profileCountryMarkup(t.schools?.country_name||'','en',t.schools?.country_code)+(t.schools?.name?' · '+e(t.schools.name):'');
   for(const k of ['display_name','job_title','bio',...links.map(x=>x[0])])f(k).value=t[k]||'';
   f('display_name').required=true;f('languages').value=(t.languages||[]).join(', ');f('can_facilitate').checked=!!t.can_facilitate;f('is_main_coordinator').checked=!!t.is_main_coordinator;
   f('school_id').innerHTML='<option value="">No school</option>'+schoolRecords.map(s=>'<option value="'+e(s.id)+'">'+e(s.name)+' · '+e(s.country_name)+'</option>').join('');f('school_id').value=t.school_id||'';
