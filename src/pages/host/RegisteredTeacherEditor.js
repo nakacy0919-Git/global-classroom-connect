@@ -116,7 +116,13 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
   const key=t.gcc_public_profile_key,matching=publicTeachers.filter(p=>p.country===t.schools?.country_code).sort((a,b)=>Number(b.name.toLowerCase()===t.display_name.toLowerCase())-Number(a.name.toLowerCase()===t.display_name.toLowerCase()));
   f('archive_key').innerHTML='<option value="">Create a new regular educator</option>'+matching.map(p=>'<option value="'+e(p.name)+'">Link existing: '+e(p.name)+'</option>').join('');
   q('[data-archive-selection]').hidden=!!key;
-  loadPublicFields(linkedPerson());showPublication();
+  // Suggest an archive link only for one exact name-and-country match.
+  // The publish confirmation still requires the administrator to verify the identity.
+  const normalizedName=value=>String(value||'').normalize('NFKC').trim().toLowerCase();
+  const exact=matching.filter(p=>normalizedName(p.name)===normalizedName(t.display_name));
+  const suggested=!key&&exact.length===1?exact[0]:null;
+  if(suggested)f('archive_key').value=suggested.name;
+  loadPublicFields(linkedPerson()||suggested);showPublication();
   q('[data-directory-delete]').textContent=t.is_active?'Delete teacher':'Restore teacher';tab('profile');dialog.showModal();
  }
  grid.addEventListener('click',ev=>{const card=ev.target.closest('[data-directory-id]');if(card){const t=records.find(x=>x.id===card.dataset.directoryId);if(t)open(t);}});

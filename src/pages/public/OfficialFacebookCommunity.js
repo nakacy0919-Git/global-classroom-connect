@@ -4,9 +4,12 @@ import {countryInsightsCopy} from './OfficialFacebookCountryLocales.js';
 // Manually confirmed Facebook group total. Update both fields together only
 // when the administrator supplies a new count; never advance the date automatically.
 export const facebookCommunitySnapshot = Object.freeze({
-  members: 7777,
-  confirmedOn: '2026-12-27',
+  members: 7790,
+  confirmedOn: '2026-12-29',
 });
+
+// Country counts are a separate dated report; keep the original denominator until fresh insights arrive.
+export const facebookCountrySnapshot = Object.freeze({members:7777,confirmedOn:'2026-12-27'});
 
 const labels = {
   en: ['Facebook Community Members', 'As of {date}'],
@@ -44,9 +47,9 @@ export function facebookCommunityCopy(locale = 'en', snapshot = facebookCommunit
   return { label, count: countFormat.format(snapshot.members), date: asOf.replace('{date}',date), confirmedOn:snapshot.confirmedOn };
 }
 
-export const unlistedMembers = facebookCommunitySnapshot.members - listedMembers;
+export const unlistedMembers = facebookCountrySnapshot.members - listedMembers;
 export function communityShare(count, locale='en') {
-  return new Intl.NumberFormat(locale, {style:'percent', minimumFractionDigits:2, maximumFractionDigits:2}).format(count/facebookCommunitySnapshot.members);
+  return new Intl.NumberFormat(locale, {style:'percent', minimumFractionDigits:2, maximumFractionDigits:2}).format(count/facebookCountrySnapshot.members);
 }
 
 const insights = locale => countryInsightsCopy[locale] || countryInsightsCopy.en;
@@ -84,7 +87,7 @@ export function facebookCommunityCard(locale, href, iconSrc, flagAsset) {
 }
 
 export function facebookCommunityDialog(locale, href, flagAsset) {
-  const copy = facebookCommunityCopy(locale);
+  const copy = facebookCommunityCopy(locale, facebookCountrySnapshot);
   const [regions, view, title, members, share, search, other, note, visit, close, empty] = insights(locale);
   const tile = (code,count) => {
     const name=regionName(locale,code);

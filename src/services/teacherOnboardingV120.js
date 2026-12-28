@@ -21,6 +21,7 @@ export const signupOverviewV134=()=>rpc('gcc_v134_signup_overview');
 export const reviewApplicationV120=(id,decision,grantHost,schoolId=null)=>rpc('gcc_v120_review_application',{
  p_id:id,p_decision:decision,p_grant_host:grantHost,p_existing_school_id:schoolId
 });
+export const deleteApplicationV274=id=>rpc('gcc_v274_delete_teacher_application',{p_id:id});
 export async function uploadApplicationPhotoV120(teacherId,file){
  const processed=await compressTeacherPhotoV116(file,{maxEdge:512,maxBytes:250000});
  const path=webpPhotoPathV116(teacherId,processed.type);

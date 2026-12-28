@@ -1,6 +1,6 @@
 import '../../styles/teacherJoinV120.css';
 import '../../styles/teacherApprovalStatusV134.css';
-import {pendingApprovalsV120,signupOverviewV134,reviewApplicationV120,previewApplicationPhotoV120} from '../../services/teacherOnboardingV120.js';
+import {pendingApprovalsV120,signupOverviewV134,reviewApplicationV120,deleteApplicationV274,previewApplicationPhotoV120} from '../../services/teacherOnboardingV120.js';
 import {supabase} from '../../services/supabase.js';
 import {newestApplicationsV250,rejectionDraftV250,rejectionReasonsV250,validSchoolWebsiteV250} from '../../lib/teacherReviewV250.js';
 import '../../styles/teacherReviewV250.css';
@@ -30,7 +30,7 @@ export function TeacherApprovalsV120(){return `<main class="gcc120-page gcc120-a
   <div id="gcc153-host-school-list" class="gcc120-review-list">Loading requests…</div>
  </details>
  </section></main>`;}
-export function bindTeacherApprovalsV120({pending=pendingApprovalsV120,overview=signupOverviewV134,review=reviewApplicationV120,previewPhoto=previewApplicationPhotoV120,client=supabase}={}){
+export function bindTeacherApprovalsV120({pending=pendingApprovalsV120,overview=signupOverviewV134,review=reviewApplicationV120,removeApplication=deleteApplicationV274,previewPhoto=previewApplicationPhotoV120,client=supabase}={}){
  const root=document.querySelector('.gcc120-admin');if(!root)return;
  const message=root.querySelector('#gcc120-review-msg'),list=root.querySelector('#gcc120-review-list');
  const accountsBox=root.querySelector('#gcc134-accounts'),countBox=root.querySelector('#gcc134-counts');
@@ -123,7 +123,16 @@ export function bindTeacherApprovalsV120({pending=pendingApprovalsV120,overview=
       btn.disabled=true;reviewBusy=true;try{await review(a.id,decision,grantHost,school);if(rejectMail)showMail(rejectMail);notify(decision==='approved'?a.name+': approved. Approval confirmation email queued.':a.name+': rejected. Review and send the prepared email manually.');}
       catch(e){notify(e.message||'Review failed.',true);btn.disabled=false;return;}
       finally{reviewBusy=false;}await refresh();
-     });actions.append(btn);}card.append(actions);list.append(card);
+     });actions.append(btn);}
+    const remove=el('button','gcc120-secondary gcc274-delete','Delete application');remove.type='button';
+    remove.addEventListener('click',async()=>{
+     if(reviewBusy||loading)return;
+     if(!confirm(`Permanently delete the teacher application for ${a.name}? This cannot be undone. No rejection email will be prepared or sent. The account and student records will not be deleted.`))return;
+     reviewBusy=true;actions.querySelectorAll('button').forEach(button=>button.disabled=true);
+     try{await removeApplication(a.id);notify(a.name+': application permanently deleted.');lastQueueKey=null;lastAccountKey=null;}
+     catch(e){notify(e.message||'Could not delete application.',true);actions.querySelectorAll('button').forEach(button=>button.disabled=false);}
+     finally{reviewBusy=false;}await refresh();
+    });actions.append(remove);card.append(actions);list.append(card);
   }
   }catch(e){
    lastCheck.textContent='Unable to refresh registration status.';
