@@ -1,7 +1,8 @@
-import {updateTeacher,uploadTeacherPhoto} from '../../services/teacherService.js';
+import {updateTeacher,uploadTeacherPhoto,getTeacherPhotoUrl} from '../../services/teacherService.js';
 import {supabase} from '../../services/supabase.js';
 import {compressTeacherPhotoV116} from '../../lib/teacherWebpV116.js';
 import {cropRectangle} from '../../lib/teacherPhotoCrop.js';
+import {defaultPublicationPhotoMode,registeredPhotoMime} from '../../lib/teacherPublicationPhoto.js';
 import {publicTeachers,publicTeacherEdit,publicTeacherPresentation,safeProfileUrl,loadPublicTeacherEdits,publicTeacherVisible} from '../public/OfficialTeacherProfiles.js';
 import '../../styles/registeredTeacherDirectory.css';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,7 +30,8 @@ export function registeredTeacherDirectory(teachers,schools){
  </section>
  <section data-directory-pane="public" hidden class="gcc-directory-publish"><div class="gcc-directory-publish-top"><div><h3>Regular global educators</h3><p data-publication-status></p></div><button type="button" data-publication-unpublish>Unpublish</button></div>
  <p>Review the fields below. Only these details will be shared on the public website. Registered account information is never published by this action.</p><label data-archive-selection>Existing archive profile (optional — select only the same person)<select name="archive_key"><option value="">Create a new regular educator</option></select></label>
- <div class="gcc-directory-field-grid">${label('public_name','Public name','text',120)}${label('public_qualification','Public school / position','text',500)}${label('public_website','Public website','url',2048)}<label>Photo<select name="public_photo"><option value="keep">Keep existing public photo (if any)</option><option value="registered">Use current registered photo / crop</option><option value="none">No public photo</option></select></label></div><label>Public biography<textarea name="public_bio" rows="5" maxlength="12000"></textarea></label><label class="gcc-directory-consent"><input type="checkbox" name="consent"> I confirm the teacher has consented to publication of these details and the selected photo.</label><button type="button" class="primary-button" data-publication-publish>Publish to website</button></section>
+ <div class="gcc-directory-photo-review"><div class="gcc-directory-public-photo"><span data-public-photo-initials></span><img data-public-photo-preview alt="Photo to publish" hidden><canvas data-public-photo-canvas width="300" height="300" hidden></canvas></div><div><label>Photo to publish / 掲載写真<select name="public_photo"><option value="registered">Use registered photo / 登録写真を掲載</option><option value="keep">Keep existing public photo / 現在の公開写真</option><option value="none">No public photo / 写真なし</option></select></label><p data-public-photo-status role="status"></p><button type="button" data-public-photo-edit>Replace or crop registered photo / 写真編集</button></div></div>
+ <div class="gcc-directory-field-grid">${label('public_name','Public name','text',120)}${label('public_qualification','Public school / position','text',500)}${label('public_website','Public website','url',2048)}</div><label>Public biography<textarea name="public_bio" rows="5" maxlength="12000"></textarea></label><label class="gcc-directory-consent"><input type="checkbox" name="consent"> I confirm the teacher has consented to publication of these details and the selected photo.</label><button type="button" class="primary-button" data-publication-publish>Publish to website</button></section>
  </div>
  <footer><button type="button" class="gcc-directory-danger" data-directory-delete>Delete teacher</button><span data-directory-status role="status" aria-live="polite"></span><button type="button" data-directory-close>Cancel</button><button type="submit" class="primary-button" data-directory-save>Save profile</button></footer>
  </form></dialog></section>`;
@@ -39,31 +41,62 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
  const grid=panel.querySelector('[data-directory-grid]'),dialog=panel.querySelector('dialog'),form=dialog.querySelector('form'),f=n=>form.elements.namedItem(n),q=s=>dialog.querySelector(s);
  const search=panel.querySelector('#teacher-search'),country=panel.querySelector('[data-directory-country]'),state=panel.querySelector('[data-directory-state]');
  search.value=filters.search;country.value=filters.country;state.value=filters.state;
- let current=null,source=null,photoRemoved=false,photoChanged=false,photoVersion=0,busy=false,publicationReady=false,activeTab='profile';
- const canvas=q('canvas'),image=q('.gcc-directory-photo-preview img'),empty=q('[data-crop-initials]'),status=q('[data-directory-status]');
+ let current=null,source=null,photoRemoved=false,photoChanged=false,photoVersion=0,busy=false,publicationReady=false,publicationError=false,activeTab='profile',selectedPublicPerson=null,publicPreviewVersion=0;
+ const canvas=q('[data-directory-pane=profile] canvas'),image=q('.gcc-directory-photo-preview img'),empty=q('[data-crop-initials]'),status=q('[data-directory-status]');
  const say=(msg,error=false)=>{status.textContent=msg;status.dataset.error=String(error);};
  const isPublished=t=>!!t.gcc_public_profile_key&&publicTeacherVisible(t.gcc_public_profile_key);
+ const missingPublicPhoto=t=>{const key=t.gcc_public_profile_key,row=publicTeacherEdit(key),person=publicTeachers.find(p=>p.name===key);return row?.photo_data===''||!(row?.photo_data||person?.image||person?.photoPath);};
  const render=()=>{
   filters.search=search.value;filters.country=country.value;filters.state=state.value;
   const query=search.value.trim().toLowerCase();
   const shown=records.filter(t=>(state.value==='all'||(state.value==='archived'?!t.is_active:state.value==='published'?t.is_active&&isPublished(t):t.is_active))&&(!country.value||country.value===t.schools?.country_code)&&[t.display_name,t.schools?.name,t.schools?.country_name].join(' ').toLowerCase().includes(query));
   panel.querySelector('[data-directory-count]').textContent=shown.length+' / '+records.length+' teachers';
-  grid.innerHTML=shown.length?shown.map(t=>`<button type="button" class="gcc-directory-card" data-directory-id="${e(t.id)}" aria-haspopup="dialog"><span class="gcc-directory-avatar"><span>${e(initials(t.display_name))}</span>${t.photoUrl?'<img src="'+e(t.photoUrl)+'" alt="" loading="lazy">':''}</span><span class="gcc-directory-card-text"><strong>${e(t.display_name)}</strong><small>${flag(t.schools?.country_code)} ${e(t.schools?.country_name||'No country')}</small>${!t.is_active?'<small class="gcc-directory-archived">Archived</small>':publicationReady&&isPublished(t)?'<small class="gcc-directory-published">● Published</small>':''}</span><span aria-hidden="true" class="gcc-directory-chevron">›</span></button>`).join(''):'<p class="muted">No teachers match these filters.</p>';
+  grid.innerHTML=shown.length?shown.map(t=>`<button type="button" class="gcc-directory-card" data-directory-id="${e(t.id)}" aria-haspopup="dialog"><span class="gcc-directory-avatar"><span>${e(initials(t.display_name))}</span>${t.photoUrl?'<img src="'+e(t.photoUrl)+'" alt="" loading="lazy">':''}</span><span class="gcc-directory-card-text"><strong>${e(t.display_name)}</strong><small>${flag(t.schools?.country_code)} ${e(t.schools?.country_name||'No country')}</small>${!t.is_active?'<small class="gcc-directory-archived">Archived</small>':publicationReady&&isPublished(t)?(missingPublicPhoto(t)?'<small class="gcc-directory-photo-missing">● Published · no photo</small>':'<small class="gcc-directory-published">● Published</small>'):''}</span><span aria-hidden="true" class="gcc-directory-chevron">›</span></button>`).join(''):'<p class="muted">No teachers match these filters.</p>';
  };
  [search,country,state].forEach(el=>el.addEventListener(el===search?'input':'change',()=>{filters.scroll=0;render();grid.scrollTop=0;}));
  grid.addEventListener('scroll',()=>{filters.scroll=grid.scrollTop;});
  render();grid.scrollTop=filters.scroll;
- loadPublicTeacherEdits(supabase).then(()=>{publicationReady=true;if(panel.isConnected){const scroll=grid.scrollTop;render();grid.scrollTop=scroll;if(current&&dialog.open)showPublication();}}).catch(()=>{});
- function tab(name){activeTab=name;dialog.querySelectorAll('[data-directory-pane]').forEach(el=>el.hidden=el.dataset.directoryPane!==name);dialog.querySelectorAll('[data-directory-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.directoryTab===name)));q('[data-directory-save]').hidden=name!=='profile';}
+ loadPublicTeacherEdits(supabase).then(()=>{publicationReady=true;if(panel.isConnected){const scroll=grid.scrollTop;render();grid.scrollTop=scroll;if(current&&dialog.open){loadPublicFields(linkedPerson());showPublication();}}}).catch(()=>{publicationError=true;if(current&&dialog.open)showPublication();});
+ function tab(name){activeTab=name;dialog.querySelectorAll('[data-directory-pane]').forEach(el=>el.hidden=el.dataset.directoryPane!==name);dialog.querySelectorAll('[data-directory-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.directoryTab===name)));q('[data-directory-save]').hidden=name!=='profile';if(name==='public')void refreshPublicPhoto();}
  function showPublication(){
   const linked=current.gcc_public_profile_key;
-  q('[data-publication-status]').textContent=!publicationReady?'Loading publication status…':linked?(isPublished(current)?'Published on the official website':'Linked profile · not published'):'Not linked to a public profile';
+  q('[data-publication-status]').textContent=publicationError?'Could not load publication settings. Close and reload this page.':!publicationReady?'Loading publication status…':linked?(isPublished(current)?'Published on the official website':'Linked profile · not published'):'Not linked to a public profile';
   q('[data-publication-unpublish]').hidden=!publicationReady||!linked||!isPublished(current);
   q('[data-publication-publish]').disabled=!publicationReady||!current.is_active||busy;
+  q('[data-directory-tab=public]').disabled=(!publicationReady&&!publicationError)||busy;if(publicationError)say('Could not load public profiles. Please reload the page.',true);
  }
+ function linkedPerson(){
+  const key=current?.gcc_public_profile_key;
+  return publicTeachers.find(p=>p.name===key)||(key&&publicTeacherEdit(key)?{name:key,country:current.schools?.country_code,role:'regularEducator'}:null);
+ }
+ function hasRegisteredPhoto(){return !photoRemoved&&!!(source||current?.photo_path||current?.photoUrl);}
  function loadPublicFields(person){
-  const t=current,p=person?publicTeacherPresentation(person,'en'):null;
-  f('public_name').value=p?.name||t.display_name||'';f('public_qualification').value=p?.sourceQualification||[t.job_title,t.schools?.name].filter(Boolean).join(' · ');f('public_bio').value=p?.sourceBio??t.bio??'';f('public_website').value=p?.link??t.website_url??'';f('public_photo').value='keep';f('consent').checked=false;
+  selectedPublicPerson=person;const t=current,p=person?publicTeacherPresentation(person,'en'):null,row=person?publicTeacherEdit(person.name):null;
+  f('public_name').value=p?.name||t.display_name||'';f('public_qualification').value=p?.sourceQualification||[t.job_title,t.schools?.name].filter(Boolean).join(' · ');f('public_bio').value=p?.sourceBio??t.bio??'';f('public_website').value=p?.link??t.website_url??'';
+  f('public_photo').value=defaultPublicationPhotoMode({hasPublicPhoto:!!(p?.image||p?.photoPath),explicitlyHidden:row?.photo_data==='',hasRegisteredPhoto:hasRegisteredPhoto()});f('consent').checked=false;
+  void refreshPublicPhoto();
+ }
+ async function refreshPublicPhoto(){
+  const version=++publicPreviewVersion;if(!current)return;
+  const previewImage=q('[data-public-photo-preview]'),previewCanvas=q('[data-public-photo-canvas]'),fallback=q('[data-public-photo-initials]'),caption=q('[data-public-photo-status]');
+  const mode=f('public_photo').value,p=selectedPublicPerson?publicTeacherPresentation(selectedPublicPerson,'en'):null;
+  const row=selectedPublicPerson?publicTeacherEdit(selectedPublicPerson.name):null;
+  fallback.textContent=initials(f('public_name').value||current.display_name);fallback.hidden=false;previewImage.hidden=true;previewImage.removeAttribute('src');previewCanvas.hidden=true;
+  let url='';
+  if(mode==='none'){caption.textContent='No photo will appear. / 写真は掲載されません。';return;}
+  if(mode==='registered'){
+   if(!hasRegisteredPhoto()){caption.textContent='No registered photo. Upload a photo in Profile or choose No public photo.';return;}
+   caption.textContent='This registered photo will be published when you confirm. / この登録写真を掲載します。';
+   if(source){const ctx=previewCanvas.getContext('2d');if(ctx){ctx.clearRect(0,0,300,300);ctx.drawImage(canvas,0,0,300,300);previewCanvas.hidden=false;fallback.hidden=true;}return;}
+   url=current.photoUrl;if(!url&&current.photo_path){caption.textContent='Loading registered photo…';url=await getTeacherPhotoUrl(current.photo_path);if(version===publicPreviewVersion&&url)caption.textContent='This registered photo will be published when you confirm. / この登録写真を掲載します。';}
+  }else{
+   if(row?.photo_data===''){caption.textContent='Current public photo is hidden.';return;}
+   caption.textContent='Keep the current public photo. / 現在の掲載写真を保持します。';
+   url=p?.image;if(!url&&p?.photoPath)url=await getTeacherPhotoUrl(p.photoPath);
+  }
+  if(version!==publicPreviewVersion||!current)return;
+  if(url){previewImage.onload=()=>{if(version===publicPreviewVersion){previewImage.hidden=false;fallback.hidden=true;}};previewImage.onerror=()=>{if(version===publicPreviewVersion){caption.textContent='Photo preview unavailable. Reload or choose another photo.';}};previewImage.src=url;}
+  else caption.textContent=mode==='registered'?'Registered photo preview unavailable. Reload or upload a new photo.':'No existing public photo. Choose Use registered photo to display one.';
  }
  function resetCrop(){f('zoom').value=1;f('crop_x').value=0;f('crop_y').value=0;draw();}
  function draw(){if(!source)return;const r=cropRectangle(source.naturalWidth,source.naturalHeight,f('zoom').value,f('crop_x').value,f('crop_y').value),ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,300,300);ctx.drawImage(source,r.x,r.y,r.size,r.size,0,0,300,300);}
@@ -71,7 +104,7 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
  async function openSource(url){
   const version=++photoVersion,img=new Image();img.crossOrigin='anonymous';
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Could not load photo for cropping. Try uploading a new image.'));img.src=url;});
-  if(version!==photoVersion||!dialog.open)return;source=img;photoChanged=true;photoRemoved=false;resetCrop();preview();
+  if(version!==photoVersion||!dialog.open)return;source=img;photoChanged=true;photoRemoved=false;resetCrop();preview();f('consent').checked=false;const p=selectedPublicPerson?publicTeacherPresentation(selectedPublicPerson,'en'):null;const row=selectedPublicPerson?publicTeacherEdit(selectedPublicPerson.name):null;if(!p?.image&&!p?.photoPath&&row?.photo_data!=='')f('public_photo').value='registered';
  }
  function open(t){
   current=t;source=null;photoRemoved=false;photoChanged=false;photoVersion++;form.reset();say('');
@@ -82,20 +115,22 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
   empty.textContent=initials(t.display_name);if(t.photoUrl)image.src=t.photoUrl;else image.removeAttribute('src');preview();
   const key=t.gcc_public_profile_key,matching=publicTeachers.filter(p=>p.country===t.schools?.country_code).sort((a,b)=>Number(b.name.toLowerCase()===t.display_name.toLowerCase())-Number(a.name.toLowerCase()===t.display_name.toLowerCase()));
   f('archive_key').innerHTML='<option value="">Create a new regular educator</option>'+matching.map(p=>'<option value="'+e(p.name)+'">Link existing: '+e(p.name)+'</option>').join('');
-  q('[data-archive-selection]').hidden=!!key;const existing=publicTeachers.find(p=>p.name===key)||(key&&publicTeacherEdit(key)?{name:key,country:t.schools?.country_code,role:'facilitator'}:null);
-  loadPublicFields(existing);showPublication();
+  q('[data-archive-selection]').hidden=!!key;
+  loadPublicFields(linkedPerson());showPublication();
   q('[data-directory-delete]').textContent=t.is_active?'Delete teacher':'Restore teacher';tab('profile');dialog.showModal();
  }
  grid.addEventListener('click',ev=>{const card=ev.target.closest('[data-directory-id]');if(card){const t=records.find(x=>x.id===card.dataset.directoryId);if(t)open(t);}});
  dialog.querySelectorAll('[data-directory-tab]').forEach(el=>el.addEventListener('click',()=>tab(el.dataset.directoryTab)));
  dialog.querySelectorAll('[data-directory-close]').forEach(el=>el.addEventListener('click',()=>{if(!busy)dialog.close();}));
  dialog.addEventListener('cancel',ev=>{if(busy)ev.preventDefault();});
- dialog.addEventListener('close',()=>{photoVersion++;source=null;current=null;});
+ dialog.addEventListener('close',()=>{photoVersion++;publicPreviewVersion++;source=null;current=null;selectedPublicPerson=null;});
  f('archive_key').addEventListener('change',()=>loadPublicFields(publicTeachers.find(p=>p.name===f('archive_key').value)));
+ f('public_photo').addEventListener('change',()=>{f('consent').checked=false;void refreshPublicPhoto();});
+ q('[data-public-photo-edit]').addEventListener('click',()=>{f('public_photo').value='registered';f('consent').checked=false;tab('profile');if(current.photoUrl&&!source&&!photoRemoved)q('[data-crop-existing]').click();});
  f('photo').addEventListener('change',async()=>{const file=f('photo').files[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){say('Choose a JPEG, PNG or WebP photo under 5 MB.',true);return;}const url=URL.createObjectURL(file);try{await openSource(url);say('Crop preview ready. Save profile to apply.');}catch(err){say(err.message,true);}finally{URL.revokeObjectURL(url);}});
  q('[data-crop-existing]').addEventListener('click',async()=>{try{await openSource(current.photoUrl);say('Adjust the crop, then save.');}catch(err){say(err.message,true);}});
- q('[data-crop-reset]').addEventListener('click',resetCrop);['zoom','crop_x','crop_y'].forEach(k=>f(k).addEventListener('input',draw));
- q('[data-photo-remove]').addEventListener('click',()=>{photoVersion++;source=null;photoRemoved=true;photoChanged=true;f('photo').value='';preview();say('Photo will be removed when you save.');});
+ q('[data-crop-reset]').addEventListener('click',()=>{resetCrop();f('consent').checked=false;});['zoom','crop_x','crop_y'].forEach(k=>f(k).addEventListener('input',()=>{draw();f('consent').checked=false;}));
+ q('[data-photo-remove]').addEventListener('click',()=>{photoVersion++;source=null;photoRemoved=true;photoChanged=true;f('photo').value='';f('consent').checked=false;preview();say('Photo will be removed when you save.');});
  const checkedUrl=v=>{const value=v.trim();if(value&&!safeProfileUrl(value))throw Error('Enter a valid http:// or https:// website.');return safeProfileUrl(value)||null;};
  async function cropFile(){if(!source)throw Error('Choose a photo first.');const r=cropRectangle(source.naturalWidth,source.naturalHeight,f('zoom').value,f('crop_x').value,f('crop_y').value),c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,512,512);ctx.drawImage(source,r.x,r.y,r.size,r.size,0,0,512,512);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9));if(!blob)throw Error('Could not export crop.');return new File([blob],'portrait.jpg',{type:'image/jpeg'});}
  function setBusy(value){busy=value;form.querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=value);if(!value&&current)showPublication();}
@@ -111,9 +146,11 @@ export function bindRegisteredTeacherEditors(onSaved,root=document){
  q('[data-publication-publish]').addEventListener('click',()=>void action(async()=>{
   if(!publicationReady||!f('consent').checked)throw Error('Confirm the teacher’s permission to publish.');
   const name=f('public_name').value.trim();if(!name)throw Error('Enter a public name.');
-  let photo=null;if(f('public_photo').value==='none')photo='';else if(f('public_photo').value==='registered'){
+  const selectedMode=f('public_photo').value;
+  if(selectedMode==='keep'&&hasRegisteredPhoto()){const p=selectedPublicPerson?publicTeacherPresentation(selectedPublicPerson,'en'):null;const row=selectedPublicPerson?publicTeacherEdit(selectedPublicPerson.name):null;if(!p?.image&&!p?.photoPath&&row?.photo_data!=='')throw Error('No existing public photo. Choose Use registered photo or No public photo.');}
+  let photo=null;if(selectedMode==='none')photo='';else if(f('public_photo').value==='registered'){
    if(photoRemoved)throw Error('The selected photo has been removed. Choose another photo or No public photo.');
-   let file;if(source)file=await cropFile();else if(current.photoUrl){const res=await fetch(current.photoUrl);if(!res.ok)throw Error('Photo could not be downloaded.');const blob=await res.blob();file=new File([blob],'portrait',{type:blob.type});}else throw Error('No registered photo is available.');
+   let file;if(source)file=await cropFile();else if(current.photo_path){const {data:blob,error}=await supabase.storage.from('teacher-photos').download(current.photo_path);if(error||!blob)throw Error('Registered photo could not be downloaded. Please try again or replace the photo.');const type=registeredPhotoMime(blob.type,current.photo_path);if(!type)throw Error('Unsupported registered photo format. Replace the photo with JPEG, PNG or WebP.');file=new File([blob],'portrait',{type});}else throw Error('No registered photo is available.');
    photo=await readDataUrl(await compressTeacherPhotoV116(file,{maxEdge:640,maxBytes:165000}));
   }
   const archive=f('archive_key').value;if(archive&&!current.gcc_public_profile_key&&!window.confirm('Link this registration to existing public profile '+archive+'? Confirm that both records are the same person.'))throw Error('Link cancelled.');if(!current.gcc_public_profile_key&&!archive&&publicTeachers.some(p=>p.name.toLowerCase()===name.toLowerCase())&&!window.confirm('A public teacher with this name already exists. Create a separate profile?'))throw Error('Choose the matching existing public profile instead.');

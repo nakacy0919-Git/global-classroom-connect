@@ -20,3 +20,10 @@
 @media(max-width:680px){.gcc-directory-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));max-height:65dvh}.gcc-directory-card{min-height:80px;gap:7px}.gcc-directory-avatar{width:44px;height:44px;flex-basis:44px}.gcc-directory-toolbar select{flex:1;max-width:none}.gcc-directory-profile{grid-template-columns:1fr}.gcc-directory-photo-column{max-width:220px}.gcc-directory-body{padding:14px}.gcc-directory-field-grid{grid-template-columns:1fr}.gcc-directory-tabs button{font-size:.77rem}.gcc-directory-dialog footer button{font-size:.8rem}.gcc-directory-dialog [data-directory-status]{order:5;flex-basis:100%}}
 
 .gcc-teacher-directory-panel .section-head{margin-bottom:8px}.gcc-teacher-directory-panel .teacher-stats{gap:8px;margin:4px 0 12px}.gcc-teacher-directory-panel .teacher-stat{padding:9px 12px;border-radius:10px;min-height:0;display:flex;gap:8px;align-items:center;justify-content:center}.gcc-teacher-directory-panel .teacher-stat strong{font-size:1.25rem;line-height:1.1;margin:0}.gcc-teacher-directory-panel .teacher-stat span{font-size:.78rem;line-height:1.1}
+.gcc-directory-photo-review{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;padding:12px;margin:0 0 14px;border:1px solid #c8dce4;border-radius:12px;background:#f4fafb}
+.gcc-directory-public-photo{width:120px;aspect-ratio:1;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:10px;color:#7296a9;background:#dceef5;font-size:1.6rem;font-weight:750}
+.gcc-directory-public-photo img,.gcc-directory-public-photo canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gcc-directory-photo-review label{margin:0 0 4px}.gcc-directory-photo-review p{margin:4px 0 8px;line-height:1.4;font-size:.8rem}
+.gcc-directory-photo-review button{font-size:.79rem;border:1px solid #b9d1db;background:white;color:#1c6779;padding:7px 10px;border-radius:7px}
+@media(max-width:480px){.gcc-directory-photo-review{grid-template-columns:90px minmax(0,1fr);gap:9px;padding:9px}.gcc-directory-public-photo{width:90px}}
+.gcc-directory-card .gcc-directory-photo-missing{color:#a06b21;font-weight:700}
