@@ -69,9 +69,9 @@ function personCard(person,locale,founder=false){
  const role=tr(locale,p.role);
  return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(person.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+('<img class="gc-portrait-image" data-gc-portrait="'+e(person.name)+'" alt="'+e(p.name)+'" '+(p.image?'src="'+e(p.image)+'" loading="lazy"':'hidden')+'>')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3 data-gc-teacher-name>'+e(p.name)+'</h3><p class="gc-country">'+profileCountryMarkup(p.country,locale)+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
 }
-function studentCard(s,locale){
- const p=archiveVoicePresentation(s,locale);
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+studentPortrait(p)+'</div><div class="gc-student-content"><h3>'+e(p.display_name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(p.country,locale)+'</p>'+(p.cardSchool&&publicCountryCode(p.cardSchool)!==publicCountryCode(p.country)?'<p class="gc-student-school">'+e(p.cardSchool)+'</p>':'')+'<p>'+e(p.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
+function studentCard(entry,locale){
+ const s=archiveVoicePresentation(entry,locale);
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(entry.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+studentPortrait(s)+'</div><div class="gc-student-content"><h3>'+e(s.display_name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(s.country,locale)+'</p>'+(s.cardSchool&&publicCountryCode(s.cardSchool)!==publicCountryCode(s.country)?'<p class="gc-student-school">'+e(s.cardSchool)+'</p>':'')+'<p>'+e(s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
 }
 function studentPortrait(p){return p.photo?image(p.photo,p.display_name):'<span class="gc-voice-avatar">'+e(p.display_name.slice(0,1))+'</span>';}
 function orbitPhotos(locale){
