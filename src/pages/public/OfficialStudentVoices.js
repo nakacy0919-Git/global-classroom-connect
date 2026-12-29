@@ -125,7 +125,7 @@ function bindEditor(dialog,{source,archive,originalPhoto,status,save,reset,onDon
  async function startCrop(url,objectUrl=false){
   const id=++version;loading=true;buttons();say('Preparing photo… / 写真を準備中');
   try{
-   const img=new Image();img.src=url;await img.decode();if(id!==version||!form.isConnected)return;
+   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Invalid photo'));img.src=url;});if(id!==version||!form.isConnected)return;
    bitmap=img;mode='crop';f('zoom').value='1';f('x').value='0';f('y').value='0';draw();say('Adjust crop and save. / 位置を調整して保存してください。');
   }catch(error){if(id===version){say('Could not open photo / 写真を開けませんでした: '+error.message);}}
   finally{if(objectUrl)URL.revokeObjectURL(url);if(id===version){loading=false;buttons();}}
@@ -151,7 +151,12 @@ function bindEditor(dialog,{source,archive,originalPhoto,status,save,reset,onDon
   busy=true;buttons();say('Saving… / 保存中');
   try{
    let photoValue=mode==='hide'?(archive?'':null):mode==='original'?null:archive?(archiveVoiceEdit(source.archive_key)?.photo_webp??null):source.photo_webp??null;
-   if(mode==='crop'){const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error('Could not crop photo')),'image/png'));photoValue=await webp(new File([blob],'cropped.png',{type:'image/png'}));}
+   if(mode==='crop'){
+    let cropped='';for(const quality of [.82,.7,.55,.4,.3]){const url=canvas.toDataURL('image/webp',quality);if(safePhoto(url)&&url.length<=253336){cropped=url;break;}}
+    if(cropped)photoValue=cropped;else{
+     const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error('Could not crop photo')),'image/png'));photoValue=await webp(new File([blob],'cropped.png',{type:'image/png'}));
+    }
+   }
    await save(values,photoValue);version++;dialog.close();await onDone();
   }catch(error){say('Could not save / 保存できませんでした: '+error.message);busy=false;buttons();}
  });

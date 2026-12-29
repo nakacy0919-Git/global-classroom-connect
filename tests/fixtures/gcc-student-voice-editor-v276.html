@@ -7,19 +7,19 @@ const assert=(v,m)=>{if(!v)throw Error(m);};
 const pause=()=>new Promise(r=>setTimeout(r,100));
 const click=s=>document.querySelector(s).click();
 const f=n=>document.querySelector('[data-voice-edit-form]').elements.namedItem(n);
-async function until(fn){for(let i=0;i<40;i++){if(fn())return;await pause();}throw Error('Timed out');}
+async function until(fn,stage){for(let i=0;i<80;i++){if(fn())return;await pause();}throw Error('Timed out: '+stage+'; '+(document.querySelector('[data-edit-message]')?.textContent||'')+'; '+(document.querySelector('form :invalid')?.name||''));}
 try{
  document.querySelector('main').innerHTML=StudentVoicesAdmin();await bindStudentVoicesAdmin(document.querySelector('.gc-review-panel'),db);
  assert(document.querySelectorAll('[data-voice-edit-kind=archive]').length===students.length,'Missing archived cards');
  click('[data-voice-edit-key=voice1]');assert(document.querySelector('dialog').open,'Editor not opened');
  const dialog=document.querySelector('dialog');assert(dialog.getBoundingClientRect().width<=innerWidth,'Editor overflows viewport');
  f('story').value='Fixture edited original story for testing.';click('[data-edit-photo-action=hide]');f('consent').checked=true;click('[type=submit]');
- await until(()=>archive.length===1&&!dialog.open);assert(archive[0].photo_webp===''&&archive[0].story===f('story').value,'Archive save failed');await until(()=>document.querySelector('[data-voice-edit-key=voice1]'));
- click('[data-voice-status=pending]');await until(()=>document.querySelector('[data-voice-edit-key=fixture]'));click('[data-voice-edit-key=fixture]');
+ await until(()=>archive.length===1&&!dialog.open,'archive save');assert(archive[0].photo_webp===''&&archive[0].story===f('story').value,'Archive save failed');await until(()=>document.querySelector('[data-voice-edit-key=voice1]'),'archive refresh');
+ click('[data-voice-status=pending]');await until(()=>document.querySelector('[data-voice-edit-key=fixture]'),'pending refresh');click('[data-voice-edit-key=fixture]');
  f('title').value='Edited pending story';
  const testCanvas=document.createElement('canvas');testCanvas.width=120;testCanvas.height=90;testCanvas.getContext('2d').fillRect(0,0,120,90);
- const blob=await new Promise(r=>testCanvas.toBlob(r,'image/png'));const transfer=new DataTransfer();transfer.items.add(new File([blob],'fixture.png',{type:'image/png'}));f('photo').files=transfer.files;f('photo').dispatchEvent(new Event('change',{bubbles:true}));
- await until(()=>!document.querySelector('[data-edit-canvas]').hidden);f('zoom').value='2';f('zoom').dispatchEvent(new Event('input',{bubbles:true}));f('consent').checked=true;click('[type=submit]');await until(()=>!dialog.open);assert(submissions[0].status==='pending'&&submissions[0].title==='Edited pending story'&&submissions[0].photo_webp?.startsWith('data:image/webp;base64,'),'Pending edit or crop failed');
+ const blob=new Blob([Uint8Array.from(atob(testCanvas.toDataURL('image/png').split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'});const transfer=new DataTransfer();transfer.items.add(new File([blob],'fixture.png',{type:'image/png'}));f('photo').files=transfer.files;f('photo').dispatchEvent(new Event('change',{bubbles:true}));
+ await until(()=>!document.querySelector('[data-edit-canvas]').hidden,'photo crop load');f('zoom').value='2';f('zoom').dispatchEvent(new Event('input',{bubbles:true}));f('consent').checked=true;click('[type=submit]');await until(()=>!dialog.open,'pending save');assert(submissions[0].status==='pending'&&submissions[0].title==='Edited pending story'&&submissions[0].photo_webp?.startsWith('data:image/webp;base64,'),'Pending edit or crop failed');
  document.body.dataset.result='pass';
 }catch(error){document.body.dataset.result='fail';const pre=document.createElement('pre');pre.id='fixture-error';pre.textContent=error.stack||error.message;document.body.append(pre);}
 </script></body></html>
