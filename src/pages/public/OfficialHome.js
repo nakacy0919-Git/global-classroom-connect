@@ -10,6 +10,7 @@ import practiceArt from '../../assets/landing-v118/practice-english.avif';
 import {getGccLanguage,setGccLanguage} from '../../lib/i18nV157.js';
 import {instagram,youtube,facebook,media,founders,members,students,videos,instagramReels} from './OfficialHomeData.js';
 import {locales,t,languageFlag,getOfficialLanguage,setOfficialLanguage} from './OfficialHomeLocales.js';
+import {archiveVoicePresentation,loadArchiveVoiceEdits} from './OfficialStudentVoiceProfiles.js';
 import {bindStudentVoices,studentVoiceCallout,publicVoiceCard} from './OfficialStudentVoices.js';
 import {activityNav,milestoneMedia,activitySections,bindActivities} from './OfficialActivities.js';
 import {mountOfficialNetwork} from './OfficialNetwork.js';
@@ -69,8 +70,10 @@ function personCard(person,locale,founder=false){
  return '<button type="button" aria-haspopup="dialog" data-gc-detail="teacher|'+e(person.name)+'" class="gc-person gc-person-open '+(founder?'gc-founder':'')+'"><div class="gc-portrait"><span aria-hidden="true">'+e(p.name.split(' ').slice(0,2).map(s=>s[0]).join(''))+'</span>'+('<img class="gc-portrait-image" data-gc-portrait="'+e(person.name)+'" alt="'+e(p.name)+'" '+(p.image?'src="'+e(p.image)+'" loading="lazy"':'hidden')+'>')+'</div><div class="gc-person-text"><span class="gc-person-role">'+role+'</span><h3 data-gc-teacher-name>'+e(p.name)+'</h3><p class="gc-country">'+profileCountryMarkup(p.country,locale)+'</p><span class="gc-detail-link">'+tr(locale,'profile')+'</span></div></button>';
 }
 function studentCard(s,locale){
- return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+image(s.photo,s.name)+'</div><div class="gc-student-content"><h3>'+e(s.name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(s.country,locale)+'</p>'+(publicCountryCode(s.school)===s.country?'':'<p class="gc-student-school">'+e(s.school)+'</p>')+'<p>'+tr(locale,s.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
+ const p=archiveVoicePresentation(s,locale);
+ return '<button type="button" aria-haspopup="dialog" data-gc-detail="student|'+e(s.name)+'" class="gc-student gc-person-open"><div class="gc-student-photo">'+studentPortrait(p)+'</div><div class="gc-student-content"><h3>'+e(p.display_name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(p.country,locale)+'</p>'+(p.cardSchool&&publicCountryCode(p.cardSchool)!==publicCountryCode(p.country)?'<p class="gc-student-school">'+e(p.cardSchool)+'</p>':'')+'<p>'+e(p.summary)+'</p><span class="gc-detail-link">'+a(locale,'read')+'</span></div></button>';
 }
+function studentPortrait(p){return p.photo?image(p.photo,p.display_name):'<span class="gc-voice-avatar">'+e(p.display_name.slice(0,1))+'</span>';}
 function orbitPhotos(locale){
  return '<div class="gc-orbit-layer">'+orbitSlots(officialOrbitPhotos()).map(p=>{
    const label=(locale==='ja'&&p.ja)||p.name||t(locale,'realSession');
@@ -140,7 +143,7 @@ function markup(locale){
     <div class="gc-calendar-icon">${icon('calendar')}</div><div class="gc-upcoming-copy"><h2 id="gc-upcoming-title">${tr(locale,'upcoming')}</h2><p>${tr(locale,'upcomingText')}</p></div><div class="gc-upcoming-actions">${link('#/teacher-portal?view=find',tr(locale,'schedule'),'gc-button gc-outline')}${link('#/signup',tr(locale,'register'),'gc-button gc-primary')}</div>
   </section>
   <section class="gc-wrap gc-feature-links">
-    <article class="gc-feature-card"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p>${scrollButton(locale,'students','gc-students','gc-button gc-outline')}</div><div class="gc-feature-photo">${students.slice(0,2).map(p=>image(p.photo,p.name)).join('')}</div></article>
+    <article class="gc-feature-card"><div><h2>${tr(locale,'students')}</h2><p>${tr(locale,'studentLead')}</p>${scrollButton(locale,'students','gc-students','gc-button gc-outline')}</div><div class="gc-feature-photo">${students.slice(0,2).map(s=>studentPortrait(archiveVoicePresentation(s,locale))).join('')}</div></article>
     <article class="gc-feature-card"><div><h2>${tr(locale,'team')}</h2><p>${tr(locale,'teamLead')}</p>${scrollButton(locale,'team','gc-team','gc-button gc-outline')}</div><div class="gc-feature-team">${visiblePublicFounders().slice(0,4).map(p=>publicTeacherPresentation(p,locale)).filter(p=>p.image).map(p=>image(p.image,p.name)).join('')}</div></article>
   </section>
   <section class="gc-student-section" id="gc-students">
@@ -185,7 +188,7 @@ function markup(locale){
  ${facebookCommunityDialog(locale,facebook,communityFlag)}
  </div>`;
 }
-export async function OfficialHome(){try{await loadPublicTeacherEdits(supabase);}catch(error){console.warn("Public profile edits unavailable",error.message);}return markup(getOfficialLanguage());}
+export async function OfficialHome(){await Promise.allSettled([loadPublicTeacherEdits(supabase),loadArchiveVoiceEdits(supabase)]);return markup(getOfficialLanguage());}
 export function bindOfficialHome(){
  const root=document.querySelector('.gc-official'); if(!root||root.dataset.bound)return;
  root.dataset.bound='1'; let locale=getOfficialLanguage(); document.documentElement.lang=locale;

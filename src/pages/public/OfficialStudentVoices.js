@@ -1,3 +1,7 @@
+import '../../styles/studentVoiceEditor.css';
+import {students} from './OfficialHomeData.js';
+import {archiveVoiceTable,archiveVoiceEdit,archiveVoiceSource,archiveVoicePayload,loadArchiveVoiceEdits} from './OfficialStudentVoiceProfiles.js';
+import {cropRectangle} from '../../lib/teacherPhotoCrop.js';
 import {supabase} from '../../services/supabase.js';
 import {compressTeacherPhotoV116} from '../../lib/teacherWebpV116.js';
 import {t,locales,languageFlag} from './OfficialHomeLocales.js';
@@ -99,24 +103,93 @@ export async function bindStudentVoices(root,locale){
  if(new URLSearchParams(location.hash.split('?')[1]||'').get('voice')==='1'&&root.isConnected)openForm(root.querySelector('[data-gc-voice-submit]'));
 }
 export function StudentVoicesAdmin(){
- return '<section class="panel gc-review-panel"><h2>Student Voice Review / 生徒の声 承認</h2><p class="muted">Review submitted stories and photos. Approve only if publication consent is confirmed. Pending and rejected stories are private. / 承認するまで非公開です。</p><div class="gc-review-tabs"><button data-voice-status="pending" type="button">Pending / 承認待ち</button><button data-voice-status="approved" type="button">Published / 公開済み</button><button data-voice-status="rejected" type="button">Rejected / 非公開</button><button data-voice-refresh type="button">↻ Refresh / 更新</button></div><p data-voice-admin-message role="status"></p><div data-voice-admin-list></div></section>';
+ return '<section class="panel gc-review-panel"><h2>Student Voice Review &amp; Editor / 生徒の声 管理</h2><p class="muted">Edit public profiles, stories and photos, or review new submissions. / 体験談・写真の編集と新規投稿の承認ができます。</p><div class="gc-review-tabs"><button data-voice-status="approved" type="button">Published / 公開済み</button><button data-voice-status="pending" type="button">Pending / 承認待ち</button><button data-voice-status="rejected" type="button">Rejected / 非公開</button><button data-voice-refresh type="button">↻ Refresh / 更新</button></div><p data-voice-admin-message role="status"></p><div data-voice-admin-list></div><dialog class="gc-voice-edit-dialog" aria-labelledby="gc-voice-edit-title"><div data-voice-edit-frame></div></dialog></section>';
 }
-export function bindStudentVoicesAdmin(){
- const root=document.querySelector('.gc-review-panel');if(!root)return;const list=root.querySelector('[data-voice-admin-list]'),message=root.querySelector('[data-voice-admin-message]');let state='pending',generation=0;
- async function load(){
-   const g=++generation;message.textContent='Loading…';list.replaceChildren();root.querySelectorAll('[data-voice-status]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.voiceStatus===state)));
-   try{
-     const {data,error}=await client().from(TABLE).select(fields).eq('status',state).order('created_at',{ascending:false}).limit(100);if(error)throw error;if(g!==generation)return;
-     message.textContent=(data||[]).length+' stories';
-     list.innerHTML=(data||[]).map(p=>'<article class="gc-review-story"><div class="gc-review-photo">'+photo(p)+'</div><div><h3>'+e(p.title)+'</h3><p class="muted">'+e([p.display_name,p.affiliation,p.language,new Date(p.created_at).toLocaleDateString()].filter(Boolean).join(' · '))+'</p><p class="muted">'+profileCountryMarkup(p.country,'en')+'</p><p class="gc-review-text">'+e(p.story)+'</p><div class="gc-review-actions">'+(state!=='approved'?'<button type="button" data-review-id="'+e(p.id)+'" data-review-set="approved">Approve & publish / 公開する</button>':'')+(state!=='rejected'?'<button type="button" data-review-id="'+e(p.id)+'" data-review-set="rejected">'+(state==='approved'?'Unpublish / 公開停止':'Reject / 非承認')+'</button>':'')+'</div></div></article>').join('')||'<p>No stories in this status. / 該当する投稿はありません。</p>';
-   }catch(error){message.textContent='Could not load stories: '+error.message;}
+const label=(name,title,value,max,required=true)=>'<label>'+e(title)+'<input name="'+name+'" value="'+e(value)+'" maxlength="'+max+'" '+(required?'required':'')+'></label>';
+const textarea=(name,title,value,max,min)=>'<label>'+e(title)+'<textarea name="'+name+'" rows="'+(name==='story'?8:3)+'" required maxlength="'+max+'" minlength="'+min+'">'+e(value)+'</textarea></label>';
+const adminPhoto=p=>p.photo?'<img alt="" src="'+e(p.photo)+'">':'<span class="gc-voice-avatar">'+e(p.display_name.slice(0,1))+'</span>';
+function editorMarkup(source,archive,status){
+ const languageOptions=[...new Set([source.language,...locales.map(x=>x[0])])].map(code=>'<option value="'+e(code)+'" '+(code===source.language?'selected':'')+'>'+e(locales.find(x=>x[0]===code)?.[1]||code)+'</option>').join('');
+ return '<header class="gc-voice-edit-head"><h2 id="gc-voice-edit-title">Edit Student Voice / 生徒の声を編集</h2><button type="button" data-edit-close aria-label="Close">×</button></header><form data-voice-edit-form><div class="gc-voice-edit-grid"><aside><div class="gc-voice-edit-preview"><img alt="Photo preview / 写真プレビュー" data-edit-photo hidden><canvas width="512" height="512" data-edit-canvas hidden></canvas><span data-edit-placeholder>No photo / 写真なし</span></div><label>Replace photo / 写真を変更<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><div class="gc-voice-edit-photo-buttons"><button type="button" data-edit-photo-action="crop">Crop / トリミング</button><button type="button" data-edit-photo-action="hide">Hide photo / 非表示</button><button type="button" data-edit-photo-action="keep">Keep current / 現在の写真</button>'+(archive?'<button type="button" data-edit-photo-action="original">Original photo / 元の写真</button>':'')+'</div><div data-edit-crop-controls hidden><label>Zoom / 拡大<input name="zoom" type="range" min="1" max="3" step="0.05" value="1"></label><label>Horizontal / 左右<input name="x" type="range" min="-100" max="100" value="0"></label><label>Vertical / 上下<input name="y" type="range" min="-100" max="100" value="0"></label></div></aside><div class="gc-voice-edit-fields"><div class="gc-voice-edit-pair">'+label('display_name','Public name / 公開名',source.display_name,80)+label('country','Country / 国・地域',source.country,80)+'</div>'+label('affiliation','School or affiliation / 学校・所属',source.affiliation,120,false)+'<label>Language / 言語<select name="language">'+languageOptions+'</select></label>'+label('title','Title / タイトル',source.title,160)+(archive?textarea('summary','Card summary / カードの紹介文',source.summary,500,1):'')+textarea('story','Comment / 体験談',source.story,5000,20)+'</div></div><p class="gc-voice-edit-notice">'+(status==='approved'?'Changes will appear on the public website after saving. / 保存すると公開ページに反映されます。':'Editing will not change approval status. / 編集しても公開ステータスは変わりません。')+(archive?' Edited stories are displayed in their original language until new translations are available. / 修正した本文は原文で表示されます。':'')+'</p><label class="gc-edit-consent"><input type="checkbox" name="consent" required><span>I confirm the student’s permission and guardian consent where required for the updated text and photo. / 本人および必要な場合の保護者の掲載同意を確認しました。</span></label><div class="gc-voice-edit-footer">'+(archive?'<button type="button" data-edit-reset>Reset to archive / 元に戻す</button>':'')+'<button type="button" data-edit-close>Cancel / キャンセル</button><button type="submit" class="gc-edit-save">Save changes / 保存</button></div><p data-edit-message role="status" aria-live="polite"></p></form>';
+}
+function bindEditor(dialog,{source,archive,originalPhoto,status,save,reset,onDone}){
+ const frame=dialog.querySelector('[data-voice-edit-frame]');frame.innerHTML=editorMarkup(source,archive,status);
+ const form=frame.querySelector('form'),f=name=>form.elements.namedItem(name),preview=form.querySelector('[data-edit-photo]'),canvas=form.querySelector('[data-edit-canvas]'),placeholder=form.querySelector('[data-edit-placeholder]'),controls=form.querySelector('[data-edit-crop-controls]'),message=form.querySelector('[data-edit-message]');
+ let mode='keep',currentUrl=source.photo,bitmap=null,version=0,busy=false,loading=false;
+ const say=s=>{message.textContent=s;};
+ const buttons=()=>{form.querySelector('[type=submit]').disabled=busy||loading;form.querySelectorAll('input,textarea,select,button').forEach(el=>{if(el.type!=='submit')el.disabled=busy;});};
+ const showPhoto=url=>{currentUrl=url;preview.hidden=!url;if(url)preview.src=url;else preview.removeAttribute('src');canvas.hidden=true;placeholder.hidden=!!url;controls.hidden=true;};
+ const setMode=next=>{version++;loading=false;mode=next;bitmap=null;f('photo').value='';showPhoto(next==='original'?originalPhoto:next==='hide'?'':source.photo);buttons();say('');};
+ showPhoto(source.photo);if(!dialog.open)dialog.showModal();
+ const draw=()=>{if(!bitmap)return;const r=cropRectangle(bitmap.naturalWidth,bitmap.naturalHeight,f('zoom').value,f('x').value,f('y').value);const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,512,512);ctx.drawImage(bitmap,r.x,r.y,r.size,r.size,0,0,512,512);preview.hidden=true;placeholder.hidden=true;canvas.hidden=false;controls.hidden=false;};
+ async function startCrop(url,objectUrl=false){
+  const id=++version;loading=true;buttons();say('Preparing photo… / 写真を準備中');
+  try{
+   const img=new Image();img.src=url;await img.decode();if(id!==version||!form.isConnected)return;
+   bitmap=img;mode='crop';f('zoom').value='1';f('x').value='0';f('y').value='0';draw();say('Adjust crop and save. / 位置を調整して保存してください。');
+  }catch(error){if(id===version){say('Could not open photo / 写真を開けませんでした: '+error.message);}}
+  finally{if(objectUrl)URL.revokeObjectURL(url);if(id===version){loading=false;buttons();}}
  }
+ form.addEventListener('change',ev=>{if(ev.target!==f('photo'))return;const file=f('photo').files[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){say('Select JPEG, PNG or WebP up to 5 MB.');f('photo').value='';return;}startCrop(URL.createObjectURL(file),true);});
+ controls.addEventListener('input',draw);
+ frame.onclick=async ev=>{
+  if(busy)return;
+  if(ev.target.closest('[data-edit-close]')){version++;dialog.close();return;}
+  const action=ev.target.closest('[data-edit-photo-action]')?.dataset.editPhotoAction;
+  if(action==='crop'){if(mode==='crop')return;if(currentUrl)startCrop(currentUrl);else say('Select a photo first. / 写真を選択してください。');return;}
+  if(action){setMode(action);return;}
+  if(ev.target.closest('[data-edit-reset]')&&confirm('Restore the original published archive text and photo? / 元の文章・写真に戻しますか？')){
+   if(!f('consent').checked){say('Confirm publication consent first. / 公開同意を確認してください。');return;}
+   busy=true;buttons();try{await reset();version++;dialog.close();await onDone();}catch(error){say(error.message);busy=false;buttons();}
+  }
+ };
+ dialog.oncancel=ev=>{if(busy)ev.preventDefault();else version++;};
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();if(busy||loading||!form.reportValidity())return;
+  const values={};for(const name of ['display_name','country','affiliation','language','title','story',...(archive?['summary']:[])])values[name]=f(name).value.trim();
+  if(!values.display_name||!values.country||!values.title||values.story.length<20||(archive&&!values.summary)){say('Complete all required fields / 必須項目を入力してください。');return;}
+  busy=true;buttons();say('Saving… / 保存中');
+  try{
+   let photoValue=mode==='hide'?(archive?'':null):mode==='original'?null:archive?(archiveVoiceEdit(source.archive_key)?.photo_webp??null):source.photo_webp??null;
+   if(mode==='crop'){const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error('Could not crop photo')),'image/png'));photoValue=await webp(new File([blob],'cropped.png',{type:'image/png'}));}
+   await save(values,photoValue);version++;dialog.close();await onDone();
+  }catch(error){say('Could not save / 保存できませんでした: '+error.message);busy=false;buttons();}
+ });
+}
+export function bindStudentVoicesAdmin(root=document.querySelector('.gc-review-panel'),db=client()){
+ if(!root)return;const list=root.querySelector('[data-voice-admin-list]'),message=root.querySelector('[data-voice-admin-message]'),dialog=root.querySelector('.gc-voice-edit-dialog');let state='approved',generation=0,rows=[];
+ async function load(){
+   const g=++generation,requestedState=state;message.textContent='Loading…';list.replaceChildren();root.querySelectorAll('[data-voice-status]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.voiceStatus===state)));
+   try{
+     const {data,error}=await db.from(TABLE).select(fields).eq('status',requestedState).order('created_at',{ascending:false}).limit(100);if(error)throw error;
+     if(g!==generation)return;if(requestedState==='approved')await loadArchiveVoiceEdits(db);if(g!==generation)return;
+     rows=data||[];
+     const article=(p,archive=false)=>'<article class="gc-review-story"><div class="gc-review-photo">'+(archive?adminPhoto(p):photo(p))+'</div><div><h3>'+e(p.title)+'</h3><p class="muted">'+e([p.display_name,p.affiliation,p.language,archive?'Archive / 既存掲載':new Date(p.created_at).toLocaleDateString()].filter(Boolean).join(' · '))+'</p><p class="muted">'+profileCountryMarkup(p.country,'en')+'</p><p class="gc-review-text">'+e(p.story)+'</p><div class="gc-review-actions"><button type="button" data-voice-edit-kind="'+(archive?'archive':'submission')+'" data-voice-edit-key="'+e(archive?p.archive_key:p.id)+'">Edit / 編集</button>'+(!archive&&state!=='approved'?'<button type="button" data-review-id="'+e(p.id)+'" data-review-set="approved">Approve &amp; publish / 公開する</button>':'')+(!archive&&state!=='rejected'?'<button type="button" data-review-id="'+e(p.id)+'" data-review-set="rejected">'+(state==='approved'?'Unpublish / 公開停止':'Reject / 非承認')+'</button>':'')+'</div></div></article>';
+     const archived=state==='approved'?students.map(s=>archiveVoiceSource(s)):[];
+     message.textContent=(rows.length+archived.length)+' stories';
+     list.innerHTML=[...archived.map(p=>article(p,true)),...rows.map(p=>article(p))].join('')||'<p>No stories in this status. / 該当する投稿はありません。</p>';
+   }catch(error){if(g===generation)message.textContent='Could not load stories: '+error.message;}
+ }
+ const checked=async query=>{const {data,error}=await query;if(error)throw error;if(!data?.length)throw Error('No row updated; check host permissions. / 管理権限を確認してください。');};
+ const saved=async()=>{await load();message.textContent='Saved / 保存しました。 '+message.textContent;};
  root.addEventListener('click',async ev=>{
    if(ev.target.closest('[data-voice-refresh]')){load();return;}
    const tab=ev.target.closest('[data-voice-status]');if(tab){state=tab.dataset.voiceStatus;load();return;}
+   const edit=ev.target.closest('[data-voice-edit-key]');
+   if(edit){
+    const key=edit.dataset.voiceEditKey;
+    if(edit.dataset.voiceEditKind==='archive'){
+     const s=students.find(x=>x.summary===key);if(!s)return;
+     bindEditor(dialog,{source:archiveVoiceSource(s),archive:true,originalPhoto:s.photo,status:'approved',save:(values,image)=>checked(db.from(archiveVoiceTable).upsert(archiveVoicePayload(s,values,image),{onConflict:'archive_key'}).select('archive_key')),reset:()=>archiveVoiceEdit(key)?checked(db.from(archiveVoiceTable).delete().eq('archive_key',key).select('archive_key')):Promise.resolve(),onDone:saved});
+    }else{
+     const p=rows.find(x=>x.id===key);if(!p)return;
+     bindEditor(dialog,{source:{...p,photo:safePhoto(p.photo_webp)},archive:false,status:p.status,save:(values,image)=>checked(db.from(TABLE).update({...values,photo_webp:image}).eq('id',p.id).eq('status',p.status).select('id,status')),onDone:saved});
+    }
+    return;
+   }
    const btn=ev.target.closest('[data-review-id]');if(!btn)return;
    if(!confirm(btn.dataset.reviewSet==='approved'?'Publish this student’s consented story and photo publicly? / この投稿を一般公開しますか？':'Hide this story from the public website? / 非公開にしますか？'))return;
-   btn.disabled=true;try{const {data,error}=await client().from(TABLE).update({status:btn.dataset.reviewSet}).eq('id',btn.dataset.reviewId).select('id,status');if(error)throw error;if(!data?.length)throw Error('No row updated; check host permissions.');await load();}catch(error){message.textContent=error.message;btn.disabled=false;}
+   btn.disabled=true;try{await checked(db.from(TABLE).update({status:btn.dataset.reviewSet}).eq('id',btn.dataset.reviewId).select('id,status'));await load();}catch(error){message.textContent=error.message;btn.disabled=false;}
  });
- load();
+ return load();
 }

@@ -4,6 +4,7 @@ import {founders,members,students,media,facebook} from './OfficialHomeData.js';
 import {teacherDetails,voiceDetails,articles,archivePhotos,communityPost,legacyResource} from './OfficialLegacyContent.js';
 import {t,locales,languageFlag} from './OfficialHomeLocales.js';
 import {community,storySummaries} from './OfficialCommunityLocales.js';
+import {archiveVoicePresentation} from './OfficialStudentVoiceProfiles.js';
 import {voiceAuthor,voiceHeading} from './OfficialVoiceProfile.js';
 import {profileCountryMarkup,publicCountryCode} from '../../lib/publicProfileCountries.js';
 const e=(x='')=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,7 +59,7 @@ function languageSelect(selected,d){
 }
 function content(id,locale,lang){
  const [kind,key]=id.split('|'), preferred=locale==='ja'?'ja':'en';
- let title='',subtitle='',subtitleMarkup='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student'||kind==='teacher')?locale:preferred),extra='',selector='',aboutLayout=false;
+ let title='',subtitle='',subtitleMarkup='',photo='',body='',available=[],selected=lang||((kind==='about'||kind==='student'||kind==='teacher')?locale:preferred),extra='',selector='',aboutLayout=false,studentProfile=null,studentStoryLang=selected;
  if(kind==='teacher'){
    const person=visiblePublicTeacher(key);if(!person)return;
    const p=publicTeacherPresentation(person,selected);
@@ -75,11 +76,16 @@ function content(id,locale,lang){
    const s=students.find(x=>x.name===key),d=voiceDetails[key];if(!s||!d)return;
    const original=selected==='ja'&&d.originalLang==='ja'||selected==='zh-TW'&&d.originalLang==='zh-Hant';
    const full=original||selected==='ja'||selected==='en';
-   title=selected==='ja'?d.title.ja:d.title.en;
-   subtitle=selected==='ja'?d.school.ja:d.school.en;photo=s.photo;
-   selector=languageSelect(selected,d);
-   const ps=original?d.original:full?d[selected]:[storySummaries[selected]?.[students.indexOf(s)]||''];
-   body=(!full?'<h3>'+e(community(selected,1))+'</h3>':'')+paras(ps)+'<p class="gc-dialog-note">'+e(full?(original?t(selected,'original'):t(selected,'students')):community(selected,1))+'</p>';
+   studentProfile=archiveVoicePresentation(s,selected);
+   title=studentProfile.title;subtitle=studentProfile.affiliation;photo=studentProfile.photo;
+   if(studentProfile.customStory){
+     studentStoryLang=studentProfile.language;
+     body=paras(studentProfile.story.split(/\n\s*\n/))+'<p class="gc-dialog-note">'+e(t(selected,'original'))+' · '+e(studentProfile.language)+'</p>';
+   }else{
+     selector=languageSelect(selected,d);
+     const ps=original?d.original:full?d[selected]:[studentProfile.customSummary?studentProfile.summary:storySummaries[selected]?.[students.indexOf(s)]||''];
+     body=(!full?'<h3>'+e(community(selected,1))+'</h3>':'')+paras(ps)+'<p class="gc-dialog-note">'+e(full?(original?t(selected,'original'):t(selected,'students')):community(selected,1))+'</p>';
+   }
  } else if(kind==='blog'){
    const b=articles.find(x=>x.id===key);if(!b)return;
    title=selected==='ja'?b.title.ja:b.title.en;subtitle=b.date;photo=b.image;
@@ -102,10 +108,10 @@ function content(id,locale,lang){
  if(!title)return;
  if(kind==='student'){
    const [school,...details]=subtitle.split(' · ');
-   const student=students.find(x=>x.name===key);
-   const author=voiceAuthor({name:key,school:publicCountryCode(school)===student.country?'':school,detail:details.join(' · '),country:student.country,locale:selected,photoHtml:img(photo,key)});
+   const student=studentProfile;
+   const author=voiceAuthor({name:student.display_name,school:publicCountryCode(school)===publicCountryCode(student.country)?'':school,detail:details.join(' · '),country:student.country,locale:selected,photoHtml:photo?img(photo,student.display_name):''});
    const heading=voiceHeading({id:'gc-detail-title',title,locale:selected,closeHtml:'<button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button>'});
-   return heading+'<div class="gc-voice-article">'+author+selector+'<div class="gc-dialog-text gc-voice-story" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+e(selected)+'">'+body+'</div></div>';
+   return heading+'<div class="gc-voice-article">'+author+selector+'<div class="gc-dialog-text gc-voice-story" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+e(studentStoryLang)+'">'+body+'</div></div>';
  }
  const languages=selector||(available.length?'<div class="gc-dialog-languages" role="group" aria-label="Language">'+available.map(([k,l])=>'<button type="button" data-gc-detail-lang="'+k+'" aria-pressed="'+(selected===k)+'">'+l+'</button>').join('')+'</div>':'');
  return '<div class="gc-dialog-head"><div><h2 id="gc-detail-title">'+e(title)+'</h2>'+(subtitleMarkup?'<p class="gc-profile-subtitle">'+subtitleMarkup+'</p>':subtitle?'<p>'+e(subtitle)+'</p>':'')+'</div><button type="button" class="gc-dialog-close" data-gc-detail-close aria-label="'+e(t(selected,'close'))+'" autofocus>×</button></div>'+languages+'<div class="gc-dialog-body '+(aboutLayout?'gc-about-dialog-body':body?(kind==='sessions'?'gc-dialog-viewer':''):'gc-dialog-image-only')+'">'+(photo?'<div class="gc-dialog-photo '+(kind==='student'||kind==='teacher'?'gc-detail-portrait':'')+'">'+img(photo,title)+'</div>':'')+(body?'<div class="gc-dialog-text" dir="'+(selected==='ar'?'rtl':'auto')+'" lang="'+(selected==='original'?'zh-Hant':e(selected))+'">'+body+extra+'</div>':'')+'</div>';
