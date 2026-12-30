@@ -7,9 +7,10 @@ import {compressTeacherPhotoV116} from '../../lib/teacherWebpV116.js';
 import {t,locales,languageFlag} from './OfficialHomeLocales.js';
 import {community} from './OfficialCommunityLocales.js';
 import {voiceAuthor,voiceHeading} from './OfficialVoiceProfile.js';
+import {publicVoicePresentation,validVoiceTranslations,voiceTranslationBundle,voiceSourceChanged,voiceStoryParagraphs,normalizeVoiceLocale} from './OfficialVoiceTranslations.js';
 import {profileCountryMarkup,publicCountryOptions} from '../../lib/publicProfileCountries.js';
 const TABLE='gcc_public_student_voices';
-const fields='id,display_name,country,affiliation,title,story,language,photo_webp,status,created_at';
+const fields='id,display_name,country,affiliation,title,story,language,photo_webp,status,created_at,translations';
 const e=(x='')=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words=(locale,en,ja)=>locale==='ja'?ja:en;
 const openSubmissionCopy={
@@ -40,7 +41,8 @@ export const studentVoiceSubmissionCopy=locale=>openSubmissionCopy[locale]||open
 const safePhoto=x=>typeof x==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(x)?x:'';
 const photo=(p,cls='')=>safePhoto(p.photo_webp)?'<img class="'+cls+'" src="'+e(safePhoto(p.photo_webp))+'" alt="" loading="lazy">':'<span class="gc-voice-avatar">'+e((p.display_name||'?').slice(0,1))+'</span>';
 export function publicVoiceCard(p,locale){
- return '<button class="gc-student gc-person-open" type="button" aria-haspopup="dialog" data-gc-public-voice="'+e(p.id)+'"><div class="gc-student-photo">'+photo(p)+'</div><div class="gc-student-content"><h3>'+e(p.display_name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(p.country,locale)+'</p>'+(p.affiliation?'<p class="gc-student-school">'+e(p.affiliation)+'</p>':'')+'<p>'+e(p.title)+'</p><span class="gc-detail-link">'+e(t(locale,'read'))+'</span></div></button>';
+ const view=publicVoicePresentation(p,locale);
+ return '<button class="gc-student gc-person-open" type="button" aria-haspopup="dialog" data-gc-public-voice="'+e(p.id)+'"><div class="gc-student-photo">'+photo(p)+'</div><div class="gc-student-content"><h3>'+e(p.display_name)+'</h3><p class="gc-student-country">'+profileCountryMarkup(p.country,locale)+'</p>'+(p.affiliation?'<p class="gc-student-school">'+e(p.affiliation)+'</p>':'')+'<p lang="'+e(view.language)+'" dir="auto">'+e(view.title)+'</p><span class="gc-detail-link">'+e(t(locale,'read'))+'</span></div></button>';
 }
 export function studentVoiceCallout(locale){
  return '<div class="gc-voice-callout"><div><h3>'+e(t(locale,'shareVoice'))+'</h3><strong class="gc-voice-question">'+e(community(locale,2))+'</strong><p>'+e(studentVoiceSubmissionCopy(locale))+'</p></div><button type="button" class="gc-button gc-primary" data-gc-voice-submit>'+e(t(locale,'shareVoice'))+'</button></div><dialog class="gc-voice-dialog gc-detail-dialog" aria-labelledby="gc-voice-title"><div data-gc-voice-frame></div></dialog>';
@@ -65,26 +67,44 @@ function formMarkup(locale){
  return head(locale,t(locale,'shareVoice'),studentVoiceSubmissionCopy(locale))+
  '<form class="gc-voice-form" data-gc-voice-form><div class="gc-voice-fields"><label>'+w('Public name or nickname','公開する名前・ニックネーム')+'<input name="display_name" required maxlength="80" autocomplete="off"></label><label>'+w('Country / region','国・地域')+'<select name="country" required><option value="">—</option>'+publicCountryOptions(locale)+'</select></label><label>'+w('School or affiliation (optional)','学校・所属（任意）')+'<input name="affiliation" maxlength="120"></label><label>'+w('Story language','体験談の言語')+'<select name="language">'+options+'</select></label></div><label>'+w('Story title','体験談のタイトル')+'<input name="title" required maxlength="160"></label><label>'+w('What did you learn or experience?','学んだこと・体験したこと')+'<textarea name="story" required minlength="20" maxlength="5000" rows="7"></textarea></label><label>'+w('Photo (optional; converted to WebP)','写真（任意・WebPに圧縮）')+'<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>'+w('JPEG / PNG / WebP, up to 5 MB. Do not include other people without their permission.','JPEG・PNG・WebP、5MBまで。他の人の写真は本人の許可がない限り掲載しないでください。')+'</small></label><img class="gc-voice-preview" alt="" hidden><p class="gc-voice-note">'+w('Use a nickname if preferred. Do not include email, phone, address, private school details, or other identifying information. The photo and story will be public only after review.','ニックネームでの投稿も可能です。メール・電話・住所などの個人情報や、非公開の学校情報は書かないでください。写真・体験談は審査後にのみ公開されます。')+'</p><label class="gc-voice-consent"><input type="checkbox" name="consent" required><span>'+w('I agree to public publication of this story (or have the student’s permission if submitting on their behalf). A parent/guardian has given permission where required. I have permission for the photo and text.','私（代理投稿の場合は生徒本人）は一般公開に同意し、必要な場合は保護者の同意も取得しました。写真・文章の掲載許可があります。')+'</span></label><button type="submit" class="gc-button gc-primary">'+w('Send for approval','承認申請を送る')+'</button><p data-gc-voice-status role="status" aria-live="polite"></p></form>';
 }
+const originalNotice={
+ en:'Translation not available yet. Showing the original story.',ja:'翻訳はまだ準備中です。原文を表示しています。',ko:'아직 번역이 준비되지 않아 원문을 표시합니다.',vi:'Bản dịch chưa có. Đang hiển thị nội dung gốc.',id:'Terjemahan belum tersedia. Menampilkan cerita asli.',es:'La traducción aún no está disponible. Se muestra el relato original.',pt:'A tradução ainda não está disponível. A mostrar o texto original.',zh:'翻译尚未完成，正在显示原文。','zh-TW':'翻譯尚未完成，正在顯示原文。',my:'ဘာသာပြန်ဆိုချက် မရရှိသေး၍ မူရင်းစာကို ပြသထားပါသည်။',th:'ยังไม่มีคำแปล กำลังแสดงต้นฉบับ',ne:'अनुवाद अझै उपलब्ध छैन। मूल कथा देखाइएको छ।',ru:'Перевод пока недоступен. Показан оригинальный текст.',ta:'மொழிபெயர்ப்பு இன்னும் கிடைக்கவில்லை. மூல உரை காட்டப்படுகிறது.',hi:'अनुवाद अभी उपलब्ध नहीं है। मूल कहानी दिखाई जा रही है।',ar:'الترجمة غير متاحة بعد. يُعرض النص الأصلي.',hy:'Թարգմանությունը դեռ հասանելի չէ։ Ցուցադրվում է բնօրինակը։',el:'Η μετάφραση δεν είναι ακόμη διαθέσιμη. Εμφανίζεται το πρωτότυπο.',tr:'Çeviri henüz mevcut değil. Özgün metin gösteriliyor.',fil:'Wala pang salin. Ipinapakita ang orihinal na kuwento.',ms:'Terjemahan belum tersedia. Cerita asal dipaparkan.',fr:'La traduction n’est pas encore disponible. Le récit original est affiché.'
+};
+function submissionLanguages(post,selected){
+ const original=normalizeVoiceLocale(post.language),valid=validVoiceTranslations(post);
+ const options=[...locales];if(!options.some(([code])=>code===original))options.unshift([original,original]);
+ return '<div class="gc-dialog-languages gc-dialog-select"><label><span aria-hidden="true">🌐</span><select data-gc-voice-language aria-label="Story language">'+options.map(([code,label])=>'<option value="'+e(code)+'" '+(code===selected?'selected ':'')+(code!==original&&!valid[code]&&code!==selected?'disabled ':'')+'>'+e(label+(code===original?' · '+t(code,'original'):''))+'</option>').join('')+'</select></label></div>';
+}
+export function submissionVoiceMarkup(p,locale,closeHtml){
+ const view=publicVoicePresentation(p,locale);
+ const heading=voiceHeading({id:'gc-voice-title',title:view.title,locale,closeHtml});
+ const author=voiceAuthor({name:p.display_name,school:p.affiliation,country:p.country,locale,photoHtml:photo(p)});
+ return heading+'<div class="gc-voice-article">'+author+submissionLanguages(p,locale)+'<div class="gc-dialog-text gc-voice-story" lang="'+e(view.language)+'" dir="'+(view.language==='ar'?'rtl':'auto')+'">'+voiceStoryParagraphs(view.story).map(paragraph=>'<p>'+e(paragraph)+'</p>').join('')+(view.fallback?'<p class="gc-dialog-note" lang="'+e(locale)+'" dir="auto">'+e(originalNotice[locale]||originalNotice.en)+'</p>':view.original?'<p class="gc-dialog-note">'+e(t(locale,'original'))+'</p>':'')+'</div></div>';
+}
 export async function bindStudentVoices(root,locale){
  const dialog=root.querySelector('.gc-voice-dialog'),frame=dialog?.querySelector('[data-gc-voice-frame]'),grid=root.querySelector('[data-gc-student-grid]');
- if(!dialog||!grid)return;let voices=[],trigger=null;
+ if(!dialog||!grid)return;let voices=[],trigger=null,activeStory=null;
  const show=(html,button,article=false)=>{trigger=button;dialog.classList.toggle('gc-voice-article-dialog',article);frame.innerHTML=html;dialog.scrollTop=0;if(!dialog.open)dialog.showModal();};
  const hide=()=>{if(dialog.open)dialog.close();};
  dialog.addEventListener('click',ev=>{if(ev.target===dialog||ev.target.closest('[data-voice-close]'))hide();});
  dialog.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
  function openForm(button){
-   show(formMarkup(locale),button);
+   activeStory=null;show(formMarkup(locale),button);
+ }
+ function openStory(p,selected,button,refocus=false){
+   activeStory=p;show(submissionVoiceMarkup(p,selected,closeButton(selected)),button,true);
+   const heading=frame.querySelector('#gc-voice-title');heading.lang=publicVoicePresentation(p,selected).language;heading.dir='auto';
+   if(refocus)frame.querySelector('[data-gc-voice-language]')?.focus({preventScroll:true});
  }
 
  root.addEventListener('click',ev=>{
    const btn=ev.target.closest('[data-gc-voice-submit]');if(btn){openForm(btn);return;}
    const card=ev.target.closest('[data-gc-public-voice]');if(!card)return;
    const p=voices.find(x=>x.id===card.dataset.gcPublicVoice);if(!p)return;
-   const heading=voiceHeading({id:'gc-voice-title',title:p.title,locale,closeHtml:closeButton(locale)});
-   const author=voiceAuthor({name:p.display_name,school:p.affiliation,country:p.country,locale,photoHtml:photo(p)});
-   show(heading+'<div class="gc-voice-article">'+author+'<div class="gc-dialog-text gc-voice-story" lang="'+e(p.language)+'" dir="auto"><p>'+e(p.story)+'</p><p class="gc-dialog-note">'+e(t(locale,'original'))+'</p></div></div>',card,true);
+   openStory(p,locale,card);
  });
  frame.addEventListener('change',async ev=>{
+   if(ev.target.matches('[data-gc-voice-language]')){if(activeStory)openStory(activeStory,ev.target.value,trigger,true);return;}
    if(ev.target.name!=='photo')return;const form=ev.target.form,preview=form.querySelector('.gc-voice-preview'),status=form.querySelector('[data-gc-voice-status]');preview.hidden=true;status.textContent='';
    if(!ev.target.files?.[0])return;
    try{const url=await webp(ev.target.files[0]);if(!form.isConnected)return;preview.src=url;preview.hidden=false;status.textContent=words(locale,'Photo ready (WebP).','写真をWebPに圧縮しました。');}catch(error){ev.target.value='';status.textContent=error.message;}
@@ -108,14 +128,26 @@ export function StudentVoicesAdmin(){
 const label=(name,title,value,max,required=true)=>'<label>'+e(title)+'<input name="'+name+'" value="'+e(value)+'" maxlength="'+max+'" '+(required?'required':'')+'></label>';
 const textarea=(name,title,value,max,min)=>'<label>'+e(title)+'<textarea name="'+name+'" rows="'+(name==='story'?8:3)+'" required maxlength="'+max+'" minlength="'+min+'">'+e(value)+'</textarea></label>';
 const adminPhoto=p=>p.photo?'<img alt="" src="'+e(p.photo)+'">':'<span class="gc-voice-avatar">'+e(p.display_name.slice(0,1))+'</span>';
+function translationEditorMarkup(source){
+ const original=normalizeVoiceLocale(source.language),count=Object.keys(validVoiceTranslations(source)).length;
+ const options=locales.filter(([code])=>code!==original);
+ return '<details class="gc-translation-editor"><summary>Translations / 多言語翻訳 <span data-translation-count>'+count+' / '+options.length+'</span></summary><p>Choose a language and enter the reviewed title and full story. / 翻訳先の言語を選び、校正済みのタイトルと全文を入力してください。<br>Changing the original title, story or language invalidates translations. Save the original first, then review translations. / 原文・タイトル・原文言語を変更した場合、翻訳を再確認する必要があります。先に原文を保存してください。</p><label>Translation language / 翻訳先<select data-translation-lang>'+options.map(([code,label])=>'<option value="'+e(code)+'">'+e(label)+'</option>').join('')+'</select></label><label>Translated title / 翻訳タイトル<input data-translation-title maxlength="300" dir="auto"></label><label>Translated story / 翻訳本文<textarea data-translation-story rows="7" maxlength="12000" dir="auto"></textarea></label><button type="button" data-translation-clear>Remove this translation / この翻訳を削除</button></details>';
+}
 function editorMarkup(source,archive,status){
  const languageOptions=[...new Set([source.language,...locales.map(x=>x[0])])].map(code=>'<option value="'+e(code)+'" '+(code===source.language?'selected':'')+'>'+e(locales.find(x=>x[0]===code)?.[1]||code)+'</option>').join('');
- return '<header class="gc-voice-edit-head"><h2 id="gc-voice-edit-title">Edit Student Voice / 生徒の声を編集</h2><button type="button" data-edit-close aria-label="Close">×</button></header><form data-voice-edit-form><div class="gc-voice-edit-grid"><aside><div class="gc-voice-edit-preview"><img alt="Photo preview / 写真プレビュー" data-edit-photo hidden><canvas width="512" height="512" data-edit-canvas hidden></canvas><span data-edit-placeholder>No photo / 写真なし</span></div><label>Replace photo / 写真を変更<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><div class="gc-voice-edit-photo-buttons"><button type="button" data-edit-photo-action="crop">Crop / トリミング</button><button type="button" data-edit-photo-action="hide">Hide photo / 非表示</button><button type="button" data-edit-photo-action="keep">Keep current / 現在の写真</button>'+(archive?'<button type="button" data-edit-photo-action="original">Original photo / 元の写真</button>':'')+'</div><div data-edit-crop-controls hidden><label>Zoom / 拡大<input name="zoom" type="range" min="1" max="3" step="0.05" value="1"></label><label>Horizontal / 左右<input name="x" type="range" min="-100" max="100" value="0"></label><label>Vertical / 上下<input name="y" type="range" min="-100" max="100" value="0"></label></div></aside><div class="gc-voice-edit-fields"><div class="gc-voice-edit-pair">'+label('display_name','Public name / 公開名',source.display_name,80)+label('country','Country / 国・地域',source.country,80)+'</div>'+label('affiliation','School or affiliation / 学校・所属',source.affiliation,120,false)+'<label>Language / 言語<select name="language">'+languageOptions+'</select></label>'+label('title','Title / タイトル',source.title,160)+(archive?textarea('summary','Card summary / カードの紹介文',source.summary,500,1):'')+textarea('story','Comment / 体験談',source.story,5000,20)+'</div></div><p class="gc-voice-edit-notice">'+(status==='approved'?'Changes will appear on the public website after saving. / 保存すると公開ページに反映されます。':'Editing will not change approval status. / 編集しても公開ステータスは変わりません。')+(archive?' Edited stories are displayed in their original language until new translations are available. / 修正した本文は原文で表示されます。':'')+'</p><label class="gc-edit-consent"><input type="checkbox" name="consent" required><span>I confirm the student’s permission and guardian consent where required for the updated text and photo. / 本人および必要な場合の保護者の掲載同意を確認しました。</span></label><div class="gc-voice-edit-footer">'+(archive?'<button type="button" data-edit-reset>Reset to archive / 元に戻す</button>':'')+'<button type="button" data-edit-close>Cancel / キャンセル</button><button type="submit" class="gc-edit-save">Save changes / 保存</button></div><p data-edit-message role="status" aria-live="polite"></p></form>';
+ return '<header class="gc-voice-edit-head"><h2 id="gc-voice-edit-title">Edit Student Voice / 生徒の声を編集</h2><button type="button" data-edit-close aria-label="Close">×</button></header><form data-voice-edit-form><div class="gc-voice-edit-grid"><aside><div class="gc-voice-edit-preview"><img alt="Photo preview / 写真プレビュー" data-edit-photo hidden><canvas width="512" height="512" data-edit-canvas hidden></canvas><span data-edit-placeholder>No photo / 写真なし</span></div><label>Replace photo / 写真を変更<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><div class="gc-voice-edit-photo-buttons"><button type="button" data-edit-photo-action="crop">Crop / トリミング</button><button type="button" data-edit-photo-action="hide">Hide photo / 非表示</button><button type="button" data-edit-photo-action="keep">Keep current / 現在の写真</button>'+(archive?'<button type="button" data-edit-photo-action="original">Original photo / 元の写真</button>':'')+'</div><div data-edit-crop-controls hidden><label>Zoom / 拡大<input name="zoom" type="range" min="1" max="3" step="0.05" value="1"></label><label>Horizontal / 左右<input name="x" type="range" min="-100" max="100" value="0"></label><label>Vertical / 上下<input name="y" type="range" min="-100" max="100" value="0"></label></div></aside><div class="gc-voice-edit-fields"><div class="gc-voice-edit-pair">'+label('display_name','Public name / 公開名',source.display_name,80)+label('country','Country / 国・地域',source.country,80)+'</div>'+label('affiliation','School or affiliation / 学校・所属',source.affiliation,120,false)+'<label>Language / 言語<select name="language">'+languageOptions+'</select></label>'+label('title','Title / タイトル',source.title,160)+(archive?textarea('summary','Card summary / カードの紹介文',source.summary,500,1):'')+textarea('story','Comment / 体験談',source.story,5000,20)+(archive?'':translationEditorMarkup(source))+'</div></div><p class="gc-voice-edit-notice">'+(status==='approved'?'Changes will appear on the public website after saving. / 保存すると公開ページに反映されます。':'Editing will not change approval status. / 編集しても公開ステータスは変わりません。')+(archive?' Edited stories are displayed in their original language until new translations are available. / 修正した本文は原文で表示されます。':'')+'</p><label class="gc-edit-consent"><input type="checkbox" name="consent" required><span>I confirm the student’s permission and guardian consent where required for the updated text and photo. / 本人および必要な場合の保護者の掲載同意を確認しました。</span></label><div class="gc-voice-edit-footer">'+(archive?'<button type="button" data-edit-reset>Reset to archive / 元に戻す</button>':'')+'<button type="button" data-edit-close>Cancel / キャンセル</button><button type="submit" class="gc-edit-save">Save changes / 保存</button></div><p data-edit-message role="status" aria-live="polite"></p></form>';
 }
 function bindEditor(dialog,{source,archive,originalPhoto,status,save,reset,onDone}){
  const frame=dialog.querySelector('[data-voice-edit-frame]');frame.innerHTML=editorMarkup(source,archive,status);
  const form=frame.querySelector('form'),f=name=>form.elements.namedItem(name),preview=form.querySelector('[data-edit-photo]'),canvas=form.querySelector('[data-edit-canvas]'),placeholder=form.querySelector('[data-edit-placeholder]'),controls=form.querySelector('[data-edit-crop-controls]'),message=form.querySelector('[data-edit-message]');
  let mode='keep',currentUrl=source.photo,bitmap=null,version=0,busy=false,loading=false;
+ const translationDraft=Object.fromEntries(Object.entries(validVoiceTranslations(source)).map(([code,entry])=>[code,{...entry}]));
+ const translationSelect=form.querySelector('[data-translation-lang]'),translationTitle=form.querySelector('[data-translation-title]'),translationStory=form.querySelector('[data-translation-story]');
+ let translationLocale=translationSelect?.value;
+ const translationCount=()=>{if(!translationSelect)return;form.querySelector('[data-translation-count]').textContent=Object.values(translationDraft).filter(entry=>entry.title?.trim()&&entry.story?.trim()).length+' / '+translationSelect.options.length;};
+ const rememberTranslation=()=>{if(!translationLocale)return;const title=translationTitle.value.trim(),story=translationStory.value.trim();if(title||story)translationDraft[translationLocale]={title,story};else delete translationDraft[translationLocale];translationCount();};
+ const loadTranslation=()=>{if(!translationSelect)return;translationLocale=translationSelect.value;translationTitle.value=translationDraft[translationLocale]?.title||'';translationStory.value=translationDraft[translationLocale]?.story||'';translationTitle.lang=translationLocale;translationStory.lang=translationLocale;translationCount();};
+ if(translationSelect){loadTranslation();translationSelect.addEventListener('change',()=>{rememberTranslation();loadTranslation();});translationTitle.addEventListener('input',rememberTranslation);translationStory.addEventListener('input',rememberTranslation);form.querySelector('[data-translation-clear]').addEventListener('click',()=>{delete translationDraft[translationLocale];loadTranslation();});}
  const say=s=>{message.textContent=s;};
  const buttons=()=>{form.querySelector('[type=submit]').disabled=busy||loading;form.querySelectorAll('input,textarea,select,button').forEach(el=>{if(el.type!=='submit')el.disabled=busy;});};
  const showPhoto=url=>{currentUrl=url;preview.hidden=!url;if(url)preview.src=url;else preview.removeAttribute('src');canvas.hidden=true;placeholder.hidden=!!url;controls.hidden=true;};
@@ -148,6 +180,17 @@ function bindEditor(dialog,{source,archive,originalPhoto,status,save,reset,onDon
   ev.preventDefault();if(busy||loading||!form.reportValidity())return;
   const values={};for(const name of ['display_name','country','affiliation','language','title','story',...(archive?['summary']:[])])values[name]=f(name).value.trim();
   if(!values.display_name||!values.country||!values.title||values.story.length<20||(archive&&!values.summary)){say('Complete all required fields / 必須項目を入力してください。');return;}
+  let translations;
+  if(!archive){
+   rememberTranslation();
+   if(voiceSourceChanged(source,values)){
+    if(Object.keys(translationDraft).length&&!confirm('The original changed. Existing translations will be cleared to prevent displaying outdated content. Save the new original? / 原文が変わったため既存の翻訳を解除します。保存しますか？'))return;
+    translations={};
+   }else{
+    if(Object.values(translationDraft).some(entry=>!entry.title?.trim()||!entry.story?.trim())){say('Each translation needs both a title and story. / 翻訳タイトルと本文の両方を入力してください。');return;}
+    translations=voiceTranslationBundle(values,translationDraft);
+   }
+  }
   busy=true;buttons();say('Saving… / 保存中');
   try{
    let photoValue=mode==='hide'?(archive?'':null):mode==='original'?null:archive?(archiveVoiceEdit(source.archive_key)?.photo_webp??null):source.photo_webp??null;
@@ -157,7 +200,7 @@ function bindEditor(dialog,{source,archive,originalPhoto,status,save,reset,onDon
      const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error('Could not crop photo')),'image/png'));photoValue=await webp(new File([blob],'cropped.png',{type:'image/png'}));
     }
    }
-   await save(values,photoValue);version++;dialog.close();await onDone();
+   await save(values,photoValue,translations);version++;dialog.close();await onDone();
   }catch(error){say('Could not save / 保存できませんでした: '+error.message);busy=false;buttons();}
  });
 }
@@ -188,7 +231,7 @@ export function bindStudentVoicesAdmin(root=document.querySelector('.gc-review-p
      bindEditor(dialog,{source:archiveVoiceSource(s),archive:true,originalPhoto:s.photo,status:'approved',save:(values,image)=>checked(db.from(archiveVoiceTable).upsert(archiveVoicePayload(s,values,image),{onConflict:'archive_key'}).select('archive_key')),reset:()=>archiveVoiceEdit(key)?checked(db.from(archiveVoiceTable).delete().eq('archive_key',key).select('archive_key')):Promise.resolve(),onDone:saved});
     }else{
      const p=rows.find(x=>x.id===key);if(!p)return;
-     bindEditor(dialog,{source:{...p,photo:safePhoto(p.photo_webp)},archive:false,status:p.status,save:(values,image)=>checked(db.from(TABLE).update({...values,photo_webp:image}).eq('id',p.id).eq('status',p.status).select('id,status')),onDone:saved});
+     bindEditor(dialog,{source:{...p,photo:safePhoto(p.photo_webp)},archive:false,status:p.status,save:(values,image,translations)=>checked(db.from(TABLE).update({...values,photo_webp:image,translations}).eq('id',p.id).eq('status',p.status).eq('title',p.title).eq('story',p.story).eq('language',p.language).select('id,status')),onDone:saved});
     }
     return;
    }
