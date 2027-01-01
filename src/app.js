@@ -3401,7 +3401,11 @@ export async function renderApp() {
     let allowed = Boolean(profile && profile.role === 'host');
     // A Host Admin can also enter Teacher Space after their own teacher profile
     // is approved. An unapproved signup NEVER unlocks any teacher feature.
-    if(route === 'teacher-portal'||route === 'certificate-teacher'){
+    if(route === 'teacher-portal'){
+      if(!supabase){allowed=false;}
+      else{const {error}=await supabase.rpc('gcc_teacher_identity');allowed=!error;}
+    }
+    if(route === 'certificate-teacher'){
       if(!supabase){allowed=false;}
       else{const {error}=await supabase.rpc('gcc_teacher_identity');allowed=!error;}
     }

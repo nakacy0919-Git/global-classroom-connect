@@ -2,8 +2,8 @@ import {supabase} from '../../services/supabase.js';
 import {FIELDS,freshLayout,SAMPLE,drawCertificate,loadCertificateImage,prepareTemplate,certificatePdf,downloadBlob} from '../../lib/certificatePdf.js';
 import '../../styles/certificates.css';
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const rpc=async(a,p={})=>{if(!supabase)throw Error('GCC connection is unavailable.');const{data,error}=await supabase.rpc('gcc_cert_'+a,p);if(error)throw error;return data;};
-const templateUrl=p=>p?supabase.storage.from('gcc-certificate-templates').getPublicUrl(p).data.publicUrl:null;
+const rpcFor=client=>async(a,p={})=>{if(!client)throw Error('GCC connection is unavailable.');const{data,error}=await client.rpc('gcc_cert_'+a,p);if(error)throw error;return data;};
+const urlFor=client=>p=>p?client.storage.from('gcc-certificate-templates').getPublicUrl(p).data.publicUrl:null;
 const status=(el,m,error=false)=>{el.textContent=m;el.classList.toggle('cert-error',error);};
 const busy=async(b,f)=>{b.disabled=true;try{await f();}finally{b.disabled=false;}};
 const titleMap={name:'Name',certificate_id:'Certificate ID',held_on:'Date',title:'Session title'};
@@ -14,7 +14,8 @@ export function CertificatePage(){return '<section class="cert-shell cert-public
  '<div class="cert-columns"><div class="cert-card"><h2>Get your certificate</h2><form data-claim><label>Session code<input name="code" required maxlength="64" autocomplete="off" placeholder="Code from your teacher" spellcheck="false"></label><label>Full name<input name="name" required maxlength="160" autocomplete="name" placeholder="As registered by your teacher"></label><button class="cert-primary" type="submit">Find my certificate</button><p role="status" data-claim-status></p></form>'+
  '<details class="cert-verify"><summary>Verify a certificate</summary><form data-verify><label>Certificate ID<input name="id" required maxlength="64" autocomplete="off"></label><label>Recipient’s full name<input name="name" required maxlength="160"></label><button class="cert-secondary" type="submit">Verify</button><p role="status" data-verify-status></p></form></details><a class="cert-text-link" href="#/certificate-teacher">Teacher: download class certificates</a></div>'+
  '<div class="cert-card"><div class="cert-preview-label" data-preview-label>Certificate preview · sample</div><canvas aria-label="Certificate preview" data-public-preview></canvas><div data-result hidden><h2 data-recipient></h2><p class="cert-small" data-cert-id></p><div class="cert-buttons"><button class="cert-primary" data-download>Download PDF</button><button class="cert-secondary" data-share>Share / email PDF</button></div><p class="cert-small">The PDF is generated on your device. No email address is required.</p><p role="status" data-download-status></p></div></div></div></section>';}
-export function bindCertificatePage(){
+export function bindCertificatePage(client=supabase){
+ const rpc=rpcFor(client),templateUrl=urlFor(client);
  const root=document.querySelector('#gcc-certificate-public');if(!root)return;const $=s=>root.querySelector(s),canvas=$('[data-public-preview]');let cert=null,pdf=null,request=0;
  const sample=()=>drawCertificate(canvas,{...SAMPLE,positions:freshLayout()});sample();
  $('[data-claim]').onsubmit=e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),out=$('[data-claim-status]');
@@ -36,7 +37,8 @@ function managementPage(admin){return '<section class="cert-shell cert-managemen
  '<div class="cert-management-grid"><aside class="cert-card cert-sessions"><div class="cert-row"><h2>Sessions</h2>'+(admin?'<button data-new class="cert-secondary">+ New</button>':'')+'</div><div data-sessions>Loading…</div><a class="cert-text-link" href="#/certificates">Participant page</a></aside><div data-workspace class="cert-workspace"><div class="cert-card">Select a certificate session.</div></div></div><p role="status" data-manager-status></p></section>';}
 export const CertificateAdminPage=()=>managementPage(true);
 export const CertificateTeacherPage=()=>managementPage(false);
-export async function bindCertificateManagement(){
+export async function bindCertificateManagement(client=supabase){
+ const rpc=rpcFor(client),templateUrl=urlFor(client);
  const root=document.querySelector('#gcc-certificate-manager');if(!root)return;const admin=root.dataset.admin==='yes',$=s=>root.querySelector(s),out=$('[data-manager-status]'),workspace=$('[data-workspace]');
  let sessions=[],catalog={sources:[],teachers:[]},activeId=null,roster=[],selected=new Set(),generation=0;
  const teacherOptions=t=>'<option value="">No teacher assigned</option>'+catalog.teachers.map(o=>'<option value="'+esc(o.id)+'" '+(o.id===t?'selected':'')+'>'+esc(o.name)+'</option>').join('');
@@ -73,7 +75,7 @@ export async function bindCertificateManagement(){
    $('[data-template]').onchange=async e=>{const file=e.target.files[0];if(!file)return;const v=++imageVersion;try{const b=await prepareTemplate(file),url=URL.createObjectURL(b);let im;try{im=await loadCertificateImage(url);}finally{URL.revokeObjectURL(url);}if(current!==generation||v!==imageVersion)return;upload=b;background=im;preview();status(o,'Image ready. Save settings to register it.');}catch(e){status(o,e.message,true);}};
    $('[data-reset]').onclick=()=>{imageVersion++;background=null;upload=null;bgPath=null;preview();};
    form.onsubmit=e=>{e.preventDefault();busy(form.querySelector('[type=submit]'),async()=>{status(o,'Saving…');try{
-    let template=bgPath;if(upload){template='templates/'+crypto.randomUUID()+'.jpg';const{error}=await supabase.storage.from('gcc-certificate-templates').upload(template,upload,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});if(error)throw error;}
+    let template=bgPath;if(upload){template='templates/'+crypto.randomUUID()+'.jpg';const{error}=await client.storage.from('gcc-certificate-templates').upload(template,upload,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});if(error)throw error;}
     const [kind,sourceId]=source.split(':');const saved=await rpc('save',{p_id:s?.id||null,p_title:form.elements.title.value,p_held_on:form.elements.held_on.value,p_expires_at:new Date(form.elements.expires.value+'T23:59:59+09:00').toISOString(),p_code:form.elements.code.value,p_template:template,p_positions:layout,p_kind:kind||null,p_source:sourceId||null});
     await refresh();if(current!==generation)return;showSession(sessions.find(s=>s.id===saved.id));const codeOut=$('[data-code-output]');if(saved.code){codeOut.hidden=false;codeOut.textContent='Session code: '+saved.code+' — Share only with attendees. Displayed only now.';const b=document.createElement('button');b.type='button';b.textContent='Copy code';b.className='cert-secondary';b.onclick=()=>navigator.clipboard.writeText(saved.code).catch(()=>status($('[data-save-status]'),'Select and copy the code manually.'));codeOut.append(b);}status($('[data-save-status]'),'Saved.');
    }catch(e){status(o,e.message||'Save failed.',true);}});};

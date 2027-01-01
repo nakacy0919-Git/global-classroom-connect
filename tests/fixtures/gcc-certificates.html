@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head>
+<body data-result="pending"><main id="fixture"></main><pre id="fixture-error"></pre>
+<script type="module">
+import {CertificatePage,CertificateAdminPage,CertificateTeacherPage,bindCertificatePage,bindCertificateManagement} from '../../src/pages/certificates/CertificatePages.js';
+import {freshLayout,certificatePdf} from '../../src/lib/certificatePdf.js';
+const app=document.querySelector('#fixture'),$=s=>document.querySelector(s);
+const assert=(v,m)=>{if(!v)throw Error(m);};
+const wait=async f=>{for(let i=0;i<250;i++){if(f())return;await new Promise(r=>setTimeout(r,25));}throw Error('Wait timed out');};
+const s={id:'s1',title:'Global Classroom Session 151',held_on:'2027-01-01',expires_at:'2027-02-01T00:00:00Z',template_path:null,positions:freshLayout(),total:20,issued:0};
+const people=Array.from({length:20},(_,i)=>({id:'p'+i,name:i===0?'山田 花子':'Student '+(i+1),teacher_id:null,certificate_id:null,issued_at:null}));
+const payload=p=>({...s,...p,certificate_id:'GC-2027-TEST'+p.id});
+const mock={storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),upload:async()=>({error:null})})},rpc:async(name,p)=>{
+ let data;switch(name){
+ case 'gcc_cert_claim':data=p.p_code==='GCTEST123456'&&p.p_name==='山田 花子'?{ok:true,certificate:payload(people[0])}:{ok:false};break;
+ case 'gcc_cert_verify':data=p.p_name==='山田 花子'&&p.p_id==='GC-2027-TESTp0'?{ok:true,title:s.title,held_on:s.held_on}:{ok:false};break;
+ case 'gcc_cert_catalog':data={sources:[],teachers:[]};break;
+ case 'gcc_cert_list':data=[s];break;
+ case 'gcc_cert_roster':data=people;break;
+ case 'gcc_cert_batch':data=people.filter(x=>p.p_ids.includes(x.id)).map(payload);break;
+ case 'gcc_cert_save':data={id:'s1',code:'GCTEST123456'};Object.assign(s,{title:p.p_title,held_on:p.p_held_on,expires_at:p.p_expires_at,positions:p.p_positions,template_path:null});break;
+ default:data={added:0,skipped:0};
+ }return{data,error:null};
+}};
+let downloaded=null;const create=URL.createObjectURL.bind(URL);URL.createObjectURL=b=>{if(b.type==='application/pdf')downloaded=b;return create(b);};
+const anchorClick=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.download)anchorClick.call(this);};
+try{
+ app.innerHTML=CertificatePage();bindCertificatePage(mock);
+ assert(document.documentElement.scrollWidth<=innerWidth,'Public width');
+ $('[data-claim] [name=code]').value='BAD';$('[data-claim] [name=name]').value='山田 花子';$('[data-claim]').requestSubmit();
+ await wait(()=>$('[data-claim-status]').textContent.includes('unavailable'));assert($('[data-result]').hidden,'Invalid code showed result');
+ $('[data-claim] [name=code]').value='GCTEST123456';$('[data-claim]').requestSubmit();
+ await wait(()=>!$('[data-result]').hidden);$('[data-download]').click();await wait(()=>downloaded!==null);
+ let text=new TextDecoder('latin1').decode(await downloaded.arrayBuffer());assert(text.includes('/Count 1')&&text.includes('/MediaBox [0 0 841.89 595.28]'),'Single PDF page');
+ app.innerHTML=CertificateAdminPage();await bindCertificateManagement(mock);await wait(()=>!!$('[data-person]'));assert(document.documentElement.scrollWidth<=innerWidth,'Admin width');
+ const cv=document.createElement('canvas');cv.width=1000;cv.height=707;const ctx=cv.getContext('2d');ctx.fillStyle='#f0dca6';ctx.fillRect(0,0,1000,707);
+ const img=await new Promise(r=>cv.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([img],'background.png',{type:'image/png'}));$('[data-template]').files=d.files;$('[data-template]').dispatchEvent(new Event('change'));
+ await wait(()=>$('[data-save-status]').textContent.includes('Image ready'));
+ $('[data-field]').value='certificate_id';$('[data-field]').dispatchEvent(new Event('change'));const r=$('[data-admin-preview]').getBoundingClientRect();$('[data-admin-preview]').dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width*.25,clientY:r.top+r.height*.9}));
+ assert(Math.abs(Number($('[data-layout=x]').value)-25)<.5,'Position editor failed');
+ app.innerHTML=CertificateTeacherPage();await bindCertificateManagement(mock);await wait(()=>!!$('[data-person]'));assert(document.documentElement.scrollWidth<=innerWidth,'Teacher width');
+ downloaded=null;$('[data-select-all]').click();$('[data-batch]').click();await wait(()=>downloaded!==null);
+ text=new TextDecoder('latin1').decode(await downloaded.arrayBuffer());assert(text.includes('/Count 20')&&(text.match(/\/Type \/Page /g)||[]).length===20,'20-page PDF');
+ document.body.dataset.result='pass';
+}catch(e){document.body.dataset.result='fail';$('#fixture-error').textContent=e.stack||e.message;}
+</script></body></html>
