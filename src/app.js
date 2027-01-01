@@ -1,3 +1,4 @@
+import {CertificatePage,CertificateAdminPage,CertificateTeacherPage,bindCertificatePage,bindCertificateManagement} from './pages/certificates/CertificatePages.js';
 import {bindRegisteredTeacherEditors} from './pages/host/RegisteredTeacherEditor.js';
 import {bindPublicTeacherEditor} from './pages/host/PublicTeacherEditor.js';
 import { supabase } from './services/supabase.js';
@@ -118,6 +119,9 @@ import {
 
 const routes = {
   welcome: OfficialHome,
+  certificates: CertificatePage,
+  'certificate-admin': CertificateAdminPage,
+  'certificate-teacher': CertificateTeacherPage,
   connect: WelcomeV117,
   practice: PracticePageV170,
   dashboard: DashboardPage,
@@ -157,6 +161,7 @@ const publicRoutes =
   new Set([
     'login',
     'welcome',
+    'certificates',
     'connect',
     'practice',
     'registration',
@@ -3396,7 +3401,7 @@ export async function renderApp() {
     let allowed = Boolean(profile && profile.role === 'host');
     // A Host Admin can also enter Teacher Space after their own teacher profile
     // is approved. An unapproved signup NEVER unlocks any teacher feature.
-    if(route === 'teacher-portal'){
+    if(route === 'teacher-portal'||route === 'certificate-teacher'){
       if(!supabase){allowed=false;}
       else{const {error}=await supabase.rpc('gcc_teacher_identity');allowed=!error;}
     }
@@ -3412,7 +3417,7 @@ export async function renderApp() {
       const shared=params.get('session')||'';
       const source=params.get('source')==='event'?'event':'offer';
       const sharedSuffix=requested==='find'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(shared)?'&source='+source+'&session='+encodeURIComponent(shared):'';
-      window.location.hash = route === 'teacher-portal' ? '#/teacher-access?next='+next+sharedSuffix : '#/login';
+      window.location.hash = route === 'certificate-teacher' ? '#/teacher-access' : route === 'teacher-portal' ? '#/teacher-access?next='+next+sharedSuffix : '#/login';
       return;
     }
 
@@ -3425,6 +3430,7 @@ export async function renderApp() {
 
   if (
     route === 'welcome' ||
+    route === 'certificates' ||
     route === 'connect' ||
     route === 'practice' ||
     route === 'login' ||
@@ -3461,7 +3467,7 @@ export async function renderApp() {
       <div class="app-shell">
 
         <button id="gcc-mobile-nav-backdrop" class="gcc-mobile-nav-backdrop" type="button" aria-label="Close navigation menu" hidden></button>
-        ${route === 'teacher-portal' ? TeacherSidebar() : Sidebar(route)}
+        ${['teacher-portal','certificate-teacher'].includes(route) ? TeacherSidebar() : Sidebar(route)}
 
 
         <div class="main-shell">
@@ -3496,6 +3502,9 @@ export async function renderApp() {
   bindGccLanguage(app,isPublicRoute);
   if(route==='welcome'){bindOfficialHome();window.scrollTo(0,0);}
   if(route==='connect'){bindWelcomeArtV173();bindWelcomeAccountNavV184();window.scrollTo(0,0);}
+
+  if(route==='certificates')bindCertificatePage();
+  if(['certificate-admin','certificate-teacher'].includes(route))bindCertificateManagement();
 
   // Re-bind after each full route render; drawer only appears at mobile widths.
   bindMobileNavigationV152();

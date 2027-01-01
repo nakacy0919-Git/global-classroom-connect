@@ -129,6 +129,7 @@ function markup(locale){
   <section class="gc-action-panel gc-wrap" aria-label="Connect">
     <div class="gc-action-grid">${actions.map((a,i)=>link(a.href,'<span class="gc-action-illustration gc-banner-art gc-banner-'+i+'"></span><span class="gc-action-label">'+tr(locale,a.key)+'</span>','gc-action gc-'+a.color)).join('')}</div>
     ${link('#/connect',tr(locale,'connect'),'gc-text-link gc-connect-link')}
+    ${link('#/certificates',locale==='ja'?'参加証明書':'Participation Certificates','gc-button gc-outline')}
   </section>
   <section class="gc-wrap gc-section gc-latest" id="gc-latest"><div class="gc-section-head"><div><h2>${tr(locale,'latest')}</h2><p>${tr(locale,'newsSubtitle')}</p></div></div><div class="gc-about" id="gc-about">
     <div class="gc-impact-story">

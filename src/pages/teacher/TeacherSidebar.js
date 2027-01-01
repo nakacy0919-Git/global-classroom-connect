@@ -11,6 +11,7 @@ export function TeacherSidebar(){
   <nav class="sidebar-nav" aria-label="Teacher navigation">
    <a href="#/welcome" class="route-link gcc204-main-home">← GCC Home</a>
    ${primary.map(([id,label])=>link(id,label,view)).join('')}
+   <a href="#/certificate-teacher" class="route-link">Certificates</a>
    <details class="gcc-teacher-more-v200" ${secondary.some(([id])=>id===view)?'open':''}>
     <summary>Profile &amp; Community</summary>
     ${secondary.map(([id,label])=>link(id,label,view)).join('')}
