@@ -161,6 +161,30 @@ jobs:
             fi
             echo "PASS: student voice archive edit, photo crop, pending status preserved at $viewport"
           done
+      - name: Browser smoke test — certificates
+        run: |
+          set -euo pipefail
+          browser=""
+          for bin in google-chrome-stable google-chrome chromium chromium-browser; do
+            if command -v "$bin" >/dev/null 2>&1; then browser="$bin"; break; fi
+          done
+          test -n "$browser"
+          npm run dev -- --host 127.0.0.1 --port 4176 --strictPort >/tmp/gcc-cert-vite.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:4176/tests/fixtures/gcc-certificates.html >/dev/null; then break; fi
+            sleep .3
+          done
+          for viewport in 390,844 1280,900; do
+            result="$(timeout 60 "$browser" --headless=new --no-sandbox --disable-dev-shm-usage --disable-background-networking --disable-gpu --window-size="$viewport" --virtual-time-budget=45000 --dump-dom http://127.0.0.1:4176/tests/fixtures/gcc-certificates.html 2>/dev/null)"
+            if [[ "$result" != *'data-result="pass"'* ]]; then
+              echo "FAIL: certificate viewport $viewport"
+              echo "$result" | grep -o '<pre id="fixture-error">[^<]*' || true
+              exit 1
+            fi
+            echo "PASS: certificate claim, template positioning and 20-page PDF at $viewport"
+          done
       - name: Check whitespace errors
         run: git diff --check
 
@@ -194,4 +218,8 @@ jobs:
           docker exec "$db" createdb -U postgres gcc_voice_ci
           for file in tests/sql/gcc_v276_voice_fixture.sql supabase/migrations/20261227120000_public_student_voices.sql supabase/migrations/20261229090200_gcc_student_voice_editor.sql tests/sql/gcc_v276_voice_assertions.sql; do
             docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d gcc_voice_ci < "$file"
+          done
+          docker exec "$db" createdb -U postgres gcc_cert_ci
+          for file in tests/sql/gcc_certificates_fixture.sql supabase/migrations/20270101113000_gcc_certificates.sql tests/sql/gcc_certificates_assertions.sql; do
+            docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d gcc_cert_ci < "$file"
           done

@@ -3,6 +3,7 @@ import globalClassroomLogo from '../assets/global-classroom-logo.png';
 const primaryMenu = [
   {key:'welcome',label:'🌍 Home'},
   {key:'sessions',label:'Sessions'},
+  {key:'certificate-admin',label:'Certificates'},
   {key:'teacher-invites',label:'Teacher Invitations'},
   {key:'teacher-approvals',label:'New Teacher Approvals'},
   {key:'host-volunteers',label:'Volunteer Team'},
