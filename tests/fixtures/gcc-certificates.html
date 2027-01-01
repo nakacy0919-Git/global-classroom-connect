@@ -4,7 +4,7 @@
 <script type="module">
 import {CertificatePage,CertificateAdminPage,CertificateTeacherPage,bindCertificatePage,bindCertificateManagement} from '../../src/pages/certificates/CertificatePages.js';
 import {freshLayout,certificatePdf} from '../../src/lib/certificatePdf.js';
-const app=document.querySelector('#fixture'),$=s=>document.querySelector(s);
+const app=document.querySelector('#fixture'),$=s=>app.querySelector(s)||document.querySelector(s);
 const assert=(v,m)=>{if(!v)throw Error(m);};
 const wait=async f=>{for(let i=0;i<250;i++){if(f())return;await new Promise(r=>setTimeout(r,25));}throw Error('Wait timed out');};
 const s={id:'s1',title:'Global Classroom Session 151',held_on:'2027-01-01',expires_at:'2027-02-01T00:00:00Z',template_path:null,positions:freshLayout(),total:20,issued:0};
