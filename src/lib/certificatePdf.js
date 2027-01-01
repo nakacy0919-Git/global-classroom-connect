@@ -7,7 +7,7 @@ title:{x:50,y:62,size:3,color:'#233e52',show:true},
 held_on:{x:50,y:78,size:2.5,color:'#233e52',show:true},
 certificate_id:{x:50,y:91,size:1.65,color:'#5b6570',show:true}};
 export const freshLayout=()=>JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
-export const SAMPLE={name:'Alex Morgan',title:'Global Classroom · Session 151',held_on:'2027-01-09',certificate_id:'GC-2027-0123456789ABCD0123456789'};
+export const SAMPLE={name:'Alex Morgan',title:'Global Classroom · Session 151',held_on:'2027-01-09',certificate_id:'SAMPLE - NOT VALID'};
 const W=PAGE.width,H=PAGE.height;
 function textAt(ctx,value,x,y,size,color,family='Georgia, serif',weight='normal',maxWidth=W*.88){
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;let px=size;ctx.font=weight+' '+px+'px '+family;

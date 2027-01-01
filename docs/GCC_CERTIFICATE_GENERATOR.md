@@ -8,7 +8,7 @@
 
 ## Administrator
 - Open #/certificate-admin from the host sidebar. Choose an existing GCC session or create a manual one.
-- Upload landscape PNG/JPG/WebP. The image is fitted to A4 with no cropping, compressed on-device, then stored in Supabase Storage. Set each field's x/y position, size and color with preview clicks or sliders. Hide optional date/title when already embedded in artwork. Name and ID must be visible.
+- Upload landscape PNG/JPG/WebP or reuse the background and positioning from a prior certificate session. The image is fitted to A4 with no cropping, compressed on-device, then stored in Supabase Storage. Set each field's x/y position, size and color with preview clicks or sliders. Hide optional date/title when already embedded in artwork. Name and ID must be visible. Download sample PDF to proof the layout before issuing any real certificate.
 - Confirm actual attendance before adding names: paste one name per line or check the imported participant candidates. Assign a responsible teacher to allow scoped class downloads.
 - Save; the generated code is shown once. Copy it for distribution to attendees. Code can be rotated in settings without changing existing IDs. Do not send it in public channels.
 - See issued status and timestamp in the roster. Select up to 50 people per combined PDF.
